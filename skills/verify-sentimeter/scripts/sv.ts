@@ -16,9 +16,13 @@ import {
 } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+// fileURLToPath decodes the URL, so a checkout path with spaces still works.
+const SCRIPT = fileURLToPath(import.meta.url);
 
 const REPO = spawnSync("git", ["rev-parse", "--show-toplevel"], {
-  cwd: dirname(new URL(import.meta.url).pathname),
+  cwd: dirname(SCRIPT),
   encoding: "utf8",
 }).stdout.trim();
 const HOME =
@@ -748,7 +752,7 @@ async function launch(flags: Record<string, string>) {
   const ready = join(runDir, "recorder.ready");
   state.recorderPgid = startDetached(
     process.execPath,
-    [new URL(import.meta.url).pathname, "record"],
+    [SCRIPT, "record"],
     REPO,
     join(runDir, "recorder.log"),
     { SENTIMETER_VERIFY_HOME: HOME },
@@ -1109,10 +1113,9 @@ async function main() {
     }
     default:
       console.log(
-        readFileSync(
-          resolve(dirname(new URL(import.meta.url).pathname), "../SKILL.md"),
-          "utf8",
-        ).split("## Drive")[0],
+        readFileSync(resolve(dirname(SCRIPT), "../SKILL.md"), "utf8").split(
+          "## Drive",
+        )[0],
       );
       console.log(
         "commands: launch [--port N] [--registry] [--no-build] | doctor | open <path> | click|hover --role R --name N [--within-role R --within-name N] [--nth i] [--exact false] | type [--role textbox --name N] --text T | press <Key…> | wait (--role R --name N [--state pressed] | --text T) [--gone] [--timeout ms] | snapshot [--within-role R --within-name N] [--out file] | screenshot [--role R --name N] [--full] [--out file.png] | resize W H | net-check | evidence | stop  (wait also takes --within-role/--within-name/--nth)",
