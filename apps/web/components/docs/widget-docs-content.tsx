@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { RotateCcw, Smartphone } from "lucide-react";
+import { cn } from "@workspace/ui/lib/utils";
 import Link from "next/link";
 import { Button } from "@workspace/ui/components/button";
 import {
@@ -9,28 +11,12 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@workspace/ui/components/accordion";
-import { Label } from "@workspace/ui/components/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@workspace/ui/components/select";
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from "@workspace/ui/components/tabs";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@workspace/ui/components/table";
 import {
   feedbackFormContextDescription,
   feedbackFormCompletionDescription,
@@ -41,15 +27,164 @@ import {
   localExampleNote,
   type WidgetDemoOptions,
   type WidgetDocConfig,
+  type WidgetExample,
 } from "@/lib/widget-catalog";
 import { WidgetInstallCommand } from "./widget-install-command";
 import { WidgetDemo } from "./widget-demo";
 import { CodeBlock } from "./code-block";
+import { PropsTable } from "./props-table";
+
+function Segmented<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: readonly (readonly [T, string])[];
+  onChange: (value: T) => void;
+}) {
+  // Radio-group keyboard: one tab stop, arrow keys move and select.
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const step =
+      event.key === "ArrowRight" || event.key === "ArrowDown"
+        ? 1
+        : event.key === "ArrowLeft" || event.key === "ArrowUp"
+          ? -1
+          : 0;
+    if (!step) return;
+    event.preventDefault();
+    const index = options.findIndex(([option]) => option === value);
+    const next = options[(index + step + options.length) % options.length]!;
+    onChange(next[0]);
+    event.currentTarget
+      .querySelector<HTMLElement>(`[data-value="${next[0]}"]`)
+      ?.focus();
+  }
+  return (
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className="flex rounded-lg bg-muted p-0.5"
+      onKeyDown={onKeyDown}
+    >
+      {options.map(([option, text]) => (
+        <Button
+          key={option}
+          type="button"
+          role="radio"
+          data-value={option}
+          aria-checked={value === option}
+          tabIndex={value === option ? 0 : -1}
+          variant="ghost"
+          className={cn(
+            "text-muted-foreground",
+            value === option && "bg-background text-foreground shadow-sm",
+          )}
+          onClick={() => onChange(option)}
+        >
+          {text}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+/** Preview and Code tabs with Reset, shared by the main preview and examples. */
+function PreviewPanel({
+  label,
+  code,
+  controls,
+  children,
+}: {
+  label: string;
+  code: string;
+  controls?: ReactNode;
+  children: (reset: number) => ReactNode;
+}) {
+  const [tab, setTab] = useState("preview");
+  const [reset, setReset] = useState(0);
+  return (
+    <Tabs
+      value={tab}
+      onValueChange={setTab}
+      className="gap-0 overflow-hidden rounded-xl border"
+    >
+      <div className="flex flex-wrap items-center gap-2 border-b bg-card p-2">
+        <TabsList aria-label={label}>
+          <TabsTrigger value="preview">Preview</TabsTrigger>
+          <TabsTrigger value="code">Code</TabsTrigger>
+        </TabsList>
+        <div className="ml-auto flex flex-wrap items-center gap-1">
+          {controls}
+          <Button
+            type="button"
+            variant="ghost"
+            className="text-muted-foreground"
+            onClick={() => {
+              setTab("preview");
+              setReset((value) => value + 1);
+            }}
+          >
+            <RotateCcw aria-hidden="true" className="size-3.5" />
+            Reset
+          </Button>
+        </div>
+      </div>
+      <TabsContent value="preview" className="m-0">
+        <div className="bg-muted/40">{children(reset)}</div>
+      </TabsContent>
+      <TabsContent value="code" className="m-0">
+        <CodeBlock code={code} label={`${label} code`} />
+      </TabsContent>
+    </Tabs>
+  );
+}
+
+function WidgetExamples({ widget }: { widget: WidgetDocConfig }) {
+  if (!widget.examples.length) return null;
+  return (
+    <section aria-labelledby="examples" className="docs-section min-w-0">
+      <h2 id="examples" className="ds-section-title">
+        Examples
+      </h2>
+      {widget.examples.map((example: WidgetExample) => (
+        <div
+          key={example.id}
+          id={`example-${example.id}`}
+          className="min-w-0 space-y-3 scroll-mt-24"
+        >
+          <div className="space-y-1">
+            <h3 className="ds-heading">{example.title}</h3>
+            <p className="ds-body text-muted-foreground">
+              {example.description}
+            </p>
+          </div>
+          <PreviewPanel
+            label={example.title}
+            code={getUsageSnippet(widget, example.props)}
+          >
+            {(reset) => (
+              <WidgetDemo
+                widget={widget}
+                options={example.props}
+                reset={reset}
+                framed={false}
+              />
+            )}
+          </PreviewPanel>
+        </div>
+      ))}
+    </section>
+  );
+}
 
 export function WidgetDocsContent({ widget }: { widget: WidgetDocConfig }) {
   const rating = widget.preview !== "form" && widget.preview !== "survey";
   const defaults = widget.example;
   const [options, setOptions] = useState<WidgetDemoOptions>(defaults);
+  const [phone, setPhone] = useState(false);
   function updateOptions(next: Partial<WidgetDemoOptions>) {
     setOptions((current) => ({ ...current, ...next }));
   }
@@ -57,143 +192,57 @@ export function WidgetDocsContent({ widget }: { widget: WidgetDocConfig }) {
   return (
     <div className="docs-content">
       <section id="preview" aria-label="Live Preview" className="min-w-0">
-        <Tabs defaultValue="preview">
-          <TabsList aria-label="Widget Example" className="mb-3">
-            <TabsTrigger value="preview">Preview</TabsTrigger>
-            <TabsTrigger value="code">Code</TabsTrigger>
-          </TabsList>
-          <TabsContent value="preview" className="m-0">
-            <WidgetDemo widget={widget} options={options} />
-          </TabsContent>
-          <TabsContent value="code" className="m-0">
-            <CodeBlock
-              code={getUsageSnippet(widget, options)}
-              label="Preview Code"
-            />
-          </TabsContent>
-        </Tabs>
-        <div className="px-1 pt-2">
-          <p className="ds-caption text-muted-foreground">{localExampleNote}</p>
-          {rating ? (
-            <Accordion type="single" collapsible>
-              <AccordionItem value="customize" className="border-0">
-                <AccordionTrigger className="min-h-11 py-2 text-sm">
-                  Customize Preview
-                </AccordionTrigger>
-                <AccordionContent className="space-y-4 pt-2">
-                  <div className="grid max-w-xl grid-cols-2 gap-4 sm:grid-cols-3">
-                    <div className="space-y-2">
-                      <Label htmlFor="preview-layout">Layout</Label>
-                      <Select
-                        value={options.layout}
-                        onValueChange={(layout) =>
-                          updateOptions({
-                            layout: layout as WidgetDemoOptions["layout"],
-                          })
-                        }
-                      >
-                        <SelectTrigger id="preview-layout" className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="stacked">Stacked</SelectItem>
-                          <SelectItem value="inline">Inline</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    {widget.defaultVariant !== null ? (
-                      <div className="space-y-2">
-                        <Label htmlFor="preview-variant">Variant</Label>
-                        <Select
-                          value={options.variant}
-                          onValueChange={(variant) =>
-                            updateOptions({
-                              variant: variant as WidgetDemoOptions["variant"],
-                            })
-                          }
-                        >
-                          <SelectTrigger
-                            id="preview-variant"
-                            className="w-full"
-                          >
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="emoji">Emoji</SelectItem>
-                            <SelectItem value="icons">Icons</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    ) : null}
-                    <div className="space-y-2">
-                      <Label htmlFor="preview-size">Size</Label>
-                      <Select
-                        value={options.size}
-                        onValueChange={(size) =>
-                          updateOptions({
-                            size: size as WidgetDemoOptions["size"],
-                          })
-                        }
-                      >
-                        <SelectTrigger id="preview-size" className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {["sm", "default", "md", "lg"].map((size) => (
-                            <SelectItem key={size} value={size}>
-                              {size}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                  <p className="ds-body text-muted-foreground">
-                    Presets and layouts share the same parts, states, and glyph
-                    options. Explore the{" "}
-                    <Link href="/design-system/widgets" className="docs-link">
-                      design system
-                    </Link>{" "}
-                    for typography, tokens, and composition rules.
-                  </p>
-                  <div className="max-w-xs space-y-2">
-                    <Label htmlFor="preview-follow-up">Ask for a comment</Label>
-                    <Select
-                      value={options.followUp}
-                      onValueChange={(followUp) => {
-                        if (
-                          followUp === "negative" ||
-                          followUp === "always" ||
-                          followUp === "never"
-                        )
-                          updateOptions({ followUp });
-                      }}
-                    >
-                      <SelectTrigger id="preview-follow-up" className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="negative">
-                          After a negative pick
-                        </SelectItem>
-                        <SelectItem value="always">After every pick</SelectItem>
-                        <SelectItem value="never">Never</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setOptions(defaults)}
-                  >
-                    Restore Defaults
-                  </Button>
-                </AccordionContent>
-              </AccordionItem>
-            </Accordion>
-          ) : null}
-        </div>
+        <PreviewPanel
+          label="Widget Example"
+          code={getUsageSnippet(widget, options)}
+          controls={
+            <>
+              {rating ? (
+                <Segmented
+                  label="Layout"
+                  value={options.layout}
+                  options={[
+                    ["stacked", "Stacked"],
+                    ["inline", "Inline"],
+                  ]}
+                  onChange={(layout) => updateOptions({ layout })}
+                />
+              ) : null}
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Phone width"
+                aria-pressed={phone}
+                className={cn("max-sm:hidden", phone && "bg-accent")}
+                onClick={() => setPhone((value) => !value)}
+              >
+                <Smartphone aria-hidden="true" className="size-4" />
+              </Button>
+            </>
+          }
+        >
+          {(reset) => (
+            <div
+              className={cn(
+                "mx-auto w-full",
+                phone && "max-w-sm border-x border-border",
+              )}
+            >
+              <WidgetDemo
+                widget={widget}
+                options={options}
+                reset={reset}
+                framed={false}
+              />
+            </div>
+          )}
+        </PreviewPanel>
+        <p className="ds-caption px-1 pt-3 text-muted-foreground">
+          {localExampleNote}
+        </p>
       </section>
+      <WidgetExamples widget={widget} />
       <section aria-labelledby="installation" className="docs-section min-w-0">
         <h2 id="installation" className="ds-section-title">
           Installation
@@ -208,26 +257,26 @@ export function WidgetDocsContent({ widget }: { widget: WidgetDocConfig }) {
           Usage
         </h2>
         <p className="ds-body text-muted-foreground">
-          The code follows your preview settings. Without a <code>submit</code>{" "}
-          handler, nothing is sent or stored; choose Your Backend to save
-          feedback.{" "}
+          The code matches the preview above. Without a <code>submit</code>{" "}
+          handler, nothing is sent or stored. To save feedback, open the Your
+          backend tab, or read{" "}
           <Link
             href="/components/getting-started#submission"
             className="docs-link"
           >
             Connect your backend
           </Link>{" "}
-          covers errors and retries.
+          for errors and retries.
         </p>
         <Tabs defaultValue="local">
           <TabsList aria-label="Submission Example">
-            <TabsTrigger value="local">Local Example</TabsTrigger>
-            <TabsTrigger value="custom">Your Backend</TabsTrigger>
+            <TabsTrigger value="local">Local example</TabsTrigger>
+            <TabsTrigger value="custom">Your backend</TabsTrigger>
           </TabsList>
           <TabsContent value="local">
             <CodeBlock
               code={getUsageSnippet(widget, options)}
-              label="Local Example"
+              label="Local example"
             />
           </TabsContent>
           <TabsContent value="custom" className="docs-section">
@@ -252,7 +301,7 @@ export function WidgetDocsContent({ widget }: { widget: WidgetDocConfig }) {
             </p>
             <CodeBlock
               code={getUsageSnippet(widget, options, "custom")}
-              label="Your Backend"
+              label="Your backend"
             />
           </TabsContent>
         </Tabs>
@@ -289,39 +338,7 @@ export function WidgetDocsContent({ widget }: { widget: WidgetDocConfig }) {
         <h2 id="props" className="ds-section-title">
           Props
         </h2>
-        <div
-          role="region"
-          aria-label={`${widget.name} Props`}
-          tabIndex={0}
-          className="docs-props ds-panel max-w-full overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-36">Prop</TableHead>
-                <TableHead className="w-48">Type</TableHead>
-                <TableHead className="w-32">Default</TableHead>
-                <TableHead className="min-w-64">Description</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {widget.props.map((row) => (
-                <TableRow key={row.prop}>
-                  <TableCell className="ds-code">{row.prop}</TableCell>
-                  <TableCell className="ds-code whitespace-normal break-words text-muted-foreground">
-                    {row.type}
-                  </TableCell>
-                  <TableCell className="ds-code whitespace-normal break-words text-muted-foreground">
-                    {row.defaultValue}
-                  </TableCell>
-                  <TableCell className="ds-body min-w-64 whitespace-normal">
-                    {row.description}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <PropsTable name={widget.name} rows={widget.props} />
       </section>
     </div>
   );
