@@ -5,7 +5,7 @@ import { Button } from "@workspace/ui/components/button";
 import { cn } from "@workspace/ui/lib/utils";
 import { X } from "lucide-react";
 import { FeedbackForm, type FeedbackFormProps } from "./feedback-form";
-import { feedbackStyles, feedbackTheme } from "./feedback-system";
+import { feedbackStyles, feedbackTheme, notify } from "./feedback-system";
 
 const PROBLEM_EVENT = "sentimeter:problem";
 const SHOWN_KEY = "sentimeter:toast-feedback-shown";
@@ -54,6 +54,7 @@ export function ToastFeedback({
   message = "Something not working?",
   actionLabel = "Tell us",
   className,
+  onStateChange,
   ...formProps
 }: ToastFeedbackProps) {
   const [phase, setPhase] = React.useState<"hidden" | "toast" | "form">(
@@ -65,7 +66,12 @@ export function ToastFeedback({
   // The toast unmounts on close, so focus goes back to where the user was.
   const returnFocusRef = React.useRef<HTMLElement | null>(null);
 
+  // A report still sending must stay open, or its failure could not be retried.
+  const sendingRef = React.useRef(false);
+  const [sending, setSending] = React.useState(false);
+
   const hide = React.useCallback(() => {
+    if (sendingRef.current) return;
     const hadFocus = !!rootRef.current?.contains(document.activeElement);
     setPhase("hidden");
     const target = returnFocusRef.current;
@@ -174,6 +180,11 @@ export function ToastFeedback({
           <FeedbackForm
             {...formProps}
             error={error}
+            onStateChange={(state) => {
+              sendingRef.current = state === "submitting";
+              setSending(sendingRef.current);
+              notify(onStateChange, state);
+            }}
             onDone={hide}
             className="max-w-none"
           />
@@ -182,6 +193,7 @@ export function ToastFeedback({
             variant="ghost"
             size="icon-sm"
             aria-label="Close feedback"
+            disabled={sending}
             onClick={hide}
             className={cn(feedbackStyles.close, feedbackStyles.focus)}
           >

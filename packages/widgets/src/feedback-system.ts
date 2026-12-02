@@ -46,7 +46,7 @@ export type {
 } from "./compound";
 
 export { collectFeedbackContext } from "./core/browser-context";
-export { useFeedbackSubmission } from "./core/use-feedback-submission";
+export { notify, useFeedbackSubmission } from "./core/use-feedback-submission";
 export {
   FeedbackFormActions,
   FeedbackRadioGroup,

@@ -90,3 +90,31 @@ test("closing returns focus to where the user was", () => {
   assert.equal(screen.queryByRole("textbox"), null);
   assert.equal(document.activeElement, save);
 });
+
+test("a sending report stays open so a failure can be retried", async () => {
+  let fail: (error: Error) => void = () => {};
+  render(
+    <ToastFeedback
+      submit={() =>
+        new Promise<void>((_resolve, reject) => {
+          fail = reject;
+        })
+      }
+    />,
+  );
+  act(() => reportProblem());
+  fireEvent.click(screen.getByRole("button", { name: "Tell us" }));
+  fireEvent.change(screen.getByRole("textbox"), {
+    target: { value: "Export hangs" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  fireEvent.keyDown(document, { key: "Escape" });
+  fireEvent.click(screen.getByRole("button", { name: "Close feedback" }));
+  assert.ok(screen.getByRole("textbox"), "the report stays open while sending");
+  await act(async () => fail(new Error("Network down")));
+  assert.ok(await screen.findByRole("button", { name: "Try again" }));
+  assert.equal(
+    (screen.getByRole("textbox") as HTMLTextAreaElement).value,
+    "Export hangs",
+  );
+});
