@@ -140,12 +140,13 @@ export function FeedbackFooter({
     selectedValue,
     negativePick,
     widgetType,
+    sentNote,
   } = useFeedbackContext();
   const copy = thankYouCopy({
     widgetType,
     value: selectedValue,
     negative: negativePick,
-    noted: text.trim() !== "",
+    noted: sentNote,
   });
   const inline = layout === "inline";
   const actionsRef = React.useRef<HTMLDivElement>(null);
@@ -182,8 +183,12 @@ export function FeedbackFooter({
     return (
       <FeedbackThanks
         ref={successRef}
-        message={thankYouMessage ?? copy.message}
-        description={thankYouDescription ?? copy.description}
+        message={thankYouMessage === undefined ? copy.message : thankYouMessage}
+        description={
+          thankYouDescription === undefined
+            ? copy.description
+            : thankYouDescription
+        }
         className={className}
       />
     );
@@ -209,7 +214,9 @@ export function FeedbackFooter({
           className={feedbackStyles.statusIcon}
           aria-hidden="true"
         />
-        <span>{thankYouMessage ?? copy.message}</span>
+        <span>
+          {thankYouMessage === undefined ? copy.message : thankYouMessage}
+        </span>
       </div>
     );
   }

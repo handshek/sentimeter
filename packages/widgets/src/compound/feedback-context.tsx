@@ -31,6 +31,8 @@ export type FeedbackContextValue = {
   /** Whether the current pick is a negative one, such as 1–2 stars. */
   negativePick: boolean;
   widgetType: RatingWidgetType;
+  /** Whether the last send carried a note, whichever field it came from. */
+  sentNote: boolean;
   select: (value: number) => void;
   submitSelected: (text?: string) => Promise<void>;
   /**
@@ -139,6 +141,16 @@ export function FeedbackProvider({
   // Cancel unmounts itself, so focus returns to the choices it cleared.
   const focusChoiceRef = React.useRef(false);
   const [resets, setResets] = React.useState(0);
+  const [sentNote, setSentNote] = React.useState(false);
+  const machineSubmit = machine.submitSelected;
+  const submitSelected = React.useCallback(
+    async (note?: string) => {
+      setSentNote(!!note?.trim());
+      await machineSubmit(note);
+    },
+    [machineSubmit],
+  );
+
   const reset = React.useCallback(
     ({ restoreFocus = true }: { restoreFocus?: boolean } = {}) => {
       focusChoiceRef.current =
@@ -147,6 +159,7 @@ export function FeedbackProvider({
         !!containerRef.current?.contains(document.activeElement);
       if (!resetMachine()) return false;
       setText("");
+      setSentNote(false);
       setResets((count) => count + 1);
       notify(onReset);
       return true;
@@ -173,12 +186,9 @@ export function FeedbackProvider({
       selectionHadFocusRef.current = !!containerRef.current?.contains(
         document.activeElement,
       );
-      if (
-        machine.select(value) &&
-        !requiresFollowUp(followUp, widgetType, value)
-      ) {
-        setText("");
-      }
+      if (!machine.select(value)) return;
+      setSentNote(false);
+      if (!requiresFollowUp(followUp, widgetType, value)) setText("");
     },
     [disabled, followUp, machine, widgetType],
   );
@@ -202,8 +212,9 @@ export function FeedbackProvider({
       showFollowUp,
       negativePick,
       widgetType,
+      sentNote,
+      submitSelected,
       select,
-      submitSelected: machine.submitSelected,
       reset,
       resets,
       cancel,
@@ -225,6 +236,8 @@ export function FeedbackProvider({
       showFollowUp,
       negativePick,
       widgetType,
+      sentNote,
+      submitSelected,
       select,
     ],
   );

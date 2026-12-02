@@ -16,6 +16,7 @@ import {
   LikeDislike,
   NpsScore,
   StarRating,
+  useFeedbackContext,
   type WidgetPayload,
 } from "./index";
 
@@ -531,4 +532,38 @@ test("NPS names the chosen answer's scores under the question", () => {
   view.rerender(<NpsScore description="Be honest." />);
   assert.ok(screen.getByText("Be honest."));
   assert.equal(screen.queryByText("9 or 10?"), null);
+});
+
+test("a host can hide a thank-you line with null", async () => {
+  render(<LikeDislike thankYouDescription={null} />);
+  fireEvent.click(screen.getByRole("button", { name: "Yes" }));
+  await screen.findByText("Glad it worked!");
+  assert.equal(screen.getByRole("status").textContent, "Glad it worked!");
+});
+
+test("the thank-you follows a note sent from the host's own field", async () => {
+  function OwnField() {
+    const { select, submitSelected } = useFeedbackContext();
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          select(0);
+          void submitSelected("The export never finished");
+        }}
+      >
+        Report
+      </button>
+    );
+  }
+  render(
+    <FeedbackWidget widgetType="thumbs">
+      <OwnField />
+      <FeedbackFooter />
+    </FeedbackWidget>,
+  );
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Report" }));
+  });
+  await screen.findByText("Thanks, we'll look into it.");
 });
