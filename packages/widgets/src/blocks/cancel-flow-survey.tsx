@@ -26,6 +26,8 @@ export function CancelFlowSurvey({
 }: CancelFlowSurveyProps) {
   const [open, setOpen] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
+  // A retry after a failed cancellation must not save the same reason twice.
+  const savedRef = React.useRef<string | null>(null);
   const title = `Cancel your ${planName} plan?`;
   return (
     <Dialog
@@ -57,7 +59,11 @@ export function CancelFlowSurvey({
           thankYouMessage="Your plan is cancelled. Thanks for telling us."
           className="max-w-none"
           submit={async (payload) => {
-            await submit?.(payload);
+            const key = JSON.stringify(payload);
+            if (savedRef.current !== key) {
+              await submit?.(payload);
+              savedRef.current = key;
+            }
             await cancelPlan();
           }}
           onStateChange={(state) => setBusy(state === "submitting")}

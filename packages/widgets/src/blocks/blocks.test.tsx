@@ -79,6 +79,35 @@ test("cancel flow sends the reason, then runs the host cancellation", async () =
   assert.deepEqual(calls, ["sent:too-expensive", "cancelled"]);
 });
 
+test("a cancel-flow retry cancels again without saving the reason twice", async () => {
+  const calls: string[] = [];
+  let failures = 1;
+  render(
+    <CancelFlowSurvey
+      submit={async (p) =>
+        void calls.push(`sent:${"value" in p ? p.value : ""}`)
+      }
+      cancelPlan={() => {
+        if (failures-- > 0) {
+          calls.push("cancel failed");
+          throw new Error("Billing is down");
+        }
+        calls.push("cancelled");
+      }}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Cancel plan" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Too expensive" }));
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Cancel plan" }));
+  });
+  await act(async () => {
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+  });
+  await screen.findByText("Your plan is cancelled. Thanks for telling us.");
+  assert.deepEqual(calls, ["sent:too-expensive", "cancel failed", "cancelled"]);
+});
+
 test("Keep my plan closes the dialog without cancelling", () => {
   let cancelled = 0;
   render(<CancelFlowSurvey cancelPlan={() => void cancelled++} />);
