@@ -121,10 +121,9 @@ export type WidgetDocConfig = {
     | "NpsScore"
     | "FeedbackForm"
     | "Survey";
-  defaultVariant: "emoji" | "icons" | null;
   example: WidgetDemoOptions;
-  /** What Replay types into the follow-up after a negative pick. */
-  replayText: string;
+  /** Variations shown under the preview, each with its exact code. */
+  examples: WidgetExample[];
   installSnippet: string;
   usageSnippet: string;
   props: WidgetDocRow[];
@@ -136,20 +135,63 @@ export const localExampleNote =
 
 export type WidgetDemoOptions = {
   layout: WidgetLayout;
-  variant: "emoji" | "icons";
   size: WidgetSize;
   followUp: WidgetFollowUp;
 };
 
+/** Props an example may set. Each one renders live and prints as code. */
+export type WidgetExampleProps = {
+  layout?: WidgetLayout;
+  followUp?: WidgetFollowUp;
+  title?: string;
+  description?: string;
+  glyphs?: readonly string[];
+  glyph?: { glyph: string; label: string };
+  placeholder?: string;
+  options?: readonly { label: string; value: string }[];
+};
+
+export type WidgetExample = {
+  id: string;
+  title: string;
+  description: string;
+  props: WidgetExampleProps;
+};
+
+const quote = (value: string) => JSON.stringify(value);
+
+// Example props print in this order, after the preview's own options.
+function exampleProps(props: WidgetExampleProps = {}) {
+  const lines: string[] = [];
+  if (props.title !== undefined) lines.push(`title=${quote(props.title)}`);
+  if (props.description !== undefined)
+    lines.push(`description=${quote(props.description)}`);
+  if (props.placeholder !== undefined)
+    lines.push(`placeholder=${quote(props.placeholder)}`);
+  if (props.glyphs)
+    lines.push(`glyphs={[${props.glyphs.map(quote).join(", ")}]}`);
+  if (props.glyph)
+    lines.push(
+      `glyph={{ glyph: ${quote(props.glyph.glyph)}, label: ${quote(props.glyph.label)} }}`,
+    );
+  if (props.options)
+    lines.push(
+      `options={[\n${props.options
+        .map(
+          (option) =>
+            `        { label: ${quote(option.label)}, value: ${quote(option.value)} },`,
+        )
+        .join("\n")}\n      ]}`,
+    );
+  return lines;
+}
+
 export function getUsageSnippet(
-  widget: Pick<
-    WidgetDocConfig,
-    "registryName" | "componentName" | "defaultVariant" | "example"
-  >,
-  options?: Partial<WidgetDemoOptions>,
+  widget: Pick<WidgetDocConfig, "registryName" | "componentName" | "example">,
+  options?: Partial<WidgetDemoOptions> & WidgetExampleProps,
   submission: "local" | "custom" = "local",
 ) {
-  const { variant, size, layout, followUp } = {
+  const { size, layout, followUp } = {
     ...widget.example,
     ...options,
   };
@@ -158,11 +200,9 @@ export function getUsageSnippet(
     widget.componentName !== "Survey";
   const props = [
     ...(rating && layout !== "stacked" ? [`layout="${layout}"`] : []),
-    ...(widget.defaultVariant !== null && variant !== widget.defaultVariant
-      ? [`variant="${variant}"`]
-      : []),
     ...(rating && size !== "default" ? [`size="${size}"`] : []),
     ...(rating && followUp !== "negative" ? [`followUp="${followUp}"`] : []),
+    ...exampleProps(options),
     ...(submission === "custom" ? ["submit={saveFeedback}"] : []),
   ].join("\n      ");
   const customSubmit =
@@ -202,19 +242,14 @@ export function getCompoundSnippet(widget: WidgetDocConfig) {
   if (widget.preview === "form" || widget.preview === "survey")
     return getUsageSnippet(widget);
   const ratingVariant = widget.preview === "star" ? "stars" : widget.preview;
-  const styleProp = widget.preview === "emoji" ? "emojiStyle" : "ratingStyle";
-  const ratingStyle =
-    widget.defaultVariant === null
-      ? ""
-      : ` ${styleProp}="${widget.defaultVariant}"`;
   const title =
     widget.preview === "nps"
       ? "How likely are you to recommend us?"
       : "How was your experience?";
   const placeholder =
     widget.preview === "nps"
-      ? "What would make it better? (optional)"
-      : "What went wrong? (optional)";
+      ? "What would make it better?"
+      : "What went wrong?";
   return `"use client";
 
 import {
@@ -230,7 +265,7 @@ export function FeedbackExample() {
         <FeedbackDescription>Your feedback helps us improve.</FeedbackDescription>
       </div>
       <FeedbackResponse>
-        <FeedbackRating variant="${ratingVariant}"${ratingStyle} />
+        <FeedbackRating variant="${ratingVariant}" />
         <FeedbackInput placeholder="${placeholder}" />
       </FeedbackResponse>
       <FeedbackFooter submitLabel="Send" />
@@ -314,7 +349,14 @@ const sharedProps: WidgetDocRow[] = [
     prop: "thankYouMessage",
     type: "ReactNode",
     defaultValue: '"Thanks!"',
-    description: "Persistent message shown after a successful submission.",
+    description:
+      "Persistent message shown after a successful submission. In the stacked card it replaces the whole card at its idle height.",
+  },
+  {
+    prop: "thankYouDescription",
+    type: "ReactNode",
+    defaultValue: '"Your feedback helps us improve."',
+    description: "Quieter line under the thank-you in the stacked card.",
   },
   {
     prop: "size",
@@ -330,7 +372,7 @@ const sharedProps: WidgetDocRow[] = [
   },
   {
     prop: "submit",
-    type: "WidgetSubmit",
+    type: "WidgetSubmit<RatingPayload>",
     defaultValue: "-",
     description:
       "Custom async handler receiving widgetType, value, optional text, and location. Without a handler, submission completes locally.",
@@ -349,19 +391,19 @@ const sharedProps: WidgetDocRow[] = [
   },
   {
     prop: "onSubmitStart",
-    type: "(payload: WidgetPayload) => void",
+    type: "(payload: RatingPayload) => void",
     defaultValue: "-",
     description: "Fires right before submission begins.",
   },
   {
     prop: "onSubmitSuccess",
-    type: "(payload: WidgetPayload) => void",
+    type: "(payload: RatingPayload) => void",
     defaultValue: "-",
     description: "Fires after a successful submission.",
   },
   {
     prop: "onSubmitError",
-    type: "(error: unknown, payload: WidgetPayload) => void",
+    type: "(error: unknown, payload: RatingPayload) => void",
     defaultValue: "-",
     description:
       "Fires with the original thrown error and payload when submission fails.",
@@ -398,24 +440,30 @@ export const feedbackFormCompletionDescription =
   "Send is disabled for empty or whitespace-only text. A successful submission replaces the field with Got it. Sorry about that. and We read every message. The thank-you stays mounted. onDone fires once about 2 seconds after it appears, so a host can close its popover, dialog, or sheet. Unmounting cancels the pending callback. A failed submission retains the text and offers Try again.";
 
 export const surveyOptionsDescription =
-  "Pass options as readonly { label: string, value: string, notePlaceholder?: string } pairs with unique values. Defaults are Too expensive (too-expensive), Something didn't work (not-working), Missing a feature I need (missing-feature), Switching to another tool (switching), and Other (other). Each reason opens an optional note: What would make it worth the price?, What didn't work?, What's missing?, What are you switching to?, or Tell us more, each marked (optional). Set notePlaceholder on a reason to replace its prompt; custom reasons default to Tell us more (optional).";
+  "Pass options as readonly { label: string, value: string, notePlaceholder?: string } pairs with unique values. Defaults are Too expensive (too-expensive), Something didn't work (not-working), Missing a feature I need (missing-feature), Switching to another tool (switching), and Other (other). Each reason opens an optional note: What would make it worth the price?, What didn't work?, What's missing?, What are you switching to?, or Tell us more. Screen readers hear each prompt followed by (optional). Set notePlaceholder on a reason to replace its prompt; custom reasons default to Tell us more.";
 
 export const surveyCompletionDescription =
   "Pick one reason, then optionally add a note. Changing the reason clears the previous note. Send stays disabled until a reason is picked. Skip calls onSkip without submitting, resetting, or showing a thank-you; the host decides whether to dismiss its container. Skip appears only when onSkip is passed, works before or after a pick, and is disabled while submitting. Send includes the chosen reason value and any non-empty trimmed note. Success shows Thanks for telling us. persistently; onDone fires once about 2 seconds later. Unmounting cancels the pending callback. Errors retain the selected reason and note for retry. Survey collects no page or device context.";
 
-const formProps = sharedProps.filter((row) =>
-  [
-    "location",
-    "disabled",
-    "className",
-    "style",
-    "submitLabel",
-    "onStateChange",
-    "onSubmitStart",
-    "onSubmitSuccess",
-    "onSubmitError",
-  ].includes(row.prop),
-);
+const formProps = (payload: "FormPayload" | "SurveyPayload") =>
+  sharedProps
+    .filter((row) =>
+      [
+        "location",
+        "disabled",
+        "className",
+        "style",
+        "submitLabel",
+        "onStateChange",
+        "onSubmitStart",
+        "onSubmitSuccess",
+        "onSubmitError",
+      ].includes(row.prop),
+    )
+    .map((row) => ({
+      ...row,
+      type: row.type.replace("RatingPayload", payload),
+    }));
 
 const widgetDefinitions: Record<
   WidgetSlug,
@@ -425,35 +473,73 @@ const widgetDefinitions: Record<
     slug: "emoji-feedback",
     name: "Emoji Feedback",
     description:
-      "Five faces. A sad pick asks what went wrong; a happy pick says thanks at once.",
+      "An emoji rating component for React and shadcn/ui. A sad face asks what went wrong; a happy face says thanks.",
     registryName: "emoji-feedback",
     tabLabel: "Emoji",
     icon: "emoji",
     preview: "emoji",
-    replayText: "Card got declined twice.",
     componentName: "EmojiFeedback",
-    defaultVariant: "emoji",
+    examples: [
+      {
+        id: "inline",
+        title: "Inline",
+        description:
+          "A one-line bar for the end of an article or answer. A sad face opens a note; a happy face sends at once.",
+        props: { layout: "inline", title: "Was this helpful?" },
+      },
+      {
+        id: "inline-note",
+        title: "Inline with a note every time",
+        description:
+          "Every face opens the note box, so people can always say why.",
+        props: {
+          layout: "inline",
+          followUp: "always",
+          title: "Was this helpful?",
+        },
+      },
+      {
+        id: "always",
+        title: "Ask for a note after every pick",
+        description: "Happy faces open the note box too.",
+        props: { followUp: "always" },
+      },
+      {
+        id: "never",
+        title: "Send every pick at once",
+        description: "No note box. Each face sends straight away.",
+        props: { followUp: "never" },
+      },
+      {
+        id: "glyphs",
+        title: "Your own faces",
+        description:
+          "Pass five glyphs, worst to best. Emoji, icons, and images all work.",
+        props: { glyphs: ["😡", "🙁", "😐", "🙂", "🤩"] },
+      },
+      {
+        id: "question",
+        title: "Your own question",
+        description: "Set the title, and a description under it.",
+        props: {
+          title: "How was checkout?",
+          description: "Tell us how it went.",
+        },
+      },
+    ],
     example: {
       layout: "stacked",
-      variant: "emoji",
       size: "default",
       followUp: "negative",
     },
     props: [
       ...propsForTitle("Rate your experience"),
       {
-        prop: "variant",
-        type: '"emoji" | "icons"',
-        defaultValue: '"emoji"',
-        description:
-          "Built-in faces: five native emoji (worst to best: 😖 😕 😐 😊 😍), or Lucide face icons. Faces stay grayscale until hovered or chosen.",
-      },
-      {
         prop: "glyphs",
         type: "FaceGlyphs",
         defaultValue: "-",
         description:
-          "Five custom glyphs, worst to best (values 1–5): emoji, icons, images, or { glyph, label }. Replaces variant.",
+          "Five custom glyphs, worst to best (values 1–5), replacing the built-in faces 😖 😕 😐 😊 😍. Pass emoji, icons, images, or { glyph, label } to name each one.",
       },
     ],
   },
@@ -461,35 +547,57 @@ const widgetDefinitions: Record<
     slug: "like-dislike",
     name: "Like / Dislike",
     description:
-      "Thumbs down asks what went wrong. Thumbs up sends feedback and says thanks at once.",
+      "A thumbs up/down feedback component for React and shadcn/ui. Thumbs down asks what went wrong.",
     registryName: "like-dislike",
     tabLabel: "Thumbs",
     icon: "thumbs",
     preview: "thumbs",
-    replayText: "The steps skipped the env vars.",
     componentName: "LikeDislike",
-    defaultVariant: "icons",
+    examples: [
+      {
+        id: "stacked",
+        title: "Stacked",
+        description: "A card with Yes and No, for the end of a task.",
+        props: { layout: "stacked", title: "Did setup go smoothly?" },
+      },
+      {
+        id: "always",
+        title: "A note after every answer",
+        description: "Yes opens the note box too.",
+        props: { followUp: "always" },
+      },
+      {
+        id: "never",
+        title: "Send every answer at once",
+        description: "No note box. Yes and No both send straight away.",
+        props: { followUp: "never" },
+      },
+      {
+        id: "glyphs",
+        title: "Your own glyphs",
+        description: "Pass two glyphs: like, then dislike.",
+        props: { glyphs: ["👍", "👎"] },
+      },
+      {
+        id: "question",
+        title: "Your own question",
+        description: "Set the title to fit the page.",
+        props: { title: "Did this answer your question?" },
+      },
+    ],
     example: {
       layout: "inline",
-      variant: "icons",
       size: "default",
       followUp: "negative",
     },
     props: [
       ...propsForTitle("Was this helpful?"),
       {
-        prop: "variant",
-        type: '"icons" | "emoji"',
-        defaultValue: '"icons"',
-        description:
-          "Lucide thumbs up/down, or Unicode 👍 (1) / 👎 (0) for the same payload values. Like is shown first.",
-      },
-      {
         prop: "glyphs",
         type: "ThumbGlyphs",
         defaultValue: "-",
         description:
-          "Two custom glyphs: like (value 1), then dislike (value 0). Emoji, icons, images, or { glyph, label }. Replaces variant.",
+          "Two custom glyphs, replacing the built-in thumb icons: like (value 1), then dislike (value 0). Pass emoji, icons, images, or { glyph, label } to name each one.",
       },
     ],
   },
@@ -497,35 +605,63 @@ const widgetDefinitions: Record<
     slug: "star-rating",
     name: "Star Rating",
     description:
-      "Five stars. One or two asks what went wrong; three to five sends feedback at once.",
+      "A 1–5 star rating component for React and shadcn/ui. One or two stars ask what went wrong.",
     registryName: "star-rating",
     tabLabel: "Stars",
     icon: "star",
     preview: "star",
-    replayText: "Setup took longer than expected.",
     componentName: "StarRating",
-    defaultVariant: "icons",
+    examples: [
+      {
+        id: "inline",
+        title: "Inline",
+        description:
+          "A one-line bar. One or two stars open a note; three to five send at once.",
+        props: { layout: "inline", title: "Rate this page" },
+      },
+      {
+        id: "inline-note",
+        title: "Inline with a note every time",
+        description: "Every rating opens the note box.",
+        props: {
+          layout: "inline",
+          followUp: "always",
+          title: "Rate this page",
+        },
+      },
+      {
+        id: "always",
+        title: "Ask for a note after every rating",
+        description: "Five stars open the note box too.",
+        props: { followUp: "always" },
+      },
+      {
+        id: "hearts",
+        title: "Hearts instead of stars",
+        description:
+          "Pass one glyph and its name. Controls read “Rate 3 hearts”.",
+        props: { glyph: { glyph: "❤️", label: "heart" } },
+      },
+      {
+        id: "question",
+        title: "Your own question",
+        description: "Set the title to fit the moment.",
+        props: { title: "Rate your onboarding" },
+      },
+    ],
     example: {
       layout: "stacked",
-      variant: "icons",
       size: "default",
       followUp: "negative",
     },
     props: [
       ...propsForTitle("Rate your experience"),
       {
-        prop: "variant",
-        type: '"icons" | "emoji"',
-        defaultValue: '"icons"',
-        description:
-          "Lucide stars with hover preview, or five ⭐ emoji (grayscale until included in the preview) for values 1–5.",
-      },
-      {
         prop: "glyph",
         type: "FeedbackGlyph",
         defaultValue: "-",
         description:
-          'One custom glyph repeated five times, such as a heart. Pass { glyph, label: "heart" } so controls read “Rate 3 hearts”. Replaces variant.',
+          'One custom glyph repeated five times, replacing the built-in star, such as a heart. Pass { glyph, label: "heart" } so controls read “Rate 3 hearts”.',
       },
     ],
   },
@@ -533,17 +669,34 @@ const widgetDefinitions: Record<
     slug: "nps",
     name: "NPS",
     description:
-      "An eleven-point recommendation scale. Scores 0–6 ask what would make it better; 7–10 say thanks at once.",
+      "An NPS survey component (0–10) for React and shadcn/ui. People answer in words first, then pick a score from that range. Scores of 0–6 ask what would make it better.",
     registryName: "nps",
     tabLabel: "NPS",
     icon: "nps",
     preview: "nps",
-    replayText: "Faster exports would help.",
     componentName: "NpsScore",
-    defaultVariant: null,
+    examples: [
+      {
+        id: "always",
+        title: "A note after every score",
+        description: "Promoters get the note box too.",
+        props: { followUp: "always" },
+      },
+      {
+        id: "never",
+        title: "Send every score at once",
+        description: "No note box. Each score sends straight away.",
+        props: { followUp: "never" },
+      },
+      {
+        id: "question",
+        title: "Your own question",
+        description: "Name your product in the question.",
+        props: { title: "How likely are you to recommend Acme to a teammate?" },
+      },
+    ],
     example: {
       layout: "stacked",
-      variant: "icons",
       size: "default",
       followUp: "negative",
     },
@@ -553,22 +706,30 @@ const widgetDefinitions: Record<
     slug: "feedback-form",
     name: "Feedback Form",
     description:
-      "One text box for what went wrong, with page and device context attached.",
+      "A feedback form for React and shadcn/ui. One text box, with the page, browser and screen size attached.",
     registryName: "feedback-form",
     tabLabel: "Form",
     icon: "emoji",
     preview: "form",
-    replayText: "Save button does nothing on billing.",
     componentName: "FeedbackForm",
-    defaultVariant: null,
+    examples: [
+      {
+        id: "bug",
+        title: "A bug report",
+        description: "Change the title and the hint in the text box.",
+        props: {
+          title: "Report a bug",
+          placeholder: "What did you expect to happen?",
+        },
+      },
+    ],
     example: {
       layout: "stacked",
-      variant: "icons",
       size: "default",
       followUp: "negative",
     },
     props: [
-      ...formProps,
+      ...formProps("FormPayload"),
       {
         prop: "title",
         type: "string",
@@ -590,7 +751,7 @@ const widgetDefinitions: Record<
       },
       {
         prop: "submit",
-        type: "WidgetSubmit",
+        type: "WidgetSubmit<FormPayload>",
         defaultValue: "-",
         description:
           "Async handler receiving widgetType: form, location, trimmed text, and context. Without it, completion is local.",
@@ -608,22 +769,36 @@ const widgetDefinitions: Record<
     slug: "survey",
     name: "Survey",
     description:
-      "One reason and an optional note for questions with known answers, such as why someone leaves.",
+      "A one-question survey for React and shadcn/ui. Users pick a reason, then add an optional note.",
     registryName: "survey",
     tabLabel: "Survey",
     icon: "emoji",
     preview: "survey",
-    replayText: "CSV export kept timing out.",
     componentName: "Survey",
-    defaultVariant: null,
+    examples: [
+      {
+        id: "reasons",
+        title: "Your own reasons",
+        description:
+          "Pass the reasons that fit your question. Each one opens an optional note.",
+        props: {
+          title: "Why are you downgrading?",
+          options: [
+            { label: "Too expensive", value: "price" },
+            { label: "I only needed it once", value: "one-off" },
+            { label: "Missing an integration", value: "integration" },
+            { label: "Other", value: "other" },
+          ],
+        },
+      },
+    ],
     example: {
       layout: "stacked",
-      variant: "icons",
       size: "default",
       followUp: "negative",
     },
     props: [
-      ...formProps,
+      ...formProps("SurveyPayload"),
       {
         prop: "title",
         type: "string",
@@ -650,7 +825,7 @@ const widgetDefinitions: Record<
       },
       {
         prop: "submit",
-        type: "WidgetSubmit",
+        type: "WidgetSubmit<SurveyPayload>",
         defaultValue: "-",
         description:
           "Async handler receiving widgetType: survey, location, the chosen string value, and optional trimmed text. Without it, completion is local.",

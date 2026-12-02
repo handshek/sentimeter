@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type KeyboardEvent } from "react";
-import { Play, Smartphone } from "lucide-react";
+import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { RotateCcw, Smartphone } from "lucide-react";
 import { cn } from "@workspace/ui/lib/utils";
 import Link from "next/link";
 import { Button } from "@workspace/ui/components/button";
@@ -18,14 +18,6 @@ import {
   TabsTrigger,
 } from "@workspace/ui/components/tabs";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@workspace/ui/components/table";
-import {
   feedbackFormContextDescription,
   feedbackFormCompletionDescription,
   surveyOptionsDescription,
@@ -35,10 +27,12 @@ import {
   localExampleNote,
   type WidgetDemoOptions,
   type WidgetDocConfig,
+  type WidgetExample,
 } from "@/lib/widget-catalog";
 import { WidgetInstallCommand } from "./widget-install-command";
 import { WidgetDemo } from "./widget-demo";
 import { CodeBlock } from "./code-block";
+import { PropsTable } from "./props-table";
 
 function Segmented<T extends string>({
   label,
@@ -97,13 +91,100 @@ function Segmented<T extends string>({
   );
 }
 
+/** Preview and Code tabs with Reset, shared by the main preview and examples. */
+function PreviewPanel({
+  label,
+  code,
+  controls,
+  children,
+}: {
+  label: string;
+  code: string;
+  controls?: ReactNode;
+  children: (reset: number) => ReactNode;
+}) {
+  const [tab, setTab] = useState("preview");
+  const [reset, setReset] = useState(0);
+  return (
+    <Tabs
+      value={tab}
+      onValueChange={setTab}
+      className="gap-0 overflow-hidden rounded-xl border"
+    >
+      <div className="flex flex-wrap items-center gap-2 border-b bg-card p-2">
+        <TabsList aria-label={label}>
+          <TabsTrigger value="preview">Preview</TabsTrigger>
+          <TabsTrigger value="code">Code</TabsTrigger>
+        </TabsList>
+        <div className="ml-auto flex flex-wrap items-center gap-1">
+          {controls}
+          <Button
+            type="button"
+            variant="ghost"
+            className="text-muted-foreground"
+            onClick={() => {
+              setTab("preview");
+              setReset((value) => value + 1);
+            }}
+          >
+            <RotateCcw aria-hidden="true" className="size-3.5" />
+            Reset
+          </Button>
+        </div>
+      </div>
+      <TabsContent value="preview" className="m-0">
+        <div className="bg-muted/40">{children(reset)}</div>
+      </TabsContent>
+      <TabsContent value="code" className="m-0">
+        <CodeBlock code={code} label={`${label} code`} />
+      </TabsContent>
+    </Tabs>
+  );
+}
+
+function WidgetExamples({ widget }: { widget: WidgetDocConfig }) {
+  if (!widget.examples.length) return null;
+  return (
+    <section aria-labelledby="examples" className="docs-section min-w-0">
+      <h2 id="examples" className="ds-section-title">
+        Examples
+      </h2>
+      {widget.examples.map((example: WidgetExample) => (
+        <div
+          key={example.id}
+          id={`example-${example.id}`}
+          className="min-w-0 space-y-3 scroll-mt-24"
+        >
+          <div className="space-y-1">
+            <h3 className="ds-heading">{example.title}</h3>
+            <p className="ds-body text-muted-foreground">
+              {example.description}
+            </p>
+          </div>
+          <PreviewPanel
+            label={example.title}
+            code={getUsageSnippet(widget, example.props)}
+          >
+            {(reset) => (
+              <WidgetDemo
+                widget={widget}
+                options={example.props}
+                reset={reset}
+                framed={false}
+              />
+            )}
+          </PreviewPanel>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 export function WidgetDocsContent({ widget }: { widget: WidgetDocConfig }) {
   const rating = widget.preview !== "form" && widget.preview !== "survey";
   const defaults = widget.example;
   const [options, setOptions] = useState<WidgetDemoOptions>(defaults);
-  const [replay, setReplay] = useState(0);
   const [phone, setPhone] = useState(false);
-  const [tab, setTab] = useState("preview");
   function updateOptions(next: Partial<WidgetDemoOptions>) {
     setOptions((current) => ({ ...current, ...next }));
   }
@@ -111,17 +192,11 @@ export function WidgetDocsContent({ widget }: { widget: WidgetDocConfig }) {
   return (
     <div className="docs-content">
       <section id="preview" aria-label="Live Preview" className="min-w-0">
-        <Tabs
-          value={tab}
-          onValueChange={setTab}
-          className="gap-0 overflow-hidden rounded-xl border"
-        >
-          <div className="flex flex-wrap items-center gap-2 border-b bg-card p-2">
-            <TabsList aria-label="Widget Example">
-              <TabsTrigger value="preview">Preview</TabsTrigger>
-              <TabsTrigger value="code">Code</TabsTrigger>
-            </TabsList>
-            <div className="ml-auto flex flex-wrap items-center gap-1">
+        <PreviewPanel
+          label="Widget Example"
+          code={getUsageSnippet(widget, options)}
+          controls={
+            <>
               {rating ? (
                 <Segmented
                   label="Layout"
@@ -133,29 +208,6 @@ export function WidgetDocsContent({ widget }: { widget: WidgetDocConfig }) {
                   onChange={(layout) => updateOptions({ layout })}
                 />
               ) : null}
-              {rating && widget.defaultVariant !== null ? (
-                <Segmented
-                  label="Glyphs"
-                  value={options.variant}
-                  options={[
-                    ["emoji", "Emoji"],
-                    ["icons", "Icons"],
-                  ]}
-                  onChange={(variant) => updateOptions({ variant })}
-                />
-              ) : null}
-              <Button
-                type="button"
-                variant="ghost"
-                className="text-muted-foreground"
-                onClick={() => {
-                  setTab("preview");
-                  setReplay((value) => value + 1);
-                }}
-              >
-                <Play aria-hidden="true" className="size-3.5" />
-                Replay
-              </Button>
               <Button
                 type="button"
                 variant="ghost"
@@ -167,36 +219,30 @@ export function WidgetDocsContent({ widget }: { widget: WidgetDocConfig }) {
               >
                 <Smartphone aria-hidden="true" className="size-4" />
               </Button>
+            </>
+          }
+        >
+          {(reset) => (
+            <div
+              className={cn(
+                "mx-auto w-full",
+                phone && "max-w-sm border-x border-border",
+              )}
+            >
+              <WidgetDemo
+                widget={widget}
+                options={options}
+                reset={reset}
+                framed={false}
+              />
             </div>
-          </div>
-          <TabsContent value="preview" className="m-0">
-            <div className="bg-muted/40">
-              <div
-                className={cn(
-                  "mx-auto w-full",
-                  phone && "max-w-sm border-x border-border",
-                )}
-              >
-                <WidgetDemo
-                  widget={widget}
-                  options={options}
-                  replay={replay}
-                  framed={false}
-                />
-              </div>
-            </div>
-          </TabsContent>
-          <TabsContent value="code" className="m-0">
-            <CodeBlock
-              code={getUsageSnippet(widget, options)}
-              label="Preview Code"
-            />
-          </TabsContent>
-        </Tabs>
+          )}
+        </PreviewPanel>
         <p className="ds-caption px-1 pt-3 text-muted-foreground">
           {localExampleNote}
         </p>
       </section>
+      <WidgetExamples widget={widget} />
       <section aria-labelledby="installation" className="docs-section min-w-0">
         <h2 id="installation" className="ds-section-title">
           Installation
@@ -211,26 +257,26 @@ export function WidgetDocsContent({ widget }: { widget: WidgetDocConfig }) {
           Usage
         </h2>
         <p className="ds-body text-muted-foreground">
-          The code follows your preview settings. Without a <code>submit</code>{" "}
-          handler, nothing is sent or stored; choose Your Backend to save
-          feedback.{" "}
+          The code matches the preview above. Without a <code>submit</code>{" "}
+          handler, nothing is sent or stored. To save feedback, open the Your
+          backend tab, or read{" "}
           <Link
             href="/components/getting-started#submission"
             className="docs-link"
           >
             Connect your backend
           </Link>{" "}
-          covers errors and retries.
+          for errors and retries.
         </p>
         <Tabs defaultValue="local">
           <TabsList aria-label="Submission Example">
-            <TabsTrigger value="local">Local Example</TabsTrigger>
-            <TabsTrigger value="custom">Your Backend</TabsTrigger>
+            <TabsTrigger value="local">Local example</TabsTrigger>
+            <TabsTrigger value="custom">Your backend</TabsTrigger>
           </TabsList>
           <TabsContent value="local">
             <CodeBlock
               code={getUsageSnippet(widget, options)}
-              label="Local Example"
+              label="Local example"
             />
           </TabsContent>
           <TabsContent value="custom" className="docs-section">
@@ -255,7 +301,7 @@ export function WidgetDocsContent({ widget }: { widget: WidgetDocConfig }) {
             </p>
             <CodeBlock
               code={getUsageSnippet(widget, options, "custom")}
-              label="Your Backend"
+              label="Your backend"
             />
           </TabsContent>
         </Tabs>
@@ -292,39 +338,7 @@ export function WidgetDocsContent({ widget }: { widget: WidgetDocConfig }) {
         <h2 id="props" className="ds-section-title">
           Props
         </h2>
-        <div
-          role="region"
-          aria-label={`${widget.name} Props`}
-          tabIndex={0}
-          className="docs-props ds-panel max-w-full overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-36">Prop</TableHead>
-                <TableHead className="w-48">Type</TableHead>
-                <TableHead className="w-32">Default</TableHead>
-                <TableHead className="min-w-64">Description</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {widget.props.map((row) => (
-                <TableRow key={row.prop}>
-                  <TableCell className="ds-code">{row.prop}</TableCell>
-                  <TableCell className="ds-code whitespace-normal break-words text-muted-foreground">
-                    {row.type}
-                  </TableCell>
-                  <TableCell className="ds-code whitespace-normal break-words text-muted-foreground">
-                    {row.defaultValue}
-                  </TableCell>
-                  <TableCell className="ds-body min-w-64 whitespace-normal">
-                    {row.description}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <PropsTable name={widget.name} rows={widget.props} />
       </section>
     </div>
   );
