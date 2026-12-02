@@ -144,6 +144,15 @@ export function SelectionFeedback({
   const machine = useFeedbackSubmission({ submit, ...callbacks });
   const containerRef = React.useRef<HTMLDivElement>(null);
   const panelRef = React.useRef<HTMLDivElement>(null);
+  // The top layer draws the panel above any host that would clip it, while
+  // it stays in place in the DOM, so modals and focus traps still count it
+  // as inside. Opening on mount covers every remount, and runs before
+  // placement measures where the panel sits.
+  const attachPanel = React.useCallback((node: HTMLDivElement | null) => {
+    panelRef.current = node;
+    if (typeof node?.showPopover !== "function") return;
+    if (!node.matches(":popover-open")) node.showPopover();
+  }, []);
   const [picked, setPicked] = React.useState<ReadSelection | null>(null);
   const [kind, setKind] = React.useState<"edit" | "report" | null>(null);
   const [text, setText] = React.useState("");
@@ -206,15 +215,6 @@ export function SelectionFeedback({
       document.removeEventListener("selectionchange", update);
     };
   }, [disabled]);
-
-  // The top layer draws the panel above any host that would clip it, while
-  // it stays in place in the DOM, so modals and focus traps still count it
-  // as inside. This runs before placement measures where the panel sits.
-  React.useLayoutEffect(() => {
-    const panel = panelRef.current;
-    if (!picked || typeof panel?.showPopover !== "function") return;
-    if (!panel.matches(":popover-open")) panel.showPopover();
-  }, [picked, kind]);
 
   React.useLayoutEffect(() => {
     if (!picked) return;
@@ -284,7 +284,7 @@ export function SelectionFeedback({
       {children}
       {picked && (kind || !disabled) ? (
         <div
-          ref={panelRef}
+          ref={attachPanel}
           popover="manual"
           data-slot={kind ? "feedback-widget" : "feedback-toolbar"}
           data-state={machine.state}

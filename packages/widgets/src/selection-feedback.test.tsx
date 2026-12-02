@@ -344,6 +344,38 @@ test("the toolbar opens in the top layer where the browser has one", async () =>
   }
 });
 
+test("a re-enabled toolbar opens in the top layer again", async () => {
+  const shown: string[] = [];
+  const proto = HTMLElement.prototype as HTMLElement & {
+    showPopover?: () => void;
+  };
+  const original = proto.showPopover;
+  proto.showPopover = function (this: HTMLElement) {
+    shown.push(this.getAttribute("role") ?? "");
+  };
+  try {
+    const view = render(
+      <SelectionFeedback>
+        <p>Toggle me.</p>
+      </SelectionFeedback>,
+    );
+    await selectText("Toggle me.");
+    view.rerender(
+      <SelectionFeedback disabled>
+        <p>Toggle me.</p>
+      </SelectionFeedback>,
+    );
+    view.rerender(
+      <SelectionFeedback>
+        <p>Toggle me.</p>
+      </SelectionFeedback>,
+    );
+    assert.deepEqual(shown, ["toolbar", "toolbar"]);
+  } finally {
+    proto.showPopover = original;
+  }
+});
+
 test("a transformed host's offset is taken off the toolbar position", async () => {
   const original = HTMLElement.prototype.getBoundingClientRect;
   const leftOf = async (text: string) => {
