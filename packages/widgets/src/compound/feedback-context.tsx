@@ -30,6 +30,7 @@ export type FeedbackContextValue = {
   showFollowUp: boolean;
   /** Whether the current pick is a negative one, such as 1–2 stars. */
   negativePick: boolean;
+  widgetType: RatingWidgetType;
   select: (value: number) => void;
   submitSelected: (text?: string) => Promise<void>;
   /**
@@ -200,6 +201,7 @@ export function FeedbackProvider({
       layout,
       showFollowUp,
       negativePick,
+      widgetType,
       select,
       submitSelected: machine.submitSelected,
       reset,
@@ -222,6 +224,7 @@ export function FeedbackProvider({
       text,
       showFollowUp,
       negativePick,
+      widgetType,
       select,
     ],
   );

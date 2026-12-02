@@ -21,6 +21,10 @@ import {
   type WidgetPayload,
 } from "./index";
 
+// Any thank-you a rating can finish with.
+const THANKS =
+  /^(Thanks for the feedback!|Thanks, we'll look into it\.|Glad it worked!)$/;
+
 const originalFetch = globalThis.fetch;
 const originalConsoleError = console.error;
 
@@ -114,7 +118,7 @@ describe("feedback widget lifecycle and theme", () => {
         assert.equal(selectedControl.getAttribute("aria-pressed"), "true");
 
         fireEvent.click(retry);
-        assert.ok(await screen.findByText("Thanks!"));
+        assert.ok(await screen.findByText(THANKS));
         assert.equal(root.getAttribute("data-state"), "done");
         assert.equal(payloads.length, 2);
         assert.deepEqual(payloads[1], payloads[0]);
@@ -238,7 +242,7 @@ describe("rendered feedback widget", () => {
       rowHeight = 44;
       fireEvent.click(retry);
 
-      assert.ok(await screen.findByText("Thanks!"));
+      assert.ok(await screen.findByText(THANKS));
       assert.equal(attempts, 2);
     });
   }
@@ -265,7 +269,7 @@ describe("rendered feedback widget", () => {
       assert.equal(content.style.minHeight, "");
 
       fireEvent.click(screen.getByRole("button", { name: "Happy (4 of 5)" }));
-      assert.ok(await screen.findByText("Your feedback helps us improve."));
+      assert.ok(await screen.findByText("Glad it went well."));
       assert.equal(content.style.minHeight, "180px");
     } finally {
       globalThis.ResizeObserver = original;
@@ -316,7 +320,7 @@ describe("rendered feedback widget", () => {
     fireEvent.click(screen.getByRole("button", { name: "Yes" }));
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
 
-    assert.ok(await screen.findByText("Thanks!"));
+    assert.ok(await screen.findByText(THANKS));
     assert.equal(networkCalled, false);
     assert.deepEqual(events, [
       "select",
@@ -401,7 +405,7 @@ describe("rendered feedback widget", () => {
       value: 1,
     });
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    assert.ok(await screen.findByText("Thanks!"));
+    assert.ok(await screen.findByText(THANKS));
     assert.deepEqual(payloads[1], payloads[0]);
   });
 
@@ -438,7 +442,7 @@ describe("rendered feedback widget", () => {
     fireEvent.click(screen.getByRole("button", { name: "Yes" }));
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
 
-    assert.ok(await screen.findByText("Thanks!"));
+    assert.ok(await screen.findByText(THANKS));
     assert.equal(screen.queryByRole("button", { name: "Try again" }), null);
     assert.equal(submits, 1);
     assert.deepEqual(submitErrors, []);
@@ -466,7 +470,7 @@ describe("rendered feedback widget", () => {
       fireEvent.click(screen.getByRole("button", { name: "Yes" }));
       fireEvent.click(screen.getByRole("button", { name: "Send" }));
 
-      assert.ok(await screen.findByText("Thanks!"));
+      assert.ok(await screen.findByText(THANKS));
       await new Promise((resolve) => setTimeout(resolve, 0));
 
       assert.deepEqual(unhandled, []);
@@ -501,7 +505,7 @@ describe("rendered feedback widget", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
 
-    assert.ok(await screen.findByText("Thanks!"));
+    assert.ok(await screen.findByText(THANKS));
     assert.equal(attempts, 2);
   });
 
@@ -590,18 +594,18 @@ describe("rendered feedback widget", () => {
     submitButton.focus();
     fireEvent.click(submitButton);
 
-    const successStatus = (await screen.findByText("Thanks!")).closest(
+    const successStatus = (await screen.findByText(THANKS)).closest(
       '[role="status"]',
     );
     assert.ok(successStatus);
     assert.equal(
       successStatus.textContent,
-      "Thanks!Your feedback helps us improve.",
+      "Glad it worked!Thanks for letting us know.",
     );
     assert.equal(document.activeElement, successStatus);
 
     await new Promise((resolve) => setTimeout(resolve, 20));
-    assert.ok(screen.getByText("Thanks!"));
+    assert.ok(screen.getByText(THANKS));
   });
 
   test("does not steal focus when the user moves elsewhere during submission", async () => {
@@ -631,7 +635,7 @@ describe("rendered feedback widget", () => {
     outsideButton.focus();
     resolveSubmit();
 
-    assert.ok(await screen.findByText("Thanks!"));
+    assert.ok(await screen.findByText(THANKS));
     assert.equal(document.activeElement, outsideButton);
   });
 
@@ -797,7 +801,7 @@ describe("cancel, custom glyphs, and inline layout", () => {
 
     fireEvent.click(best);
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    assert.ok(await screen.findByText("Thanks!"));
+    assert.ok(await screen.findByText(THANKS));
     assert.equal(payloads[0]?.widgetType === "emoji" && payloads[0].value, 5);
   });
 
@@ -826,7 +830,7 @@ describe("cancel, custom glyphs, and inline layout", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Not for me" }));
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    assert.ok(await screen.findByText("Thanks!"));
+    assert.ok(await screen.findByText(THANKS));
     assert.equal(payloads[0]?.widgetType === "thumbs" && payloads[0].value, 0);
   });
 
@@ -874,7 +878,7 @@ describe("cancel, custom glyphs, and inline layout", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Happy (4 of 5)" }));
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    assert.ok(await screen.findByText("Thanks!"));
+    assert.ok(await screen.findByText(THANKS));
     assert.equal(root?.getAttribute("data-state"), "done");
   });
 

@@ -6,7 +6,7 @@ import { cn } from "@workspace/ui/lib/utils";
 import { useFeedbackContext } from "./feedback-context";
 import { Check, CheckCircle2, CircleAlert, LoaderCircle } from "lucide-react";
 import { feedbackStyles } from "../design-system";
-import type { WidgetState } from "../types";
+import type { WidgetState, RatingWidgetType } from "../types";
 
 /**
  * Tracks the card's idle height so the thank-you can replace the card
@@ -59,11 +59,56 @@ export const FeedbackThanks = React.forwardRef<
   );
 });
 
+// The thank-you follows what was sent, so a host gets the right words without
+// writing them. Any thankYouMessage or thankYouDescription passed in wins.
+function thankYouCopy({
+  widgetType,
+  value,
+  negative,
+  noted,
+}: {
+  widgetType: RatingWidgetType;
+  value: number | null;
+  negative: boolean;
+  noted: boolean;
+}) {
+  if (noted && negative)
+    return {
+      message: "Thanks, we'll look into it.",
+      description: "Your note went straight to the team.",
+    };
+  if (noted)
+    return {
+      message: "Thanks for the feedback!",
+      description: "Your note went straight to the team.",
+    };
+  if (negative)
+    return {
+      message: "Thanks for the feedback!",
+      description: "We'll use it to make things better.",
+    };
+  if (widgetType === "thumbs" && value === 1)
+    return {
+      message: "Glad it worked!",
+      description: "Thanks for letting us know.",
+    };
+  if (widgetType === "nps")
+    return {
+      message: "Thanks for the feedback!",
+      description: "Glad you'd recommend us.",
+    };
+  return {
+    message: "Thanks for the feedback!",
+    description: "Glad it went well.",
+  };
+}
+
 export type FeedbackFooterProps = {
   submitLabel?: string;
   /** Clears the unsent choice and comment. */
   cancelLabel?: string;
   showCancel?: boolean;
+  /** Defaults to words that fit the outcome, such as "Glad it worked!". */
   thankYouMessage?: React.ReactNode;
   /** A quieter line under the thank-you in the stacked card. */
   thankYouDescription?: React.ReactNode;
@@ -76,7 +121,7 @@ export function FeedbackFooter({
   submitLabel = "Submit",
   cancelLabel = "Cancel",
   showCancel = true,
-  thankYouMessage = "Thanks!",
+  thankYouMessage,
   thankYouDescription,
   hint,
   className,
@@ -93,7 +138,15 @@ export function FeedbackFooter({
     layout,
     showFollowUp,
     selectedValue,
+    negativePick,
+    widgetType,
   } = useFeedbackContext();
+  const copy = thankYouCopy({
+    widgetType,
+    value: selectedValue,
+    negative: negativePick,
+    noted: text.trim() !== "",
+  });
   const inline = layout === "inline";
   const actionsRef = React.useRef<HTMLDivElement>(null);
   const [actionHeight, setActionHeight] = React.useState(0);
@@ -129,8 +182,8 @@ export function FeedbackFooter({
     return (
       <FeedbackThanks
         ref={successRef}
-        message={thankYouMessage}
-        description={thankYouDescription}
+        message={thankYouMessage ?? copy.message}
+        description={thankYouDescription ?? copy.description}
         className={className}
       />
     );
@@ -156,7 +209,7 @@ export function FeedbackFooter({
           className={feedbackStyles.statusIcon}
           aria-hidden="true"
         />
-        <span>{thankYouMessage}</span>
+        <span>{thankYouMessage ?? copy.message}</span>
       </div>
     );
   }

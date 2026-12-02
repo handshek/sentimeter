@@ -19,6 +19,10 @@ import {
   type WidgetPayload,
 } from "./index";
 
+// Any thank-you a rating can finish with.
+const THANKS =
+  /^(Thanks for the feedback!|Thanks, we'll look into it\.|Glad it worked!)$/;
+
 afterEach(cleanup);
 
 const ratings = [
@@ -74,7 +78,7 @@ for (const rating of ratings) {
     assert.ok(screen.getByRole("button", { name: "Cancel" }));
     fireEvent.change(input, { target: { value: "Checkout failed" } });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    await screen.findByText("Thanks!");
+    await screen.findByText(THANKS);
     assert.deepEqual(payloads, [
       {
         location: "/checkout",
@@ -102,7 +106,7 @@ for (const rating of ratings) {
       null,
       "a pick without a note sends without showing the action row",
     );
-    await screen.findByText("Thanks!");
+    await screen.findByText(THANKS);
     assert.deepEqual(payloads, [
       {
         location: "/",
@@ -125,7 +129,7 @@ test("never follows up even after a negative pick", async () => {
     />,
   );
   fireEvent.click(screen.getByRole("button", { name: "No" }));
-  await screen.findByText("Thanks!");
+  await screen.findByText(THANKS);
   assert.equal(screen.queryByRole("textbox"), null);
   assert.deepEqual(payloads, [
     { location: "/", widgetType: "thumbs", value: 0 },
@@ -146,7 +150,7 @@ test("changing a negative draft to a positive pick omits its unsent comment", as
     target: { value: "An abandoned explanation" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Yes" }));
-  await screen.findByText("Thanks!");
+  await screen.findByText(THANKS);
   assert.deepEqual(payloads, [
     { location: "/", widgetType: "thumbs", value: 1 },
   ]);
@@ -178,7 +182,7 @@ test("repeated immediate picks in one tick send only the first payload", async (
   await act(async () => complete());
   assert.equal(
     screen.getByRole("status").textContent,
-    "Thanks!Your feedback helps us improve.",
+    "Thanks for the feedback!Glad it went well.",
   );
 });
 
@@ -211,7 +215,7 @@ test("an immediate submission can retry its retained rating after failure", asyn
     "the retried row stays mounted, so focus stays on its button",
   );
   await act(async () => finishRetry());
-  await screen.findByText("Thanks!");
+  await screen.findByText(THANKS);
   assert.deepEqual(payloads, [
     { location: "/", widgetType: "nps", value: 7 },
     { location: "/", widgetType: "nps", value: 7 },
@@ -223,7 +227,7 @@ test("an immediate inline submission focuses its confirmation", async () => {
   const like = screen.getByRole("button", { name: "Yes" });
   act(() => like.focus());
   fireEvent.click(like);
-  await screen.findByText("Thanks!");
+  await screen.findByText(THANKS);
   assert.equal(document.activeElement, screen.getByRole("status"));
 });
 
@@ -244,7 +248,7 @@ test("immediate completion preserves focus moved outside while pending", async (
   const outside = screen.getByRole("button", { name: "Continue browsing" });
   act(() => outside.focus());
   await act(async () => complete());
-  assert.equal(screen.getByRole("status").textContent, "Thanks!");
+  assert.equal(screen.getByRole("status").textContent, "Glad it worked!");
   assert.equal(document.activeElement, outside);
 });
 
@@ -267,7 +271,7 @@ test("emoji arrows focus an adjacent rating without submitting before activation
   fireEvent.keyDown(second, { key: "End" });
   assert.equal(document.activeElement, last);
   fireEvent.click(last);
-  await screen.findByText("Thanks!");
+  await screen.findByText(THANKS);
   assert.deepEqual(payloads, [
     { location: "/", widgetType: "emoji", value: 5 },
   ]);
@@ -282,11 +286,14 @@ test("the default thank-you remains visible beyond the former dismissal delay", 
   );
   fireEvent.click(screen.getByRole("button", { name: "Yes" }));
   fireEvent.click(screen.getByRole("button", { name: "Submit" }));
-  await screen.findByText("Thanks!");
+  await screen.findByText(THANKS);
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 2100));
   });
-  assert.equal(screen.getByRole("status").textContent, "Thanks!");
+  assert.equal(
+    screen.getByRole("status").textContent,
+    "Glad it worked!Thanks for letting us know.",
+  );
 });
 
 test("NPS zero opens the follow-up and sends its score and text", async () => {
@@ -317,7 +324,7 @@ test("NPS zero opens the follow-up and sends its score and text", async () => {
   assert.deepEqual(payloads, []);
   fireEvent.change(input, { target: { value: "A working export" } });
   fireEvent.click(screen.getByRole("button", { name: "Send" }));
-  await screen.findByText("Thanks!");
+  await screen.findByText(THANKS);
   assert.deepEqual(payloads, [
     {
       location: "/account",
@@ -343,7 +350,7 @@ test("NPS six still asks why and allows an empty comment inline", async () => {
   assert.ok(screen.getByRole("textbox"));
   assert.deepEqual(payloads, []);
   fireEvent.click(screen.getByRole("button", { name: "Send" }));
-  await screen.findByText("Thanks!");
+  await screen.findByText(THANKS);
   assert.deepEqual(payloads, [{ location: "/", widgetType: "nps", value: 6 }]);
 });
 
@@ -364,7 +371,7 @@ for (const [band, score] of [
     fireEvent.click(
       screen.getByRole("button", { name: `Score ${score} of 10` }),
     );
-    await screen.findByText("Thanks!");
+    await screen.findByText(THANKS);
     assert.equal(screen.queryByRole("textbox"), null);
     assert.deepEqual(payloads, [
       { location: "/", widgetType: "nps", value: score },
@@ -400,7 +407,7 @@ test("NPS keyboard answers in words, then moves to that band's scores", async ()
     "navigation does not submit before activation",
   );
   fireEvent.click(eight);
-  await screen.findByText("Thanks!");
+  await screen.findByText(THANKS);
   assert.deepEqual(payloads, [{ location: "/", widgetType: "nps", value: 8 }]);
 });
 
@@ -469,4 +476,59 @@ test("a rating submit handler reads the score straight from its payload", async 
     fireEvent.click(screen.getByRole("button", { name: "Score 9 of 10" }));
   });
   assert.deepEqual(scores, [9]);
+});
+
+test("a negative pick sent with a note thanks the user for the note", async () => {
+  render(<EmojiFeedback />);
+  fireEvent.click(screen.getByRole("button", { name: "Sad (2 of 5)" }));
+  fireEvent.change(screen.getByRole("textbox"), {
+    target: { value: "Card got declined twice" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  await screen.findByText("Your note went straight to the team.");
+  assert.equal(
+    screen.getByRole("status").textContent,
+    "Thanks, we'll look into it.Your note went straight to the team.",
+  );
+});
+
+test("a negative pick sent without a note says it will be used", async () => {
+  render(<EmojiFeedback followUp="never" />);
+  fireEvent.click(screen.getByRole("button", { name: "Sad (2 of 5)" }));
+  await screen.findByText("We'll use it to make things better.");
+  assert.equal(
+    screen.getByRole("status").textContent,
+    "Thanks for the feedback!We'll use it to make things better.",
+  );
+});
+
+test("an NPS promoter is glad they'd recommend us", async () => {
+  render(<NpsScore />);
+  fireEvent.click(screen.getByRole("button", { name: "Very likely" }));
+  fireEvent.click(screen.getByRole("button", { name: "Score 9 of 10" }));
+  await screen.findByText("Glad you'd recommend us.");
+  assert.equal(
+    screen.getByRole("status").textContent,
+    "Thanks for the feedback!Glad you'd recommend us.",
+  );
+});
+
+test("a host's own thank-you replaces the outcome copy", async () => {
+  render(<LikeDislike thankYouMessage="Cheers" thankYouDescription="Noted." />);
+  fireEvent.click(screen.getByRole("button", { name: "Yes" }));
+  await screen.findByText("Noted.");
+  assert.equal(screen.getByRole("status").textContent, "CheersNoted.");
+});
+
+test("NPS names the chosen answer's scores under the question", () => {
+  const view = render(<NpsScore />);
+  assert.equal(screen.queryByText("How unlikely, from 0 to 6?"), null);
+  fireEvent.click(screen.getByRole("button", { name: "Not likely" }));
+  assert.ok(screen.getByText("How unlikely, from 0 to 6?"));
+  fireEvent.click(screen.getByRole("button", { name: "Very likely" }));
+  assert.ok(screen.getByText("9 or 10?"));
+
+  view.rerender(<NpsScore description="Be honest." />);
+  assert.ok(screen.getByText("Be honest."));
+  assert.equal(screen.queryByText("9 or 10?"), null);
 });
