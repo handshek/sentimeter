@@ -1,9 +1,17 @@
 export type {
+  FeedbackContext,
+  FormPayload,
+  SurveyPayload,
+  ResponsePayload,
+  SelectionPayload,
+  RatingPayload,
+  RatingWidgetType,
   FaceGlyphs,
   FeedbackGlyph,
   ThumbGlyphs,
   WidgetCallbacks,
   WidgetLayout,
+  WidgetFollowUp,
   WidgetPayload,
   WidgetState,
   WidgetSubmit,
@@ -12,7 +20,7 @@ export type {
 } from "./types";
 
 export { WidgetSubmitError } from "./types";
-export { feedbackStyles } from "./design-system";
+export { feedbackSizes, feedbackStyles, feedbackTheme } from "./design-system";
 export type { FeedbackStyle } from "./design-system";
 
 export {
@@ -36,3 +44,13 @@ export type {
   FeedbackInputProps,
   FeedbackFooterProps,
 } from "./compound";
+
+export { collectFeedbackContext } from "./core/browser-context";
+export { notify, useFeedbackSubmission } from "./core/use-feedback-submission";
+export {
+  FeedbackFormActions,
+  FeedbackRadioGroup,
+  FeedbackFormCard,
+  FeedbackTextField,
+  useFeedbackDone,
+} from "./compound/feedback-form-parts";

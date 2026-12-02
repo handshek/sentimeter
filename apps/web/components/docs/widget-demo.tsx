@@ -3,85 +3,185 @@
 import { useEffect, useRef, useState } from "react";
 import {
   EmojiFeedback,
+  FeedbackForm,
   LikeDislike,
+  NpsScore,
   StarRating,
+  Survey,
+  type FaceGlyphs,
+  type ThumbGlyphs,
   type WidgetState,
 } from "@workspace/widgets";
 import { Button } from "@workspace/ui/components/button";
 import { RotateCcw } from "lucide-react";
-import type { WidgetDemoOptions, WidgetDocConfig } from "@/lib/widget-catalog";
+import { cn } from "@workspace/ui/lib/utils";
+import type {
+  WidgetDemoOptions,
+  WidgetDocConfig,
+  WidgetExampleProps,
+} from "@/lib/widget-catalog";
 
-const widgets = { emoji: EmojiFeedback, thumbs: LikeDislike, star: StarRating };
+type DemoOptions = WidgetDemoOptions & WidgetExampleProps;
 
 type WidgetDemoProps = {
-  widget: Pick<WidgetDocConfig, "slug" | "preview" | "defaultVariant" | "name">;
-  options?: Partial<WidgetDemoOptions>;
+  widget: Pick<WidgetDocConfig, "slug" | "preview" | "name" | "example">;
+  options?: Partial<DemoOptions>;
+  /** Increment to restart the example from a control outside the frame. */
+  reset?: number;
+  /** Drops the frame and its Reset when a surrounding toolbar draws them. */
+  framed?: boolean;
 };
 
-export function WidgetDemo(props: WidgetDemoProps) {
-  const { widget, options } = props;
-  const key = [
-    widget.slug,
-    options?.layout ?? "stacked",
-    options?.variant ?? widget.defaultVariant,
-    options?.size ?? "default",
-    options?.showInput ?? false,
-  ].join(":");
-  return <WidgetDemoInstance key={key} {...props} />;
+/** The one frame every live example renders in. */
+export function WidgetDemo({
+  widget,
+  options,
+  reset = 0,
+  framed = true,
+}: WidgetDemoProps) {
+  const resolved: DemoOptions = { ...widget.example, ...options };
+  // Any option change starts a fresh example.
+  const key = `${widget.slug}:${JSON.stringify(resolved)}`;
+  return (
+    <WidgetDemoInstance
+      key={key}
+      widget={widget}
+      options={resolved}
+      reset={reset}
+      framed={framed}
+    />
+  );
 }
 
-function WidgetDemoInstance({ widget, options }: WidgetDemoProps) {
+function DemoWidget({
+  preview,
+  options,
+  onStateChange,
+}: {
+  preview: WidgetDocConfig["preview"];
+  options: DemoOptions;
+  onStateChange: (state: WidgetState) => void;
+}) {
+  const { layout, size, followUp, title, description } = options;
+  const rating = { layout, size, followUp, onStateChange };
+  const text = {
+    ...(title === undefined ? {} : { title }),
+    ...(description === undefined ? {} : { description }),
+  };
+  switch (preview) {
+    case "emoji":
+      return (
+        <EmojiFeedback
+          {...rating}
+          {...text}
+          glyphs={options.glyphs as FaceGlyphs | undefined}
+        />
+      );
+    case "thumbs":
+      return (
+        <LikeDislike
+          {...rating}
+          {...text}
+          glyphs={options.glyphs as ThumbGlyphs | undefined}
+        />
+      );
+    case "star":
+      return <StarRating {...rating} {...text} glyph={options.glyph} />;
+    case "nps":
+      return <NpsScore {...rating} {...text} />;
+    case "survey":
+      return (
+        <Survey
+          {...(title === undefined ? {} : { title })}
+          options={options.options}
+          onStateChange={onStateChange}
+        />
+      );
+    default:
+      return (
+        <FeedbackForm
+          {...(title === undefined ? {} : { title })}
+          {...(options.placeholder === undefined
+            ? {}
+            : { placeholder: options.placeholder })}
+          onStateChange={onStateChange}
+        />
+      );
+  }
+}
+
+function WidgetDemoInstance({
+  widget,
+  options,
+  reset,
+  framed,
+}: {
+  widget: WidgetDemoProps["widget"];
+  options: DemoOptions;
+  reset: number;
+  framed: boolean;
+}) {
   const [instance, setInstance] = useState(0);
   const [state, setState] = useState<WidgetState>("idle");
   const container = useRef<HTMLDivElement>(null);
   const focusAfterReset = useRef(false);
-  const Widget = widgets[widget.preview];
 
   useEffect(() => {
     if (!focusAfterReset.current) return;
     container.current
-      ?.querySelector<HTMLButtonElement>("button[aria-pressed]")
+      ?.querySelector<HTMLElement>(
+        'button[aria-pressed], [role="radio"], textarea',
+      )
       ?.focus();
     focusAfterReset.current = false;
   }, [instance]);
 
-  function reset() {
+  function restart() {
     focusAfterReset.current = true;
     setState("idle");
     setInstance((value) => value + 1);
   }
 
+  // Option changes remount this instance; only a new outside Reset restarts it.
+  const seenReset = useRef(reset);
+  useEffect(() => {
+    if (reset === seenReset.current) return;
+    seenReset.current = reset;
+    restart();
+  }, [reset]);
+
   return (
     <div
       role="group"
-      aria-label={`${widget.name} local demo`}
-      className="w-full min-w-0 space-y-2"
+      aria-label={`${widget.name} example`}
+      className={cn(
+        "@container relative flex min-h-64 w-full min-w-0 items-center justify-center py-10",
+        framed ? "ds-inset pt-14 pb-8" : "bg-background",
+      )}
     >
       <div
         ref={container}
-        className="flex min-h-36 w-full items-center justify-center"
+        className="flex w-full min-w-0 justify-center @sm:px-3 @lg:px-8"
       >
-        <Widget
+        <DemoWidget
           key={instance}
-          layout={options?.layout ?? "stacked"}
-          variant={options?.variant ?? widget.defaultVariant}
-          size={options?.size ?? "default"}
-          showInput={options?.showInput ?? false}
-          autoHide={false}
+          preview={widget.preview}
+          options={options}
           onStateChange={setState}
         />
       </div>
-      <div className="flex justify-center">
+      {framed ? (
         <Button
           type="button"
           variant="ghost"
-          onClick={reset}
+          className="absolute top-2 right-2 text-muted-foreground"
+          onClick={restart}
           disabled={state === "submitting"}
         >
-          <RotateCcw className="size-4" aria-hidden="true" />
-          {state === "done" ? "Try again" : "Reset"}
+          <RotateCcw className="size-3.5" aria-hidden="true" />
+          Reset
         </Button>
-      </div>
+      ) : null}
     </div>
   );
 }

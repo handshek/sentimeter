@@ -13,6 +13,8 @@ import {
   type ThumbGlyphs,
   type WidgetCallbacks,
   type WidgetLayout,
+  type WidgetFollowUp,
+  type RatingPayload,
   type WidgetSubmit,
   type WidgetSize,
   type FeedbackStyle,
@@ -21,10 +23,10 @@ import {
 const DEFAULTS = {
   location: "/",
   title: "Was this helpful?",
-  showInput: false,
-  submitLabel: "Submit",
+  followUp: "negative",
+  submitLabel: "Send",
   thankYouMessage: "Thanks!",
-  variant: "icons" as const,
+  thankYouDescription: "Your feedback helps us improve.",
   size: "default" as const,
 } as const;
 
@@ -35,24 +37,22 @@ export type LikeDislikeProps = {
   style?: FeedbackStyle;
   title?: React.ReactNode;
   description?: React.ReactNode;
-  showInput?: boolean;
+  followUp?: WidgetFollowUp;
   submitLabel?: string;
   thankYouMessage?: React.ReactNode;
-  doneDurationMs?: number;
-  autoHide?: boolean;
-  /** Lucide thumbs vs Unicode 👍 / 👎 */
-  variant?: "icons" | "emoji";
+  /** A quieter line under the thank-you in the stacked card. */
+  thankYouDescription?: React.ReactNode;
   size?: WidgetSize;
   closeButton?: boolean;
-  submit?: WidgetSubmit;
+  submit?: WidgetSubmit<RatingPayload>;
   /** `stacked` (default) is the card; `inline` is a one-line bar. */
   layout?: WidgetLayout;
-  /** Two custom glyphs: like, then dislike. Replaces `variant`. */
+  /** Two custom glyphs: like, then dislike. Replaces the built-in thumbs. */
   glyphs?: ThumbGlyphs;
   /** Shows Cancel, which clears an unsent choice. Defaults to true. */
   showCancel?: boolean;
   cancelLabel?: string;
-} & WidgetCallbacks;
+} & WidgetCallbacks<RatingPayload>;
 
 export function LikeDislike({
   location = DEFAULTS.location,
@@ -61,12 +61,10 @@ export function LikeDislike({
   style,
   title = DEFAULTS.title,
   description,
-  showInput = DEFAULTS.showInput,
+  followUp = DEFAULTS.followUp,
   submitLabel,
   thankYouMessage = DEFAULTS.thankYouMessage,
-  doneDurationMs = 2000,
-  autoHide = true,
-  variant = DEFAULTS.variant,
+  thankYouDescription = DEFAULTS.thankYouDescription,
   size = DEFAULTS.size,
   closeButton = false,
   submit,
@@ -77,16 +75,15 @@ export function LikeDislike({
   ...callbacks
 }: LikeDislikeProps) {
   const inline = layout === "inline";
-  const rating = (
-    <FeedbackRating variant="thumbs" ratingStyle={variant} glyphs={glyphs} />
-  );
+  const rating = <FeedbackRating variant="thumbs" glyphs={glyphs} />;
   const footer = (
     <FeedbackFooter
-      submitLabel={submitLabel ?? (inline ? "Send" : DEFAULTS.submitLabel)}
+      submitLabel={submitLabel ?? DEFAULTS.submitLabel}
       cancelLabel={cancelLabel}
       showCancel={showCancel}
       thankYouMessage={thankYouMessage}
-      hint={inline && showInput ? "Optional" : undefined}
+      thankYouDescription={thankYouDescription}
+      hint={inline ? "Optional" : undefined}
     />
   );
 
@@ -99,8 +96,7 @@ export function LikeDislike({
       closeButton={closeButton}
       className={className}
       style={style}
-      doneDurationMs={doneDurationMs}
-      autoHide={autoHide}
+      followUp={followUp}
       submit={submit}
       layout={layout}
       {...callbacks}
@@ -111,7 +107,7 @@ export function LikeDislike({
             {title ? <FeedbackTitle>{title}</FeedbackTitle> : null}
             {rating}
           </div>
-          {showInput ? <FeedbackInput /> : null}
+          <FeedbackInput placeholder="What went wrong?" />
           {footer}
         </>
       ) : (
@@ -126,7 +122,7 @@ export function LikeDislike({
           ) : null}
           <FeedbackResponse>
             {rating}
-            {showInput ? <FeedbackInput /> : null}
+            <FeedbackInput placeholder="What went wrong?" />
           </FeedbackResponse>
           {footer}
         </>

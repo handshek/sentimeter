@@ -4,7 +4,7 @@ import { WidgetDocsContent } from "@/components/docs/widget-docs-content";
 import { getWidgetDoc, widgetDocs } from "@/lib/widget-catalog";
 import { getWidgetMarkdown } from "@/lib/widget-markdown";
 import { DocsPage } from "fumadocs-ui/layouts/notebook/page";
-import { widgetToc } from "@/lib/docs-navigation";
+import { componentToc } from "@/lib/docs-navigation";
 import { CopyButton } from "@/components/docs/copy-button";
 
 export async function generateMetadata({
@@ -15,8 +15,13 @@ export async function generateMetadata({
   const widget = getWidgetDoc((await params).slug);
   if (!widget) notFound();
   return {
-    title: widget.name,
+    title: `${widget.name} component for React and shadcn/ui`,
     description: widget.description,
+    openGraph: {
+      title: `${widget.name} · Sentimeter`,
+      description: widget.description,
+      url: `/components/${widget.slug}`,
+    },
     alternates: {
       canonical: `/components/${widget.slug}`,
       types: { "text/markdown": `/components/${widget.slug}/markdown` },
@@ -42,12 +47,12 @@ export default async function WidgetDocsPage({
     <DocsPage
       role="main"
       tabIndex={-1}
-      toc={widgetToc}
+      toc={componentToc(widget.examples)}
       breadcrumb={{ enabled: false }}
       tableOfContentPopover={{ enabled: false }}
     >
       <header className="docs-header">
-        <p className="ds-eyebrow text-muted-foreground">Feedback widgets</p>
+        <p className="ds-eyebrow text-muted-foreground">Components</p>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h1 className="ds-page-title">{widget.name}</h1>
           <CopyButton

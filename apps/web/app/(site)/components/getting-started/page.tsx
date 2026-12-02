@@ -13,10 +13,14 @@ import { DocsPage } from "fumadocs-ui/layouts/notebook/page";
 import { gettingStartedSections } from "@/lib/docs-navigation";
 
 export const metadata: Metadata = {
-  title: "Getting Started",
+  title: "Install a feedback component in shadcn/ui",
   description:
-    "Install accessible feedback widgets into your React app and connect your own backend. No Sentimeter account required.",
+    "Add an accessible feedback component to your React and shadcn/ui app with the shadcn CLI, then connect your own backend. No Sentimeter account required.",
   alternates: { canonical: "/components/getting-started" },
+  openGraph: {
+    title: "Install a feedback component in shadcn/ui · Sentimeter",
+    url: "/components/getting-started",
+  },
 };
 
 export default function GettingStartedPage() {
@@ -27,16 +31,16 @@ export default function GettingStartedPage() {
         <p className="ds-eyebrow text-muted-foreground">
           Installation & integration
         </p>
-        <h1 className="ds-page-title">Your first feedback widget.</h1>
+        <h1 className="ds-page-title">Your first feedback component.</h1>
         <p className="ds-lead text-muted-foreground">
-          Install a widget, try it locally, then save feedback using your own
+          Install a component, try it locally, then save feedback using your own
           backend. You own the source; no Sentimeter account is required.
         </p>
       </header>
       <div className="docs-content">
         <section aria-labelledby="prerequisites" className="docs-section">
           <h2 id="prerequisites" className="ds-section-title">
-            1. Start With a shadcn App
+            1. Start with a shadcn app
           </h2>
           <p className="ds-body text-muted-foreground">
             You need React, TypeScript, Tailwind CSS, and a configured shadcn
@@ -53,7 +57,7 @@ export default function GettingStartedPage() {
         </section>
         <section aria-labelledby="install" className="docs-section">
           <h2 id="install" className="ds-section-title">
-            2. Install a Widget
+            2. Install a component
           </h2>
           <p className="ds-body text-muted-foreground">
             This installs Emoji Feedback. Choose{" "}
@@ -74,9 +78,9 @@ export default function GettingStartedPage() {
           </div>
           <p className="ds-body text-muted-foreground">
             Without a <code>submit</code> handler, submission completes locally.
-            Nothing is sent or stored. These examples use{" "}
-            <code>{"autoHide={false}"}</code> so success stays readable; the
-            widget default is to hide it after 2 seconds.
+            Nothing is sent or stored. Negative picks ask for an optional
+            comment; other picks submit immediately. The thank-you stays on
+            screen.
           </p>
           <p className="ds-body text-muted-foreground">
             The widget follows your app’s theme. Adjust scoped tokens through
@@ -89,15 +93,18 @@ export default function GettingStartedPage() {
         </section>
         <section aria-labelledby="submission" className="docs-section">
           <h2 id="submission" className="ds-section-title">
-            3. Connect Your Backend
+            3. Connect your backend
           </h2>
           <p className="ds-body text-muted-foreground">
             Pass an asynchronous <code>submit</code> handler. It receives{" "}
-            <code>location</code>, <code>widgetType</code>, <code>value</code>,
-            and optional <code>text</code>. The <code>location</code> prop
-            defaults to <code>{'"/"'}</code>; set it to identify the feedback
-            source. Resolve only after saving succeeds; throw on failure so
-            users can retry.
+            <code>location</code> and <code>widgetType</code>. Ratings include a
+            numeric <code>value</code> and optional <code>text</code>.
+            FeedbackForm includes required <code>text</code> and optional
+            page/device <code>context</code>. Survey includes the chosen string{" "}
+            <code>value</code> and optional <code>text</code>. The{" "}
+            <code>location</code> prop defaults to <code>{'"/"'}</code>; set it
+            to identify the feedback source. Resolve only after saving succeeds;
+            throw on failure so users can retry.
           </p>
           <div className="not-prose">
             <CodeBlock
@@ -110,7 +117,13 @@ export default function GettingStartedPage() {
             does not provide that route. Validate untrusted input, apply your
             app’s authentication and abuse protection, and persist it before
             returning a successful response. Emoji and stars use values 1–5;
-            thumbs use 0 or 1.
+            thumbs use 0 or 1; NPS uses 0–10. FeedbackForm carries no numeric
+            value. Its{" "}
+            <Link href="/components/feedback-form" className="docs-link">
+              component docs
+            </Link>{" "}
+            describe exactly which page and device details it attaches. Survey
+            collects no page or device context; its value is the chosen reason.
           </p>
           <p className="ds-body text-muted-foreground">
             Your handler can throw <code>WidgetSubmitError</code> with a
@@ -122,7 +135,7 @@ export default function GettingStartedPage() {
         </section>
         <section aria-labelledby="accessibility" className="docs-section">
           <h2 id="accessibility" className="ds-section-title">
-            Keep the Widget Accessible
+            Keep it accessible
           </h2>
           <p className="ds-body text-muted-foreground">
             Keep the accessible reaction names, pressed states, keyboard focus,
@@ -130,15 +143,19 @@ export default function GettingStartedPage() {
             installed code. Give the widget at least 288px of container width.
             Rating tiles stay on one row at 44 px; the inline layout uses 32 px
             choices with a 44 px tall hit area. Size follows the container, not
-            the viewport.
+            the viewport. NPS asks in words first, then shows only that
+            answer&apos;s scores, never more than seven 44px tall segments.
+            Arrow keys move focus within a scale; Enter or Space chooses the
+            focused value. Survey reason rows use radio semantics and 44px
+            targets; arrow keys choose the adjacent reason.
           </p>
           <Button asChild variant="outline">
-            <Link href="/components">Browse Widgets</Link>
+            <Link href="/components">Browse components</Link>
           </Button>
         </section>
         <section aria-labelledby="agents" className="docs-section">
           <h2 id="agents" className="ds-section-title">
-            Using an Agent?
+            Using an AI agent
           </h2>
           <p className="ds-body text-muted-foreground">
             Start with{" "}

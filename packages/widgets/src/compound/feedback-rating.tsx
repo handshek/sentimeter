@@ -5,6 +5,7 @@ import {
   Angry,
   Frown,
   Laugh,
+  LoaderCircle,
   Meh,
   Smile,
   Star,
@@ -19,6 +20,7 @@ import { useFeedbackContext } from "./feedback-context";
 
 type Choice = { value: number; label: string; glyph: React.ReactNode };
 
+// The stacked card shows colour emoji; the inline bar shows line faces.
 const FACES = [
   { value: 1, label: "Angry", emoji: "😖", Icon: Angry },
   { value: 2, label: "Sad", emoji: "😕", Icon: Frown },
@@ -29,18 +31,54 @@ const FACES = [
 
 // Display order: the positive response first.
 const THUMBS = [
-  { value: 1, label: "Like", emoji: "👍", Icon: ThumbsUp },
-  { value: 0, label: "Dislike", emoji: "👎", Icon: ThumbsDown },
+  { value: 1, label: "Yes", Icon: ThumbsUp },
+  { value: 0, label: "No", Icon: ThumbsDown },
 ] as const;
 
 const EXPECTED_GLYPHS = { emoji: 5, thumbs: 2, stars: 1 } as const;
 
+// NPS asks a plain question first, then shows only that answer's scores.
+const NPS_BANDS = [
+  { label: "Not likely", scores: [0, 1, 2, 3, 4, 5, 6] },
+  { label: "Maybe", scores: [7, 8] },
+  { label: "Very likely", scores: [9, 10] },
+] as const;
+
+type NpsBand = (typeof NPS_BANDS)[number];
+
+/** Arrow keys, Home, and End move focus among the choices in one row. */
+function moveFocus(event: React.KeyboardEvent<HTMLButtonElement>) {
+  const choices = Array.from(
+    event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(
+      '[data-slot="feedback-choice"]',
+    ) ?? [],
+  );
+  const index = choices.indexOf(event.currentTarget);
+  let next: number;
+  switch (event.key) {
+    case "ArrowRight":
+    case "ArrowDown":
+      next = (index + 1) % choices.length;
+      break;
+    case "ArrowLeft":
+    case "ArrowUp":
+      next = (index - 1 + choices.length) % choices.length;
+      break;
+    case "Home":
+      next = 0;
+      break;
+    case "End":
+      next = choices.length - 1;
+      break;
+    default:
+      return;
+  }
+  event.preventDefault();
+  choices[next]?.focus();
+}
+
 export type FeedbackRatingProps = {
-  variant: "emoji" | "stars" | "thumbs";
-  /** Built-in faces: native emoji or Lucide icons. */
-  emojiStyle?: "emoji" | "icons";
-  /** Built-in thumbs or stars: Lucide icons or native emoji. */
-  ratingStyle?: "icons" | "emoji";
+  variant: "emoji" | "stars" | "thumbs" | "nps";
   /**
    * Custom glyphs, replacing the built-in set. Faces take five (worst to
    * best), thumbs take two (like, then dislike), stars take one, repeated.
@@ -67,32 +105,32 @@ function readGlyph(glyph: FeedbackGlyph) {
     : { node: glyph as React.ReactNode, label: undefined };
 }
 
-function builtInChoices(
-  variant: FeedbackRatingProps["variant"],
-  useEmoji: boolean,
-): Choice[] {
+type GlyphVariant = Exclude<FeedbackRatingProps["variant"], "nps">;
+
+function builtInChoices(variant: GlyphVariant, inline: boolean): Choice[] {
   if (variant === "stars") {
     return FACES.map(({ value }) => ({
       value,
       label: `Rate ${value} star${value === 1 ? "" : "s"}`,
-      glyph: useEmoji ? "⭐" : <Star aria-hidden="true" />,
+      glyph: <Star aria-hidden="true" />,
     }));
   }
-  const set = variant === "thumbs" ? THUMBS : FACES;
-  return set.map(({ value, label, emoji, Icon }) => ({
+  if (variant === "thumbs") {
+    return THUMBS.map(({ value, label, Icon }) => ({
+      value,
+      label,
+      glyph: <Icon aria-hidden="true" />,
+    }));
+  }
+  return FACES.map(({ value, label, emoji, Icon }) => ({
     value,
-    label:
-      variant === "thumbs"
-        ? label
-        : useEmoji
-          ? `Rating ${value} of 5`
-          : `${label} (${value} of 5)`,
-    glyph: useEmoji ? emoji : <Icon aria-hidden="true" />,
+    label: `${label} (${value} of 5)`,
+    glyph: inline ? <Icon aria-hidden="true" /> : emoji,
   }));
 }
 
 function customChoices(
-  variant: FeedbackRatingProps["variant"],
+  variant: GlyphVariant,
   glyphs: readonly FeedbackGlyph[],
 ): Choice[] {
   if (variant === "stars") {
@@ -123,16 +161,25 @@ function customChoices(
 
 export function FeedbackRating({
   variant,
-  emojiStyle = "emoji",
-  ratingStyle = "icons",
   glyphs,
   className,
 }: FeedbackRatingProps) {
-  const { state, selectedValue, disabled, select, layout } =
+  if (variant === "nps") return <NpsScale className={className} />;
+  return (
+    <GlyphRating variant={variant} glyphs={glyphs} className={className} />
+  );
+}
+
+function GlyphRating({
+  variant,
+  glyphs,
+  className,
+}: Omit<FeedbackRatingProps, "variant"> & { variant: GlyphVariant }) {
+  const { state, selectedValue, disabled, select, layout, showFollowUp } =
     useFeedbackContext();
   const [hoverValue, setHoverValue] = React.useState<number | null>(null);
+  const [focusedValue, setFocusedValue] = React.useState<number | null>(null);
   const locked = disabled || state === "submitting" || state === "done";
-  const useEmoji = (variant === "emoji" ? emojiStyle : ratingStyle) === "emoji";
   const stars = variant === "stars";
   const thumbs = variant === "thumbs";
   const inline = layout === "inline";
@@ -149,7 +196,7 @@ export function FeedbackRating({
 
   const options = validGlyphs
     ? customChoices(variant, validGlyphs)
-    : builtInChoices(variant, useEmoji);
+    : builtInChoices(variant, inline);
   const previewValue = (!locked ? hoverValue : null) ?? selectedValue ?? 0;
 
   return (
@@ -173,6 +220,8 @@ export function FeedbackRating({
       {options.map(({ value, label, glyph }) => {
         const selected = selectedValue === value;
         const filled = stars && value <= previewValue;
+        // Without a note, the pick itself shows that it is sending.
+        const sending = selected && state === "submitting" && !showFollowUp;
 
         return (
           <Button
@@ -183,37 +232,63 @@ export function FeedbackRating({
             aria-pressed={selected}
             aria-label={label}
             title={label}
+            tabIndex={
+              value === (focusedValue ?? selectedValue ?? options[0]?.value)
+                ? 0
+                : -1
+            }
             data-slot="feedback-choice"
             data-state={selected ? "selected" : "idle"}
             onMouseEnter={
               stars && !locked ? () => setHoverValue(value) : undefined
             }
             onMouseLeave={stars ? () => setHoverValue(null) : undefined}
-            onFocus={stars && !locked ? () => setHoverValue(value) : undefined}
+            onFocus={() => {
+              setFocusedValue(value);
+              if (stars && !locked) setHoverValue(value);
+            }}
             onBlur={stars ? () => setHoverValue(null) : undefined}
+            onKeyDown={(event) => {
+              if (!locked) moveFocus(event);
+            }}
             onClick={() => select(value)}
             className={cn(
               feedbackStyles.choice,
-              feedbackStyles.focus,
+              inline
+                ? [feedbackStyles.inlineChoice, feedbackStyles.focus]
+                : feedbackStyles.segment,
               thumbs && !inline && feedbackStyles.thumbChoice,
-              inline && feedbackStyles.inlineChoice,
-              !stars && selected && feedbackStyles.selected,
+              !stars &&
+                selected &&
+                (inline
+                  ? feedbackStyles.selected
+                  : feedbackStyles.segmentSelected),
               filled && feedbackStyles.filledStar,
               (state === "done" || state === "submitting") &&
                 selected &&
                 feedbackStyles.submittedChoice,
             )}
           >
-            <span
-              aria-hidden="true"
-              data-slot="feedback-glyph"
-              className={cn(
-                feedbackStyles.glyph,
-                filled && feedbackStyles.filledGlyph,
-              )}
-            >
-              {glyph}
-            </span>
+            {sending ? (
+              <LoaderCircle
+                aria-hidden="true"
+                className={cn(
+                  feedbackStyles.statusIcon,
+                  "animate-spin text-current motion-reduce:animate-none",
+                )}
+              />
+            ) : (
+              <span
+                aria-hidden="true"
+                data-slot="feedback-glyph"
+                className={cn(
+                  feedbackStyles.glyph,
+                  filled && feedbackStyles.filledGlyph,
+                )}
+              >
+                {glyph}
+              </span>
+            )}
             {thumbs && !inline ? (
               <span aria-hidden="true" className={feedbackStyles.thumbLabel}>
                 {label}
@@ -222,6 +297,168 @@ export function FeedbackRating({
           </Button>
         );
       })}
+    </div>
+  );
+}
+
+function NpsScale({ className }: { className?: string }) {
+  const {
+    state,
+    selectedValue,
+    disabled,
+    select,
+    reset,
+    resets,
+    layout,
+    showFollowUp,
+  } = useFeedbackContext();
+  // An answer belongs to the reset it was chosen after, so Cancel clears it.
+  const [chosen, setChosen] = React.useState<{
+    band: NpsBand;
+    resets: number;
+  } | null>(null);
+  const chosenBand = chosen?.resets === resets ? chosen.band : null;
+  const scoresRef = React.useRef<HTMLDivElement>(null);
+  const focusScoresRef = React.useRef(false);
+  const locked = disabled || state === "submitting" || state === "done";
+  const inline = layout === "inline";
+  const band =
+    NPS_BANDS.find((candidate) =>
+      (candidate.scores as readonly number[]).includes(selectedValue ?? -1),
+    ) ?? chosenBand;
+
+  React.useEffect(() => {
+    if (!focusScoresRef.current) return;
+    focusScoresRef.current = false;
+    scoresRef.current
+      ?.querySelector<HTMLButtonElement>('[data-slot="feedback-choice"]')
+      ?.focus();
+  }, [band]);
+
+  const choiceClass = (selected: boolean) =>
+    cn(
+      feedbackStyles.choice,
+      inline
+        ? [feedbackStyles.inlineChoice, feedbackStyles.focus]
+        : feedbackStyles.segment,
+      (state === "done" || state === "submitting") &&
+        selected &&
+        feedbackStyles.submittedChoice,
+    );
+
+  return (
+    <div
+      data-slot="feedback-rating"
+      className={cn(
+        inline ? feedbackStyles.inlineNps : feedbackStyles.nps,
+        className,
+      )}
+    >
+      <div
+        role="group"
+        aria-label="How likely are you to recommend us?"
+        className={
+          inline ? feedbackStyles.inlineNpsRow : feedbackStyles.npsBands
+        }
+      >
+        {NPS_BANDS.map((candidate, index) => {
+          const selected = band === candidate;
+          return (
+            <Button
+              key={candidate.label}
+              type="button"
+              variant="ghost"
+              disabled={locked}
+              aria-pressed={selected}
+              tabIndex={(band ? selected : index === 0) ? 0 : -1}
+              data-slot="feedback-choice"
+              data-state={selected ? "selected" : "idle"}
+              onKeyDown={(event) => {
+                if (!locked) moveFocus(event);
+              }}
+              onClick={(event) => {
+                if (locked || selected) return;
+                focusScoresRef.current =
+                  document.activeElement === event.currentTarget;
+                // A new answer discards the score and note from the old one.
+                const cleared =
+                  selectedValue !== null && reset({ restoreFocus: false });
+                setChosen({
+                  band: candidate,
+                  resets: cleared ? resets + 1 : resets,
+                });
+              }}
+              className={cn(
+                choiceClass(selected),
+                inline ? feedbackStyles.inlineBand : feedbackStyles.npsBand,
+                selected &&
+                  (inline
+                    ? feedbackStyles.selected
+                    : feedbackStyles.segmentSelected),
+              )}
+            >
+              {candidate.label}
+            </Button>
+          );
+        })}
+      </div>
+      {band ? (
+        <div
+          ref={scoresRef}
+          role="group"
+          aria-label="Recommendation score"
+          className={
+            inline ? feedbackStyles.inlineNpsRow : feedbackStyles.npsScores
+          }
+          style={
+            inline
+              ? undefined
+              : { gridTemplateColumns: `repeat(${band.scores.length}, 1fr)` }
+          }
+        >
+          {band.scores.map((value, index) => {
+            const selected = selectedValue === value;
+            const sending = selected && state === "submitting" && !showFollowUp;
+            return (
+              <Button
+                key={value}
+                type="button"
+                variant="ghost"
+                disabled={locked}
+                aria-pressed={selected}
+                aria-label={`Score ${value} of 10`}
+                title={`Score ${value} of 10`}
+                tabIndex={
+                  (selectedValue === null ? index === 0 : selected) ? 0 : -1
+                }
+                data-slot="feedback-choice"
+                data-state={selected ? "selected" : "idle"}
+                onKeyDown={(event) => {
+                  if (!locked) moveFocus(event);
+                }}
+                onClick={() => select(value)}
+                className={cn(
+                  choiceClass(selected),
+                  feedbackStyles.npsChoice,
+                  selected && feedbackStyles.npsSelected,
+                )}
+              >
+                {sending ? (
+                  <LoaderCircle
+                    aria-hidden="true"
+                    className={cn(
+                      feedbackStyles.statusIcon,
+                      "animate-spin text-current motion-reduce:animate-none",
+                    )}
+                  />
+                ) : (
+                  value
+                )}
+              </Button>
+            );
+          })}
+        </div>
+      ) : null}
     </div>
   );
 }
