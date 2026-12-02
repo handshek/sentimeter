@@ -22,8 +22,8 @@ export default function ComponentsPage() {
       <header className="docs-header">
         <h1 className="ds-page-title">Components</h1>
         <p className="ds-lead max-w-prose text-muted-foreground">
-          Accessible feedback controls for shadcn apps. Each one installs as a
-          single file you own.
+          Accessible feedback controls for shadcn apps. Each one installs as
+          source files you own.
         </p>
         <div className="flex flex-wrap items-center gap-4">
           <Button asChild variant="outline">
