@@ -322,6 +322,28 @@ test("the toolbar stays inside its host, so a modal keeps it usable", async () =
   assert.ok(screen.getByRole("dialog", { name: "Docs" }).contains(toolbar));
 });
 
+test("the toolbar opens in the top layer where the browser has one", async () => {
+  const shown: string[] = [];
+  const proto = HTMLElement.prototype as HTMLElement & {
+    showPopover?: () => void;
+  };
+  const original = proto.showPopover;
+  proto.showPopover = function (this: HTMLElement) {
+    shown.push(this.getAttribute("role") ?? "");
+  };
+  try {
+    render(
+      <SelectionFeedback>
+        <p>Text in a scrolling dialog.</p>
+      </SelectionFeedback>,
+    );
+    await selectText("Text in a scrolling dialog.");
+    assert.deepEqual(shown, ["toolbar"]);
+  } finally {
+    proto.showPopover = original;
+  }
+});
+
 test("a transformed host's offset is taken off the toolbar position", async () => {
   const original = HTMLElement.prototype.getBoundingClientRect;
   const leftOf = async (text: string) => {

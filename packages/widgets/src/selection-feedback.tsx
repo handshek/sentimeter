@@ -75,8 +75,7 @@ export function readSelection(
 /**
  * Where a fixed element's coordinates start. It is the viewport unless an
  * ancestor has a transform or filter, as sliding panels and some dialogs do.
- * Staying in place, rather than portalling out, keeps the panel usable inside
- * modals that block pointer input outside themselves.
+ * In the top layer it is always the viewport; this covers browsers without it.
  */
 function fixedOrigin(panel: HTMLElement | null) {
   if (!panel) return { top: 0, left: 0 };
@@ -208,6 +207,15 @@ export function SelectionFeedback({
     };
   }, [disabled]);
 
+  // The top layer draws the panel above any host that would clip it, while
+  // it stays in place in the DOM, so modals and focus traps still count it
+  // as inside. This runs before placement measures where the panel sits.
+  React.useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!picked || typeof panel?.showPopover !== "function") return;
+    if (!panel.matches(":popover-open")) panel.showPopover();
+  }, [picked, kind]);
+
   React.useLayoutEffect(() => {
     if (!picked) return;
     const place = () => {
@@ -277,6 +285,7 @@ export function SelectionFeedback({
       {picked && (kind || !disabled) ? (
         <div
           ref={panelRef}
+          popover="manual"
           data-slot={kind ? "feedback-widget" : "feedback-toolbar"}
           data-state={machine.state}
           role={kind ? "dialog" : "toolbar"}
@@ -296,6 +305,10 @@ export function SelectionFeedback({
           style={{
             ...(feedbackTheme.style as React.CSSProperties),
             ...(style as React.CSSProperties),
+            // Undo the popover defaults that centre it in the viewport.
+            inset: "auto",
+            margin: 0,
+            border: 0,
             top: position?.top ?? -9999,
             left: position?.left ?? -9999,
           }}
