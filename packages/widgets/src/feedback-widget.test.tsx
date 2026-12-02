@@ -544,6 +544,44 @@ describe("rendered feedback widget", () => {
     assert.equal(payloads.length, 1);
   });
 
+  test("sends a choice selected and submitted in the same tick", async () => {
+    const payloads: WidgetPayload[] = [];
+
+    function QuickLike() {
+      const { select, submitSelected } = useFeedbackContext();
+      return (
+        <button
+          type="button"
+          onClick={() => {
+            select(1);
+            void submitSelected();
+          }}
+        >
+          Quick like
+        </button>
+      );
+    }
+
+    render(
+      <FeedbackWidget
+        widgetType="thumbs"
+        submit={async (payload) => {
+          payloads.push(payload);
+        }}
+      >
+        <QuickLike />
+      </FeedbackWidget>,
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Quick like" }));
+    });
+
+    assert.deepEqual(payloads, [
+      { location: "/", widgetType: "thumbs", value: 1 },
+    ]);
+  });
+
   test("keeps success visible and focuses its status after explicit send", async () => {
     render(<LikeDislike followUp="always" />);
 

@@ -436,7 +436,9 @@ test("NPS Cancel returns to the question in words", () => {
   render(<NpsScore />);
   fireEvent.click(screen.getByRole("button", { name: "Not likely" }));
   fireEvent.click(screen.getByRole("button", { name: "Score 3 of 10" }));
-  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  const cancel = screen.getByRole("button", { name: "Cancel" });
+  cancel.focus();
+  fireEvent.click(cancel);
   assert.equal(
     screen.queryByRole("group", { name: "Recommendation score" }),
     null,
@@ -446,6 +448,10 @@ test("NPS Cancel returns to the question in words", () => {
       .getByRole("button", { name: "Not likely" })
       .getAttribute("aria-pressed"),
     "false",
+  );
+  assert.equal(
+    document.activeElement,
+    screen.getByRole("button", { name: "Not likely" }),
   );
 });
 

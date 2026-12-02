@@ -249,3 +249,25 @@ test("an example renders its variation live and prints the same props", () => {
   expect(example.textContent).toContain('followUp="always"');
   expect(example.textContent).toContain('layout="inline"');
 });
+
+test("a copy result for the previous text clears when the text changes", async () => {
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: {
+      async writeText() {},
+    },
+  });
+  const view = render(<CopyButton text="old-key" label="Copy key" />);
+  fireEvent.click(screen.getByRole("button", { name: "Copy key" }));
+  await screen.findByRole("button", { name: "Copied" });
+
+  view.rerender(<CopyButton text="new-key" label="Copy key" />);
+
+  expect(screen.getByRole("button", { name: "Copy key" })).toBeTruthy();
+  expect(screen.getByRole("status").textContent).toBe("");
+
+  view.rerender(<CopyButton text="old-key" label="Copy key" />);
+
+  expect(screen.getByRole("button", { name: "Copy key" })).toBeTruthy();
+  expect(screen.getByRole("status").textContent).toBe("");
+});

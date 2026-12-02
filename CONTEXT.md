@@ -92,6 +92,18 @@ a popover on desktop and a bottom sheet on phones), `report-problem` (dialog),
 `packages/widgets/src/blocks`. Containers close themselves through the widget's
 `onDone`; the host keeps any real action, such as cancelling a plan.
 
+### Directory
+
+The public catalogue of every Widget and Block Sentimeter builds and
+maintains. A Widget belongs in it only when the user tells the team something
+that arrives through `submit`. It never lists third-party libraries.
+
+### Situation
+
+A moment in a user's journey (something breaks, something works, someone
+leaves, someone has an idea) used as an alternative way to browse the
+Directory. The primary grouping is by type.
+
 ### Registry Item
 
 The shadcn registry JSON and generated source tree that install a Widget into a

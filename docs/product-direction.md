@@ -26,6 +26,21 @@ Comparable paid products earn from what happens after submission: captured
 context, triage, integrations, and closing the loop with the user. The widget
 itself is the free front door.
 
+### Directory (decided 2026-11-24)
+
+Sentimeter is a directory of every kind of in-app feedback, all built and
+maintained here; it does not list third-party libraries. The free side sells
+breadth ("every feedback pattern, native to shadcn"). The hosted inbox keeps
+the "close the loop" story.
+
+A widget belongs in the directory when the user tells the team something and
+the team receives it through `submit`. Changelogs, announcements, and
+onboarding nudges do not qualify.
+
+Integration must be as simple as one `shadcn add` command, with almost no work
+for the developer or their coding agent. With no `submit` wired, a widget
+completes locally, thanks the user, and logs the payload to the console.
+
 ## Order of work
 
 1. **UI consistency (first half landed 2026-11-07).** One shell, one
@@ -58,9 +73,34 @@ The public API may break freely before launch; launch is the first stable API.
   URL and route, browser, OS, and viewport. No category picker.
 - **Survey.** Pick one reason, then an optional note. For questions with known
   answers, such as why someone cancels.
+- **Glyphs.** Each rating ships one built-in look (colour emoji faces, icon
+  thumbs, icon stars) and keeps the `glyphs` prop for custom ones. `variant`
+  is removed.
+- **Labels.** Picks show glyphs only; each label is the pick's accessible name
+  and tooltip. Thumbs keep visible "Yes" and "No" text.
+- **Layouts.** Emoji, Thumbs, and Stars keep `layout="inline" | "stacked"`.
+  Inline serves "Was this helpful?"; stacked serves the after-task rating.
 - **After submit.** The thank-you stays on screen. Popovers and dialogs close
   themselves about two seconds after it appears. This replaces the current
   auto-hide default.
+
+Added 2026-11-24, before launch, designed in Pen first. Launch is capped at
+this set; later widgets ship one at a time after launch.
+
+- **Response feedback.** Two thumbs under an AI or chat answer. Good sends at
+  once; Bad asks for a reason (chips) and an optional note. Once picked, only
+  the chosen thumb stays, filled, and the vote is final. It ships only its own
+  buttons; the host keeps Copy and Regenerate.
+- **Selection feedback.** Selecting text in docs or an answer shows a small
+  "Suggest edit / Report" toolbar; the note opens with the quote attached.
+  Every selection edge case gets a test before release.
+- **Toast feedback.** After a failed request or repeated dead clicks, at most
+  once per session, a quiet toast asks "Something not working?" and expands
+  into the Feedback Form with the error attached.
+
+Considered and dropped for now: feature request, bug report with screenshot,
+poll, and CSAT/CES (variations of existing shapes), and a point-and-click bug
+pin (too many edge cases).
 
 ### Blocks
 
@@ -80,6 +120,9 @@ uses.
 
 - **Hero.** Leads with breakage: "Your app will break. Let users tell you in
   seconds."
+- **Browsing (2026-11-24).** The directory is grouped by type (Ratings, Forms,
+  Surveys, Blocks), with a separate "Situations" tab that regroups the same
+  items by situation, like shadcn's separate Create tab.
 - **Homepage.** Grouped by situation: "When something breaks", "After
   something works", "When someone leaves". Each group mixes components and
   blocks. One quiet hosted-inbox waitlist section follows.
@@ -106,6 +149,11 @@ shadcn registry index, docs keep the full registry URL as a fallback.
 Pen boards were approved on 2026-11-07. They live in the git-ignored
 `design/sentimeter-launch.pen` with exports in `design/launch-exports/`. Code
 follows the boards.
+
+### Build order
+
+Components first: restyle Emoji, Thumbs, and Stars to the final board, then add
+NPS, FeedbackForm, and Survey. Blocks follow, then the homepage.
 
 ### Not at launch
 
