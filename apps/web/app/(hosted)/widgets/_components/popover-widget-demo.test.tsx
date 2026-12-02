@@ -17,7 +17,7 @@ const common: WidgetCommon = {
   submitMode: "mock",
   title: "Rate your experience",
   description: "Tell us how it went.",
-  showInput: false,
+  followUp: "always",
   size: "default",
 };
 
@@ -30,7 +30,7 @@ function openPopover() {
 test("popover closes after the thank-you and reopens with a fresh widget", async () => {
   render(<PopoverWidgetDemo common={common} />);
   openPopover();
-  fireEvent.click(screen.getByRole("button", { name: "Rating 4 of 5" }));
+  fireEvent.click(screen.getByRole("button", { name: "Happy (4 of 5)" }));
   fireEvent.click(screen.getByRole("button", { name: "Submit" }));
   await screen.findByText("Thanks!");
 
@@ -41,7 +41,7 @@ test("popover closes after the thank-you and reopens with a fresh widget", async
   openPopover();
   expect(
     screen
-      .getByRole("button", { name: "Rating 4 of 5" })
+      .getByRole("button", { name: "Happy (4 of 5)" })
       .getAttribute("aria-pressed"),
   ).toBe("false");
 });
@@ -68,7 +68,7 @@ test("a submission that finishes after dismissal does not close a reopened popov
     });
   render(<PopoverWidgetDemo common={{ ...common, submit }} />);
   openPopover();
-  fireEvent.click(screen.getByRole("button", { name: "Rating 4 of 5" }));
+  fireEvent.click(screen.getByRole("button", { name: "Happy (4 of 5)" }));
   fireEvent.click(screen.getByRole("button", { name: "Submit" }));
   fireEvent.click(
     screen.getByRole("button", { name: "Dismiss feedback widget" }),

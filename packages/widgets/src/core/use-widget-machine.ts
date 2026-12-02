@@ -3,52 +3,48 @@
 import * as React from "react";
 import type {
   WidgetPayload,
+  RatingPayload,
+  RatingWidgetType,
+  WidgetFollowUp,
   WidgetState,
   WidgetSubmit,
-  WidgetSubmitError,
 } from "../types";
-import { normalizeSubmitError } from "./errors";
+import { notify, useFeedbackSubmission } from "./use-feedback-submission";
+export { notify } from "./use-feedback-submission";
 
 type UseWidgetMachineArgs = {
-  payloadBase: Omit<WidgetPayload, "value">;
+  payloadBase: Omit<RatingPayload, "value">;
+  followUp?: WidgetFollowUp;
   disabled?: boolean;
-  submit: WidgetSubmit;
+  submit: WidgetSubmit<RatingPayload>;
   onStateChange?: (state: WidgetState) => void;
   onSelect?: (value: number) => void;
-  onSubmitStart?: (payload: WidgetPayload) => void;
-  onSubmitSuccess?: (payload: WidgetPayload) => void;
-  onSubmitError?: (error: unknown, payload: WidgetPayload) => void;
+  onSubmitStart?: (payload: RatingPayload) => void;
+  onSubmitSuccess?: (payload: RatingPayload) => void;
+  onSubmitError?: (error: unknown, payload: RatingPayload) => void;
 };
 
-// Host callbacks are observers: a throwing callback must not change what the
-// widget shows or whether feedback is sent again. Async callbacks are not
-// awaited, so callback order stays the same, but their rejections are logged.
-function reportCallbackError(error: unknown) {
-  console.error("Sentimeter widget callback threw:", error);
-}
-
-export function notify<Args extends unknown[]>(
-  callback: ((...args: Args) => void) | undefined,
-  ...args: Args
+export function requiresFollowUp(
+  followUp: WidgetFollowUp | undefined,
+  widgetType: RatingWidgetType,
+  value: number,
 ) {
-  try {
-    const result: unknown = callback?.(...args);
-    if (result instanceof Promise) result.catch(reportCallbackError);
-  } catch (error) {
-    reportCallbackError(error);
+  if (followUp === undefined || followUp === "always") return true;
+  if (followUp === "never") return false;
+  switch (widgetType) {
+    case "thumbs":
+      return value === 0;
+    case "emoji":
+    case "star":
+      return value <= 2;
+    case "nps":
+      return value <= 6;
   }
 }
 
-// Only a chosen response carries a value, and only a failed send of it
-// carries an error, so neither can outlive the state that owns it.
-type Machine =
-  | { state: "idle" }
-  | { state: "selected"; value: number; error: WidgetSubmitError | null }
-  | { state: "submitting"; value: number }
-  | { state: "done"; value: number };
-
 export function useWidgetMachine({
   payloadBase,
+  followUp,
   disabled,
   submit,
   onStateChange,
@@ -57,87 +53,91 @@ export function useWidgetMachine({
   onSubmitSuccess,
   onSubmitError,
 }: UseWidgetMachineArgs) {
-  const [machine, setMachine] = React.useState<Machine>({ state: "idle" });
+  const {
+    state,
+    stateRef,
+    submitError,
+    setStateSafe,
+    clearError,
+    submitPayload,
+  } = useFeedbackSubmission({
+    submit,
+    onStateChange,
+    onSubmitStart,
+    onSubmitSuccess,
+    onSubmitError,
+  });
+  const [selectedValue, setSelectedValue] = React.useState<number | null>(null);
   const [hidden, setHidden] = React.useState(false);
+  const selectedValueRef = React.useRef<number | null>(null);
 
-  // Mirrors `machine` synchronously so repeated calls in one tick, before
-  // React re-renders, cannot submit the same response twice.
-  const machineRef = React.useRef<Machine>(machine);
-
-  const transition = React.useCallback(
-    (next: Machine) => {
-      machineRef.current = next;
-      setMachine(next);
-      notify(onStateChange, next.state);
-    },
-    [onStateChange],
-  );
-
-  const select = React.useCallback(
-    (value: number) => {
+  const submitValue = React.useCallback(
+    async (value: number, text?: string) => {
       if (disabled) return;
-      const { state } = machineRef.current;
-      if (state === "submitting" || state === "done") return;
-      notify(onSelect, value);
-      transition({ state: "selected", value, error: null });
-    },
-    [disabled, onSelect, transition],
-  );
+      if (stateRef.current !== "selected") return;
 
-  const submitSelected = React.useCallback(
-    async (text?: string) => {
-      if (disabled) return;
-      const current = machineRef.current;
-      if (current.state !== "selected") return;
-
-      const { value } = current;
       const payload: WidgetPayload = {
         ...payloadBase,
         value,
         ...(text ? { text } : {}),
       };
-      transition({ state: "submitting", value });
-      notify(onSubmitStart, payload);
+      await submitPayload(payload);
+    },
+    [disabled, payloadBase, stateRef, submitPayload],
+  );
 
-      try {
-        await submit(payload);
-      } catch (error) {
-        notify(onSubmitError, error, payload);
-        transition({
-          state: "selected",
-          value,
-          error: normalizeSubmitError(error),
-        });
-        return;
+  const select = React.useCallback(
+    (value: number) => {
+      if (disabled) return false;
+      if (stateRef.current === "submitting" || stateRef.current === "done") {
+        return false;
       }
-
-      notify(onSubmitSuccess, payload);
-      transition({ state: "done", value });
+      clearError();
+      selectedValueRef.current = value;
+      setSelectedValue(value);
+      notify(onSelect, value);
+      setStateSafe("selected");
+      if (!requiresFollowUp(followUp, payloadBase.widgetType, value)) {
+        void submitValue(value);
+      }
+      return true;
     },
     [
+      clearError,
       disabled,
-      onSubmitError,
-      onSubmitStart,
-      onSubmitSuccess,
-      payloadBase,
-      submit,
-      transition,
+      followUp,
+      onSelect,
+      payloadBase.widgetType,
+      setStateSafe,
+      submitValue,
+      stateRef,
     ],
   );
 
+  const submitSelected = React.useCallback(
+    async (text?: string) => {
+      if (selectedValueRef.current === null) return;
+      await submitValue(selectedValueRef.current, text);
+    },
+    [submitValue],
+  );
+
   const reset = React.useCallback(() => {
-    if (disabled || machineRef.current.state !== "selected") return false;
-    transition({ state: "idle" });
+    if (disabled || stateRef.current !== "selected") return false;
+    clearError();
+    selectedValueRef.current = null;
+    setSelectedValue(null);
+    setStateSafe("idle");
     return true;
-  }, [disabled, transition]);
+  }, [clearError, disabled, setStateSafe, stateRef]);
 
   const hide = React.useCallback(() => setHidden(true), []);
 
   return {
     hidden,
-    state: machine.state,
-    selectedValue: machine.state === "idle" ? null : machine.value,
-    submitError: machine.state === "selected" ? machine.error : null,
+    state,
+    selectedValue,
+    submitError,
     select,
     submitSelected,
     reset,

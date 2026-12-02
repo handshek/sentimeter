@@ -8,7 +8,7 @@ import { useCopyFeedback } from "@/lib/use-copy-feedback";
 
 export function CopyButton({
   text,
-  label = "Copy Code",
+  label = "Copy code",
   className,
 }: {
   text: string;

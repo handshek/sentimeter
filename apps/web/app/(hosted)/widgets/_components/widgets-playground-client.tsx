@@ -47,8 +47,11 @@ import {
 } from "@workspace/ui/components/popover";
 import {
   EmojiFeedback,
+  FeedbackForm,
+  Survey,
   LikeDislike,
   StarRating,
+  NpsScore,
   FeedbackWidget,
   FeedbackTitle,
   FeedbackDescription,
@@ -98,7 +101,7 @@ export type WidgetCommon = {
   submitMode: SubmitMode;
   title: string;
   description: string;
-  showInput: boolean;
+  followUp: "negative" | "always" | "never";
   size: WidgetSize;
 };
 
@@ -262,12 +265,11 @@ export function PopoverWidgetDemo({ common }: { common: WidgetCommon }) {
               disabled={common.disabled}
               title={common.title}
               description={common.description}
-              showInput={common.showInput}
+              followUp={common.followUp}
               submitLabel={common.submitLabel}
               thankYouMessage={common.thankYouMessage}
               size={common.size}
               submit={common.submit}
-              doneDurationMs={common.doneDurationMs}
               closeButton
               onCancel={() => setPopoverOpen(false)}
               onStateChange={(state) => {
@@ -308,19 +310,11 @@ function WidgetRig({
   kind,
   description,
   common,
-  emojiVariant,
-  setEmojiVariant,
-  ratingVariant,
-  setRatingVariant,
 }: {
   title: string;
   description: string;
   kind: "emoji" | "thumbs" | "stars";
   common: WidgetCommon;
-  emojiVariant?: "emoji" | "icons";
-  setEmojiVariant?: (v: "emoji" | "icons") => void;
-  ratingVariant?: "icons" | "emoji";
-  setRatingVariant?: (v: "icons" | "emoji") => void;
 }) {
   const [rigState, dispatch] = React.useReducer(
     widgetRigReducer,
@@ -363,11 +357,10 @@ function WidgetRig({
     location: common.location,
     disabled: common.disabled,
     thankYouMessage: common.thankYouMessage,
-    doneDurationMs: common.doneDurationMs,
     submitLabel: common.submitLabel,
     title: common.title,
     description: common.description,
-    showInput: common.showInput,
+    followUp: common.followUp,
     size: common.size,
     submit: wrappedSubmit,
     onSelect: (value: number) =>
@@ -397,51 +390,6 @@ function WidgetRig({
           description={description}
         >
           <div className="space-y-3">
-            {kind === "emoji" && emojiVariant && setEmojiVariant ? (
-              <Field
-                id={`${kind}-emojiVariant`}
-                label="Emoji Variant"
-                description="Native emoji or Lucide face icons"
-              >
-                <Select value={emojiVariant} onValueChange={setEmojiVariant}>
-                  <SelectTrigger id={`${kind}-emojiVariant`} className="w-full">
-                    <SelectValue placeholder="Select variant" />
-                  </SelectTrigger>
-                  <SelectContent position="popper">
-                    <SelectItem value="emoji">Native emoji</SelectItem>
-                    <SelectItem value="icons">Lucide faces</SelectItem>
-                  </SelectContent>
-                </Select>
-              </Field>
-            ) : null}
-
-            {(kind === "thumbs" || kind === "stars") &&
-            ratingVariant &&
-            setRatingVariant ? (
-              <Field
-                id={`${kind}-ratingVariant`}
-                label="Rating style"
-                description={
-                  kind === "thumbs"
-                    ? "Lucide thumbs or Unicode 👎 / 👍"
-                    : "Lucide stars or ⭐ emoji row (grayscale until preview)"
-                }
-              >
-                <Select value={ratingVariant} onValueChange={setRatingVariant}>
-                  <SelectTrigger
-                    id={`${kind}-ratingVariant`}
-                    className="w-full"
-                  >
-                    <SelectValue placeholder="Select style" />
-                  </SelectTrigger>
-                  <SelectContent position="popper">
-                    <SelectItem value="icons">Lucide icons</SelectItem>
-                    <SelectItem value="emoji">Emoji</SelectItem>
-                  </SelectContent>
-                </Select>
-              </Field>
-            ) : null}
-
             <div className="grid gap-2 sm:grid-cols-2">
               <Button
                 type="button"
@@ -531,23 +479,11 @@ function WidgetRig({
           <div className="-mx-4 overflow-hidden rounded-xl border border-border bg-muted/30 p-0 min-[360px]:mx-0 min-[360px]:p-3 sm:p-6">
             <div className="flex items-center justify-center">
               {kind === "emoji" ? (
-                <EmojiFeedback
-                  key={instance}
-                  {...widgetCommon}
-                  variant={emojiVariant ?? "emoji"}
-                />
+                <EmojiFeedback key={instance} {...widgetCommon} />
               ) : kind === "thumbs" ? (
-                <LikeDislike
-                  key={instance}
-                  {...widgetCommon}
-                  variant={ratingVariant ?? "icons"}
-                />
+                <LikeDislike key={instance} {...widgetCommon} />
               ) : (
-                <StarRating
-                  key={instance}
-                  {...widgetCommon}
-                  variant={ratingVariant ?? "icons"}
-                />
+                <StarRating key={instance} {...widgetCommon} />
               )}
             </div>
           </div>
@@ -574,7 +510,6 @@ function ShowcaseWidget({
   onStateChange: (state: WidgetState) => void;
 }) {
   const commonProps = {
-    autoHide: false,
     location: "/widgets",
     onStateChange,
   } as const;
@@ -586,6 +521,18 @@ function ShowcaseWidget({
 
   if (slug === "star-rating") {
     return <StarRating key={key} {...commonProps} />;
+  }
+
+  if (slug === "feedback-form") {
+    return <FeedbackForm key={key} {...commonProps} />;
+  }
+
+  if (slug === "survey") {
+    return <Survey key={key} {...commonProps} />;
+  }
+
+  if (slug === "nps") {
+    return <NpsScore key={key} {...commonProps} />;
   }
 
   return <EmojiFeedback key={key} {...commonProps} />;
@@ -685,20 +632,12 @@ export function WidgetsPlaygroundClient({
   const [submitMode, setSubmitMode] = React.useState<SubmitMode>("mock");
   const [mockOutcome, setMockOutcome] = React.useState<MockOutcome>("success");
   const [mockDelayMs, setMockDelayMs] = React.useState(450);
-  const [emojiVariant, setEmojiVariant] = React.useState<"emoji" | "icons">(
-    "emoji",
-  );
-  const [thumbsVariant, setThumbsVariant] = React.useState<"icons" | "emoji">(
-    "icons",
-  );
-  const [starsVariant, setStarsVariant] = React.useState<"icons" | "emoji">(
-    "icons",
-  );
   const [title, setTitle] = React.useState("Rate your experience");
   const [description, setDescription] = React.useState(
     "This helps us improve our product.",
   );
-  const [showInput, setShowInput] = React.useState(false);
+  const [followUp, setFollowUp] =
+    React.useState<WidgetCommon["followUp"]>("negative");
   const [widgetSize, setWidgetSize] = React.useState<WidgetSize>("default");
 
   React.useEffect(() => {
@@ -734,7 +673,7 @@ export function WidgetsPlaygroundClient({
       submitMode,
       title,
       description,
-      showInput,
+      followUp,
       size: widgetSize,
     }),
     [
@@ -746,7 +685,7 @@ export function WidgetsPlaygroundClient({
       thankYouMessage,
       title,
       description,
-      showInput,
+      followUp,
       widgetSize,
     ],
   );
@@ -1158,7 +1097,7 @@ export function WidgetsPlaygroundClient({
                       <Field
                         id="global-thankYou"
                         label="Thank you message"
-                        description="Displayed briefly after a successful submit"
+                        description="Displayed after a successful submit"
                       >
                         <Input
                           id="global-thankYou"
@@ -1169,8 +1108,8 @@ export function WidgetsPlaygroundClient({
 
                       <Field
                         id="global-doneDuration"
-                        label="Done duration"
-                        description="How long to show the thank-you before hiding (ms)"
+                        label="Popover close delay"
+                        description="Host-owned delay before closing the popover after thank-you (ms)"
                       >
                         <Input
                           id="global-doneDuration"
@@ -1207,24 +1146,38 @@ export function WidgetsPlaygroundClient({
                         />
                       </Field>
 
-                      <div className="flex items-center justify-between rounded-md border border-border/70 bg-background/40 px-3 py-2">
-                        <div>
-                          <Label
-                            htmlFor="global-showInput"
-                            className="text-sm font-medium"
+                      <Field
+                        id="global-followUp"
+                        label="Follow-up"
+                        description="When to ask for optional written feedback"
+                      >
+                        <Select
+                          value={followUp}
+                          onValueChange={(value) => {
+                            if (
+                              value === "negative" ||
+                              value === "always" ||
+                              value === "never"
+                            ) {
+                              setFollowUp(value);
+                            }
+                          }}
+                        >
+                          <SelectTrigger
+                            id="global-followUp"
+                            className="w-full"
                           >
-                            {showInput ? "Input visible" : "Input hidden"}
-                          </Label>
-                          <div className="text-[12px] text-muted-foreground">
-                            Shows the text area to collect qualitative feedback
-                          </div>
-                        </div>
-                        <Switch
-                          id="global-showInput"
-                          checked={showInput}
-                          onCheckedChange={setShowInput}
-                        />
-                      </div>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent position="popper">
+                            <SelectItem value="negative">
+                              Negative ratings
+                            </SelectItem>
+                            <SelectItem value="always">Every rating</SelectItem>
+                            <SelectItem value="never">Never</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </Field>
 
                       <div className="flex items-center justify-between rounded-md border border-border/70 bg-background/40 px-3 py-2">
                         <div>
@@ -1252,15 +1205,13 @@ export function WidgetsPlaygroundClient({
                   <WidgetSection
                     tag="W01"
                     title="Emoji"
-                    subtitle="Native emojis by default, optional Lucide faces."
+                    subtitle="Five emoji faces, worst to best."
                   >
                     <WidgetRig
                       title="Emoji"
                       description="5-point reaction"
                       kind="emoji"
                       common={common}
-                      emojiVariant={emojiVariant}
-                      setEmojiVariant={setEmojiVariant}
                     />
                   </WidgetSection>
 
@@ -1276,8 +1227,6 @@ export function WidgetsPlaygroundClient({
                       description="Binary feedback"
                       kind="thumbs"
                       common={common}
-                      ratingVariant={thumbsVariant}
-                      setRatingVariant={setThumbsVariant}
                     />
                   </WidgetSection>
 
@@ -1293,8 +1242,6 @@ export function WidgetsPlaygroundClient({
                       description="1–5 rating"
                       kind="stars"
                       common={common}
-                      ratingVariant={starsVariant}
-                      setRatingVariant={setStarsVariant}
                     />
                   </WidgetSection>
 
@@ -1318,7 +1265,6 @@ export function WidgetsPlaygroundClient({
                               widgetType="emoji"
                               disabled={common.disabled}
                               submit={common.submit}
-                              doneDurationMs={common.doneDurationMs}
                               closeButton
                             >
                               <FeedbackTitle>
@@ -1351,7 +1297,6 @@ export function WidgetsPlaygroundClient({
                               widgetType="star"
                               disabled={common.disabled}
                               submit={common.submit}
-                              doneDurationMs={common.doneDurationMs}
                             >
                               <FeedbackTitle>Quick rating</FeedbackTitle>
                               <FeedbackRating variant="stars" />

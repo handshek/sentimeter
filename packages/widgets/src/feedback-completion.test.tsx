@@ -18,19 +18,8 @@ afterEach(cleanup);
 
 const widgetCases = [
   {
-    name: "emoji symbols",
+    name: "emoji",
     Widget: EmojiFeedback,
-    variant: "emoji",
-    ratingName: "Rating 5 of 5",
-    alternateName: "Rating 1 of 5",
-    widgetType: "emoji",
-    value: 5,
-    alternateValue: 1,
-  },
-  {
-    name: "emoji icons",
-    Widget: EmojiFeedback,
-    variant: "icons",
     ratingName: "Delighted (5 of 5)",
     alternateName: "Angry (1 of 5)",
     widgetType: "emoji",
@@ -38,39 +27,17 @@ const widgetCases = [
     alternateValue: 1,
   },
   {
-    name: "thumb icons",
+    name: "thumbs",
     Widget: LikeDislike,
-    variant: "icons",
-    ratingName: "Like",
-    alternateName: "Dislike",
+    ratingName: "Yes",
+    alternateName: "No",
     widgetType: "thumbs",
     value: 1,
     alternateValue: 0,
   },
   {
-    name: "thumb emoji",
-    Widget: LikeDislike,
-    variant: "emoji",
-    ratingName: "Like",
-    alternateName: "Dislike",
-    widgetType: "thumbs",
-    value: 1,
-    alternateValue: 0,
-  },
-  {
-    name: "star icons",
+    name: "stars",
     Widget: StarRating,
-    variant: "icons",
-    ratingName: "Rate 5 stars",
-    alternateName: "Rate 1 star",
-    widgetType: "star",
-    value: 5,
-    alternateValue: 1,
-  },
-  {
-    name: "star emoji",
-    Widget: StarRating,
-    variant: "emoji",
     ratingName: "Rate 5 stars",
     alternateName: "Rate 1 star",
     widgetType: "star",
@@ -82,7 +49,6 @@ const widgetCases = [
 for (const {
   name,
   Widget,
-  variant,
   ratingName,
   alternateName,
   widgetType,
@@ -98,9 +64,7 @@ for (const {
     const { container, rerender } = render(
       <Widget
         key="original"
-        variant={variant}
-        showInput
-        autoHide={false}
+        followUp="always"
         submit={(payload) => {
           payloads.push(payload);
           return pendingSubmit;
@@ -119,12 +83,11 @@ for (const {
     const choice = screen.getByRole("button", { name: ratingName });
     act(() => choice.focus());
     fireEvent.click(choice);
-    assert.equal(document.activeElement, choice);
     const input = screen.getByRole("textbox", {
       name: "Additional feedback",
     }) as HTMLTextAreaElement;
     fireEvent.change(input, { target: { value: "Original feedback" } });
-    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
     assert.equal(input.disabled, true);
     assert.equal(
       controls.every((control) => control.disabled),
@@ -132,8 +95,11 @@ for (const {
     );
 
     await act(async () => resolveSubmit());
-    assert.equal(screen.getByRole("status").textContent, "Thanks!");
-    assert.equal(input.disabled, true);
+    assert.equal(
+      screen.getByRole("status").textContent,
+      "Thanks!Your feedback helps us improve.",
+    );
+    assert.equal(screen.queryByRole("textbox"), null);
     assert.equal(
       controls.every((control) => control.disabled),
       true,
@@ -146,7 +112,7 @@ for (const {
       "true",
     );
     assert.equal(input.value, "Original feedback");
-    assert.equal(screen.queryByRole("button", { name: "Submit" }), null);
+    assert.equal(screen.queryByRole("button", { name: "Send" }), null);
     assert.deepEqual(payloads, [
       {
         location: "/",
@@ -156,9 +122,7 @@ for (const {
       },
     ]);
 
-    rerender(
-      <Widget key="reset" variant={variant} showInput autoHide={false} />,
-    );
+    rerender(<Widget key="reset" followUp="always" />);
     assert.equal(screen.queryByRole("status"), null);
     assert.equal(screen.queryByRole("textbox"), null);
     const resetControl = screen.getByRole("button", {
@@ -174,55 +138,51 @@ for (const {
     assert.equal(resetControl.getAttribute("aria-pressed"), "true");
   });
 
-  if (variant === "icons")
-    test(`${name} permits corrections after a failed submission`, async () => {
-      const payloads: WidgetPayload[] = [];
-      const { container } = render(
-        <Widget
-          variant={variant}
-          showInput
-          autoHide={false}
-          submit={async (payload) => {
-            payloads.push(payload);
-            if (payloads.length === 1) throw new Error("offline");
-          }}
-        />,
-      );
-      fireEvent.click(screen.getByRole("button", { name: ratingName }));
-      const input = screen.getByRole("textbox", {
-        name: "Additional feedback",
-      }) as HTMLTextAreaElement;
-      fireEvent.change(input, { target: { value: "Original feedback" } });
-      fireEvent.click(screen.getByRole("button", { name: "Submit" }));
-      await screen.findByRole("button", { name: "Try again" });
-      assert.equal(input.disabled, false);
-      assert.equal(
-        Array.from(
-          container.querySelectorAll<HTMLButtonElement>("button[aria-pressed]"),
-        ).every((control) => !control.disabled),
-        true,
-      );
-      fireEvent.change(input, { target: { value: "Corrected feedback" } });
-      fireEvent.click(screen.getByRole("button", { name: alternateName }));
-      fireEvent.click(screen.getByRole("button", { name: "Submit" }));
-      await screen.findByText("Thanks!");
-      assert.deepEqual(payloads, [
-        {
-          location: "/",
-          widgetType,
-          value,
-          text: "Original feedback",
-        },
-        {
-          location: "/",
-          widgetType,
-          value: alternateValue,
-          text: "Corrected feedback",
-        },
-      ]);
-      assert.equal(input.value, "Corrected feedback");
-      assert.equal(input.disabled, true);
-    });
+  test(`${name} permits corrections after a failed submission`, async () => {
+    const payloads: WidgetPayload[] = [];
+    const { container } = render(
+      <Widget
+        followUp="always"
+        submit={async (payload) => {
+          payloads.push(payload);
+          if (payloads.length === 1) throw new Error("offline");
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: ratingName }));
+    const input = screen.getByRole("textbox", {
+      name: "Additional feedback",
+    }) as HTMLTextAreaElement;
+    fireEvent.change(input, { target: { value: "Original feedback" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await screen.findByRole("button", { name: "Try again" });
+    assert.equal(input.disabled, false);
+    assert.equal(
+      Array.from(
+        container.querySelectorAll<HTMLButtonElement>("button[aria-pressed]"),
+      ).every((control) => !control.disabled),
+      true,
+    );
+    fireEvent.change(input, { target: { value: "Corrected feedback" } });
+    fireEvent.click(screen.getByRole("button", { name: alternateName }));
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await screen.findByText("Thanks!");
+    assert.deepEqual(payloads, [
+      {
+        location: "/",
+        widgetType,
+        value,
+        text: "Original feedback",
+      },
+      {
+        location: "/",
+        widgetType,
+        value: alternateValue,
+        text: "Corrected feedback",
+      },
+    ]);
+    assert.equal(screen.queryByRole("textbox"), null);
+  });
 }
 
 test(`stars retain the submitted fill while locked despite hover or focus previews`, async () => {
@@ -231,7 +191,7 @@ test(`stars retain the submitted fill while locked despite hover or focus previe
     resolveSubmit = resolve;
   });
   const { container } = render(
-    <StarRating autoHide={false} submit={() => pendingSubmit} />,
+    <StarRating followUp="always" submit={() => pendingSubmit} />,
   );
   const filledStars = () =>
     container.querySelectorAll('[data-slot="feedback-glyph"].grayscale-0')
@@ -242,10 +202,13 @@ test(`stars retain the submitted fill while locked despite hover or focus previe
   assert.equal(filledStars(), 5);
   fireEvent.mouseEnter(firstStar);
   assert.equal(filledStars(), 1);
-  fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
   assert.equal(filledStars(), 5);
   await act(async () => resolveSubmit());
-  assert.equal(screen.getByRole("status").textContent, "Thanks!");
+  assert.equal(
+    screen.getByRole("status").textContent,
+    "Thanks!Your feedback helps us improve.",
+  );
   assert.equal(filledStars(), 5);
   fireEvent.mouseLeave(firstStar);
   fireEvent.mouseEnter(firstStar);

@@ -1,9 +1,15 @@
 export type {
+  FeedbackContext,
+  FormPayload,
+  SurveyPayload,
+  RatingPayload,
+  RatingWidgetType,
   FaceGlyphs,
   FeedbackGlyph,
   ThumbGlyphs,
   WidgetCallbacks,
   WidgetLayout,
+  WidgetFollowUp,
   WidgetPayload,
   WidgetState,
   WidgetSubmit,
@@ -35,3 +41,15 @@ export {
 export { EmojiFeedback } from "./emoji-feedback";
 export { LikeDislike } from "./like-dislike";
 export { StarRating } from "./star-rating";
+
+export { NpsScore } from "./nps-score";
+
+export { FeedbackForm, type FeedbackFormProps } from "./feedback-form";
+
+export { Survey, type SurveyProps, type SurveyOption } from "./survey";
+export { FloatingFeedback } from "./blocks/floating-feedback";
+export { ReportProblem } from "./blocks/report-problem";
+export { WasThisHelpful } from "./blocks/was-this-helpful";
+export { AfterTaskRating } from "./blocks/after-task-rating";
+export { CancelFlowSurvey } from "./blocks/cancel-flow-survey";
+export { default as ErrorFeedback } from "./blocks/error-feedback";
