@@ -12,6 +12,10 @@ import { WidgetDocsContent } from "./widget-docs-content";
 import { WidgetInstallCommand } from "./widget-install-command";
 import { REGISTRY_BASE_URL, widgetDocs } from "@/lib/widget-catalog";
 
+// Any thank-you a rating can finish with.
+const THANKS =
+  /^(Thanks for the feedback!|Thanks, we'll look into it\.|Glad it worked!)$/;
+
 const originalClipboard = Object.getOwnPropertyDescriptor(
   navigator,
   "clipboard",
@@ -45,7 +49,7 @@ test("local demo submits without a request and resets selection with keyboard fo
     fireEvent.click(reaction);
     expect(reaction.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    await screen.findByText("Thanks!");
+    await screen.findByText(THANKS);
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
     const firstReaction = screen
       .getAllByRole("button")
