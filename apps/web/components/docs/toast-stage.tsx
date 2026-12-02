@@ -32,7 +32,17 @@ function Lines({ widths }: { widths: string[] }) {
 
 /** A small app with ToastFeedback mounted once, rendered alone in a frame. */
 export function ToastStage({ options }: { options: WidgetExampleProps }) {
-  useEffect(allowToast, []);
+  useEffect(() => {
+    allowToast();
+    // Another frame may have set the shared flag since this one loaded. A
+    // press comes before the click that dead-click detection counts.
+    document.addEventListener("pointerdown", allowToast, true);
+    document.addEventListener("mousedown", allowToast, true);
+    return () => {
+      document.removeEventListener("pointerdown", allowToast, true);
+      document.removeEventListener("mousedown", allowToast, true);
+    };
+  }, []);
   const fetchScene = options.scene === "fetch";
 
   return (

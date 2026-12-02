@@ -38,3 +38,15 @@ test("the failed-fetch frame reports from its Save button with your own words", 
   fireEvent.click(screen.getByRole("button", { name: "Save settings" }));
   expect(await screen.findByText("Did something go wrong?")).toBeTruthy();
 });
+
+test("dead clicks still offer the toast after another frame set the flag", async () => {
+  render(<ToastStage options={{}} />);
+  // Another preview on the page showed its toast after this frame loaded.
+  sessionStorage.setItem("sentimeter:toast-feedback-shown", "1");
+  const blank = screen.getByText("Settings");
+  for (let press = 0; press < 3; press++) {
+    fireEvent.mouseDown(blank);
+    fireEvent.click(blank);
+  }
+  expect(await screen.findByText("Something not working?")).toBeTruthy();
+});
