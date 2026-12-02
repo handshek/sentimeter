@@ -432,3 +432,13 @@ test("the confirmation closes even while the host keeps re-rendering", async () 
   }
   assert.equal(screen.queryByRole("dialog"), null);
 });
+
+test("the toolbar undoes the popover's default scrollbar", async () => {
+  render(
+    <SelectionFeedback>
+      <p>Short enough to select.</p>
+    </SelectionFeedback>,
+  );
+  await selectText("Short enough to select.");
+  assert.equal(screen.getByRole("toolbar").style.overflow, "visible");
+});
