@@ -1,3 +1,4 @@
+import { blockDocs } from "./block-catalog";
 import {
   feedbackFormContextDescription,
   feedbackFormCompletionDescription,
@@ -46,13 +47,22 @@ Exact target paths:
 
 ${metadata.targetFiles.map((path) => `- \`${path}\``).join("\n")}
 
-## Local Example
+## Local example
 
 ${code("tsx", getUsageSnippet(widget))}
 
 This completes locally: nothing is sent or stored. The thank-you stays on screen until the host removes the component.
 
-## Your Backend
+${
+  widget.examples.length
+    ? `## Examples\n\n${widget.examples
+        .map(
+          (example) =>
+            `### ${example.title}\n\n${example.description}\n\n${code("tsx", getUsageSnippet(widget, example.props))}`,
+        )
+        .join("\n\n")}\n\n`
+    : ""
+}## Your backend
 
 ${code("tsx", getUsageSnippet(widget, undefined, "custom"))}
 
@@ -81,7 +91,7 @@ The widget inherits the host app’s shadcn colors, font, and radius. It does no
 
 ${code("tsx", getUsageSnippet(widget, { layout: "inline", followUp: "always" }))}
 
-The installed feedback-system/design-system.ts holds the recipe and its --feedback-* tokens. Import FeedbackStyle from @/components/sentimeter/feedback-system and use the style prop for local token overrides. The icon variants use Lucide.
+The installed feedback-system/design-system.ts holds the recipe and its --feedback-* tokens. Import FeedbackStyle from @/components/sentimeter/feedback-system and use the style prop for local token overrides. Thumbs and stars use Lucide icons.
 
 ${
   rating
@@ -97,7 +107,7 @@ Widget token and composition reference: ${SITE_URL}/design-system/widgets.
 
 ## Accessibility and Layout
 
-Provide at least 288px of container width. ${rating ? `Reaction controls stay on one row and retain 44px tall targets. NPS divides the available width into eleven segments, with the legend "Not likely" / "Very likely". Use arrow keys to move focus within the scale and Enter or Space to choose. Scaling follows the container, not the viewport.` : widget.preview === "survey" ? "Reason rows stay at least 44px tall and wrap long labels. Arrow keys choose and focus the adjacent reason; Home and End reach the first and last options. The optional note appears after a pick. Keep radio checked states and a single tab stop within the group." : "The form wraps long route context within the card and keeps the Send action keyboard accessible with a 44px target."}
+Provide at least 288px of container width. ${rating ? `Reaction controls stay on one row and retain 44px tall targets. NPS asks in words first (Not likely, Maybe, Very likely), then shows only that answer's scores: 0–6, 7–8, or 9–10. Choosing a different answer clears an unsent score and note. Use arrow keys to move focus within the scale and Enter or Space to choose. Scaling follows the container, not the viewport.` : widget.preview === "survey" ? "Reason rows stay at least 44px tall and wrap long labels. Arrow keys choose and focus the adjacent reason; Home and End reach the first and last options. The optional note appears after a pick. Keep radio checked states and a single tab stop within the group." : "The form wraps long route context within the card and keeps the Send action keyboard accessible with a 44px target."}
 Preserve accessible names, ${rating ? "aria-pressed, " : ""}visible keyboard focus, disabled states, and success/error announcements when customizing installed source.
 `;
 }
@@ -105,7 +115,7 @@ Preserve accessible names, ${rating ? "aria-pressed, " : ""}visible keyboard foc
 export function getAgentIndex() {
   return `# Sentimeter
 
-> An open-source, shadcn-first registry of accessible React feedback widgets. Install source into your app and connect your own backend.
+> Open-source feedback components and blocks for React and shadcn/ui. Install the source with the shadcn CLI and connect your own backend.
 
 Requires React, TypeScript, Tailwind CSS, and a configured shadcn app. Public demos run locally without sending or storing feedback. Pass a custom submit handler to save feedback; without one, submission completes locally.
 
@@ -119,6 +129,12 @@ Requires React, TypeScript, Tailwind CSS, and a configured shadcn app. Public de
 ## Widget Documentation (Markdown)
 
 ${widgetDocs.map((widget) => `- [${widget.name}](${SITE_URL}/components/${widget.slug}/markdown): ${widget.description}`).join("\n")}
+
+## Blocks (Markdown)
+
+A block installs a ready-made host file for one spot in your app and pulls in its feedback component. Block source is editable and uses your local shadcn theme. Feedback completes locally unless you pass a custom submit handler; the host owns subscription cancellation.
+
+${blockDocs.map((block) => `- [${block.name}](${SITE_URL}/components/blocks/${block.slug}/markdown): ${block.situationGroup}. ${block.description} Install: \`${block.installCommand}\`.`).join("\n")}
 
 ## shadcn Namespace and Agents
 
