@@ -249,7 +249,8 @@ const IMPORT_REWRITES = new Map<string, string>([
   ["@workspace/ui/lib/utils", "@/lib/utils"],
 ]);
 
-const HOST_EXTERNAL_IMPORTS = new Set(["react"]);
+// Every React DOM host already has both; installing them could split versions.
+const HOST_EXTERNAL_IMPORTS = new Set(["react", "react-dom"]);
 
 export class RegistryAdapterError extends Error {
   constructor(

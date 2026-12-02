@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { Button } from "@workspace/ui/components/button";
 import { cn } from "@workspace/ui/lib/utils";
 import { Flag, PencilLine } from "lucide-react";
@@ -154,6 +155,8 @@ export function SelectionFeedback({
     const target = returnFocusRef.current;
     (target?.isConnected ? target : containerRef.current)?.focus();
   }, [machine]);
+  const closeRef = React.useRef(close);
+  closeRef.current = close;
 
   React.useEffect(() => {
     if (!picked) return;
@@ -220,11 +223,11 @@ export function SelectionFeedback({
   React.useEffect(() => {
     if (!picked) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close();
+      if (event.key === "Escape") closeRef.current();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [picked, close]);
+  }, [picked]);
 
   React.useEffect(() => {
     if (kind) panelRef.current?.querySelector("textarea")?.focus();
@@ -232,9 +235,10 @@ export function SelectionFeedback({
 
   React.useEffect(() => {
     if (machine.state !== "done") return;
-    const timer = setTimeout(close, 2000);
+    // Starts once per confirmation, however often the host re-renders.
+    const timer = setTimeout(() => closeRef.current(), 2000);
     return () => clearTimeout(timer);
-  }, [machine.state, close]);
+  }, [machine.state]);
 
   const open = (next: "edit" | "report") => {
     if (disabled) return;
@@ -251,117 +255,126 @@ export function SelectionFeedback({
       className={className}
     >
       {children}
-      {picked && (kind || !disabled) ? (
-        <div
-          ref={panelRef}
-          data-slot={kind ? "feedback-widget" : "feedback-toolbar"}
-          data-state={machine.state}
-          role={kind ? "dialog" : "toolbar"}
-          aria-label={
-            kind
-              ? kind === "edit"
-                ? editLabel
-                : reportLabel
-              : "Feedback on selection"
-          }
-          className={cn(
-            feedbackTheme.className,
-            kind
-              ? feedbackStyles.selectionPanel
-              : feedbackStyles.selectionToolbar,
-          )}
-          style={{
-            ...(feedbackTheme.style as React.CSSProperties),
-            ...(style as React.CSSProperties),
-            top: position?.top ?? -9999,
-            left: position?.left ?? -9999,
-          }}
-          // Pressing a button must not clear the selection it describes.
-          onMouseDown={(event) => {
-            if (!kind) event.preventDefault();
-          }}
-        >
-          {kind ? (
-            <>
-              {machine.state !== "done" ? (
+      {/* A portal keeps fixed positioning relative to the viewport, even
+          inside a transformed host element. */}
+      {picked && (kind || !disabled)
+        ? createPortal(
+            <div
+              ref={panelRef}
+              data-slot={kind ? "feedback-widget" : "feedback-toolbar"}
+              data-state={machine.state}
+              role={kind ? "dialog" : "toolbar"}
+              aria-label={
+                kind
+                  ? kind === "edit"
+                    ? editLabel
+                    : reportLabel
+                  : "Feedback on selection"
+              }
+              className={cn(
+                feedbackTheme.className,
+                kind
+                  ? feedbackStyles.selectionPanel
+                  : feedbackStyles.selectionToolbar,
+              )}
+              style={{
+                ...(feedbackTheme.style as React.CSSProperties),
+                ...(style as React.CSSProperties),
+                top: position?.top ?? -9999,
+                left: position?.left ?? -9999,
+              }}
+              // Pressing a button must not clear the selection it describes.
+              onMouseDown={(event) => {
+                if (!kind) event.preventDefault();
+              }}
+            >
+              {kind ? (
                 <>
-                  <blockquote className={feedbackStyles.selectionQuote}>
-                    {picked.quote}
-                  </blockquote>
-                  <FeedbackResponse>
-                    <FeedbackTextField
-                      label={
-                        kind === "edit" ? "Suggested change" : "What's wrong?"
-                      }
-                      placeholder={
-                        kind === "edit"
-                          ? "Suggest a better wording"
-                          : "What's wrong with this?"
-                      }
-                      text={text}
-                      setText={setText}
-                      disabled={pending}
-                      describedBy={machine.submitError ? errorId : undefined}
-                    />
-                  </FeedbackResponse>
+                  {machine.state !== "done" ? (
+                    <>
+                      <blockquote className={feedbackStyles.selectionQuote}>
+                        {picked.quote}
+                      </blockquote>
+                      <FeedbackResponse>
+                        <FeedbackTextField
+                          label={
+                            kind === "edit"
+                              ? "Suggested change"
+                              : "What's wrong?"
+                          }
+                          placeholder={
+                            kind === "edit"
+                              ? "Suggest a better wording"
+                              : "What's wrong with this?"
+                          }
+                          text={text}
+                          setText={setText}
+                          disabled={pending}
+                          describedBy={
+                            machine.submitError ? errorId : undefined
+                          }
+                        />
+                      </FeedbackResponse>
+                    </>
+                  ) : null}
+                  <FeedbackFormActions
+                    state={machine.state}
+                    submitError={machine.submitError}
+                    disabled={disabled}
+                    canSubmit={kind === "report" || !!text.trim()}
+                    submitLabel="Send"
+                    errorId={errorId}
+                    thankYouMessage={thankYouMessage}
+                    onSkip={close}
+                    skipLabel="Cancel"
+                    onSubmit={() => {
+                      if (pending) return;
+                      void machine.submitPayload({
+                        location,
+                        widgetType: "selection",
+                        kind,
+                        quote: picked.quote,
+                        ...(text.trim() ? { text: text.trim() } : {}),
+                      });
+                    }}
+                  />
                 </>
-              ) : null}
-              <FeedbackFormActions
-                state={machine.state}
-                submitError={machine.submitError}
-                disabled={disabled}
-                canSubmit={kind === "report" || !!text.trim()}
-                submitLabel="Send"
-                errorId={errorId}
-                thankYouMessage={thankYouMessage}
-                onSkip={close}
-                skipLabel="Cancel"
-                onSubmit={() => {
-                  if (pending) return;
-                  void machine.submitPayload({
-                    location,
-                    widgetType: "selection",
-                    kind,
-                    quote: picked.quote,
-                    ...(text.trim() ? { text: text.trim() } : {}),
-                  });
-                }}
-              />
-            </>
-          ) : (
-            <>
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => open("edit")}
-                className={cn(
-                  feedbackStyles.selectionAction,
-                  feedbackStyles.focus,
-                )}
-              >
-                <PencilLine className="size-4" aria-hidden="true" />
-                {editLabel}
-              </Button>
-              <span
-                aria-hidden="true"
-                className={feedbackStyles.selectionDivider}
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => open("report")}
-                className={cn(
-                  feedbackStyles.selectionAction,
-                  feedbackStyles.focus,
-                )}
-              >
-                <Flag className="size-4" aria-hidden="true" />
-                {reportLabel}
-              </Button>
-            </>
-          )}
-        </div>
-      ) : null}
+              ) : (
+                <>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => open("edit")}
+                    className={cn(
+                      feedbackStyles.selectionAction,
+                      feedbackStyles.focus,
+                    )}
+                  >
+                    <PencilLine className="size-4" aria-hidden="true" />
+                    {editLabel}
+                  </Button>
+                  <span
+                    aria-hidden="true"
+                    className={feedbackStyles.selectionDivider}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => open("report")}
+                    className={cn(
+                      feedbackStyles.selectionAction,
+                      feedbackStyles.focus,
+                    )}
+                  >
+                    <Flag className="size-4" aria-hidden="true" />
+                    {reportLabel}
+                  </Button>
+                </>
+              )}
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

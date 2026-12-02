@@ -1,3 +1,4 @@
+import * as React from "react";
 import assert from "node:assert/strict";
 import { afterEach, describe, test } from "node:test";
 import {
@@ -298,4 +299,50 @@ test("a disabled widget hides its toolbar", async () => {
     </SelectionFeedback>,
   );
   assert.equal(screen.queryByRole("toolbar"), null);
+});
+
+test("the toolbar renders outside a transformed host element", async () => {
+  render(
+    <div data-testid="host" style={{ transform: "translateX(40px)" }}>
+      <SelectionFeedback>
+        <p>Inside a sliding panel.</p>
+      </SelectionFeedback>
+    </div>,
+  );
+  await act(async () => {
+    selectContents(screen.getByText("Inside a sliding panel."));
+    document.dispatchEvent(new Event("selectionchange"));
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  });
+  const toolbar = screen.getByRole("toolbar");
+  assert.equal(screen.getByTestId("host").contains(toolbar), false);
+});
+
+test("the confirmation closes even while the host keeps re-rendering", async () => {
+  function BusyHost() {
+    const [tick, setTick] = React.useState(0);
+    React.useEffect(() => {
+      const timer = setInterval(() => setTick((value) => value + 1), 300);
+      return () => clearInterval(timer);
+    }, []);
+    return (
+      <SelectionFeedback className={`tick-${tick}`}>
+        <p>Busy page text.</p>
+      </SelectionFeedback>
+    );
+  }
+  render(<BusyHost />);
+  await act(async () => {
+    selectContents(screen.getByText("Busy page text."));
+    document.dispatchEvent(new Event("selectionchange"));
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Report" }));
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  await screen.findByText("Thanks. We'll take a look.");
+  // Small steps let each host re-render commit, as it would on a live page.
+  for (let step = 0; step < 6; step++) {
+    await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
+  }
+  assert.equal(screen.queryByRole("dialog"), null);
 });
