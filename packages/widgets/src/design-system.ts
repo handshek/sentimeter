@@ -185,4 +185,36 @@ export const feedbackStyles = {
   closeHeader:
     "[&>[data-slot=feedback-header]]:pr-9 [&>[data-slot=feedback-title]]:pr-9 [&:not(:has(>[data-slot=feedback-header],>[data-slot=feedback-title]))]:pt-10",
   inlineCloseBar: "[&>[data-slot=feedback-bar]]:pe-11",
+  // Response, Toast and Selection feedback.
+  choiceSpinner:
+    "size-[var(--feedback-icon-size)] animate-spin text-[var(--feedback-muted)] motion-reduce:animate-none",
+  thanksTitle:
+    "text-sm leading-5 font-semibold text-[var(--feedback-foreground)]",
+  responseRoot:
+    "flex w-full max-w-[var(--feedback-max-width)] flex-col gap-2 font-[family-name:var(--feedback-font)] text-sm leading-5 text-[var(--feedback-foreground)]",
+  // 32 px icons with a 44 px hit area, sized to sit beside a host's own
+  // Copy and Regenerate buttons.
+  responseThumb:
+    "relative size-8 rounded-[var(--feedback-control-radius)] text-[var(--feedback-muted)] after:absolute after:-inset-1.5 hover:bg-[var(--feedback-hover)] hover:text-[var(--feedback-foreground)] disabled:opacity-100 transition-[transform,opacity] motion-reduce:transition-none",
+  responseThumbPicked: "text-[var(--feedback-foreground)]",
+  responseThanks: "ms-1.5 text-xs leading-4 text-[var(--feedback-muted)]",
+  responsePanel:
+    "flex flex-col gap-3 rounded-[var(--feedback-radius)] bg-[var(--feedback-surface)] p-4 shadow-(--feedback-shadow)",
+  chips: "flex flex-wrap gap-1.5 p-2",
+  chip: "h-auto min-h-8 rounded-full border-[var(--feedback-border)] bg-transparent px-3 py-1 text-[0.8125rem] leading-4 font-normal shadow-none whitespace-normal after:absolute after:-inset-y-1.5 after:inset-x-0 hover:bg-[var(--feedback-hover)] dark:border-[var(--feedback-border)] dark:bg-transparent",
+  toastRoot:
+    "fixed inset-x-4 bottom-4 z-50 font-[family-name:var(--feedback-font)] text-sm leading-5 text-[var(--feedback-foreground)] sm:inset-x-auto sm:right-4 sm:w-[23rem]",
+  toast:
+    "flex min-h-14 items-center gap-2 rounded-[var(--feedback-radius)] bg-[var(--feedback-surface)] py-2 ps-4 pe-2 shadow-(--feedback-shadow)",
+  toastClose:
+    "relative size-8 rounded-[var(--feedback-control-radius)] text-[var(--feedback-muted)] after:absolute after:-inset-1.5 hover:bg-[var(--feedback-hover)] hover:text-[var(--feedback-foreground)]",
+  selectionToolbar:
+    "fixed z-50 flex items-center gap-0.5 rounded-[var(--feedback-radius)] bg-[var(--feedback-surface)] p-1 font-[family-name:var(--feedback-font)] text-[var(--feedback-foreground)] shadow-(--feedback-shadow)",
+  selectionAction:
+    "relative h-8 gap-1.5 rounded-[var(--feedback-control-radius)] px-2.5 text-[0.8125rem] leading-4 font-medium after:absolute after:inset-x-0 after:-inset-y-1.5 hover:bg-[var(--feedback-hover)]",
+  selectionDivider: "h-4 w-px bg-[var(--feedback-border)]",
+  selectionPanel:
+    "fixed z-50 flex w-[min(20rem,calc(100vw-1rem))] flex-col gap-3 rounded-[var(--feedback-radius)] bg-[var(--feedback-surface)] p-4 font-[family-name:var(--feedback-font)] text-sm leading-5 text-[var(--feedback-foreground)] shadow-(--feedback-shadow)",
+  selectionQuote:
+    "line-clamp-3 border-s-2 border-[var(--feedback-border)] ps-3 text-[var(--feedback-muted)] [overflow-wrap:anywhere]",
 } as const;
