@@ -15,7 +15,7 @@ export const { GET } = createSearchAPI("simple", {
       title: "Components",
       url: "/components",
       content:
-        "Open-source feedback components and blocks for React and shadcn/ui: a feedback form, ratings, NPS and a cancellation survey. MIT licensed source you own.",
+        "Open-source feedback components and blocks for React and shadcn/ui: a feedback form, ratings, NPS, a cancellation survey, thumbs on AI answers, an error toast and text-selection feedback. MIT licensed source you own.",
     },
     ...gettingStartedSections.map((section) => ({
       title: section.title,

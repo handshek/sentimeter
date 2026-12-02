@@ -288,3 +288,66 @@ test("a copy result for the previous text clears when the text changes", async (
   expect(screen.getByRole("button", { name: "Copy key" })).toBeTruthy();
   expect(screen.getByRole("status").textContent).toBe("");
 });
+
+test("Response preview sits under a mock answer and Reset clears a Bad vote", () => {
+  const response = widgetDocs.find((doc) => doc.slug === "response-feedback")!;
+  render(<WidgetDemo widget={response} />);
+  expect(
+    screen.getByText(/The source lands in components\/sentimeter/),
+  ).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Bad response" }));
+  expect(screen.getByRole("button", { name: "Too long" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+  expect(screen.queryByRole("button", { name: "Too long" })).toBeNull();
+  expect(
+    screen
+      .getByRole("button", { name: "Bad response" })
+      .getAttribute("aria-pressed"),
+  ).toBe("false");
+  expect(document.activeElement).toBe(
+    screen.getByRole("button", { name: "Good response" }),
+  );
+});
+
+test("Toast pages load each example in its own frame and Reset reloads it", () => {
+  const toast = widgetDocs.find((doc) => doc.slug === "toast-feedback")!;
+  // test-setup disables frame loading, and happy-dom logs each skipped frame.
+  const consoleError = console.error;
+  console.error = () => {};
+  try {
+    render(<WidgetDocsContent widget={toast} />);
+    expect(screen.queryByRole("radio", { name: "Stacked" })).toBeNull();
+    const frames = screen.getAllByTitle("Toast Feedback preview");
+    expect(frames.map((frame) => frame.getAttribute("src"))).toEqual([
+      "/widget-frame/toast-feedback/preview",
+      "/widget-frame/toast-feedback/fetch",
+      "/widget-frame/toast-feedback/no-dead-clicks",
+      "/widget-frame/toast-feedback/words",
+    ]);
+    const [mainReset] = screen.getAllByRole("button", { name: "Reset" });
+    fireEvent.click(mainReset!);
+    expect(screen.getAllByTitle("Toast Feedback preview")[0]).not.toBe(
+      frames[0],
+    );
+  } finally {
+    console.error = consoleError;
+  }
+});
+
+test("selecting text in the Selection preview opens its toolbar", async () => {
+  const selection = widgetDocs.find(
+    (doc) => doc.slug === "selection-feedback",
+  )!;
+  render(<WidgetDemo widget={selection} />);
+  expect(screen.getByText("Select any text in this paragraph.")).toBeTruthy();
+  const range = document.createRange();
+  range.selectNodeContents(screen.getByText(/Each widget installs as source/));
+  document.getSelection()!.removeAllRanges();
+  document.getSelection()!.addRange(range);
+  document.dispatchEvent(new Event("selectionchange"));
+  expect(
+    await screen.findByRole("toolbar", { name: "Feedback on selection" }),
+  ).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Suggest edit" })).toBeTruthy();
+  document.getSelection()!.removeAllRanges();
+});

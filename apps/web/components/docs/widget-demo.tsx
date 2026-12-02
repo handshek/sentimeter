@@ -6,6 +6,8 @@ import {
   FeedbackForm,
   LikeDislike,
   NpsScore,
+  ResponseFeedback,
+  SelectionFeedback,
   StarRating,
   Survey,
   type FaceGlyphs,
@@ -15,10 +17,11 @@ import {
 import { Button } from "@workspace/ui/components/button";
 import { RotateCcw } from "lucide-react";
 import { cn } from "@workspace/ui/lib/utils";
-import type {
-  WidgetDemoOptions,
-  WidgetDocConfig,
-  WidgetExampleProps,
+import {
+  exampleScenes,
+  type WidgetDemoOptions,
+  type WidgetDocConfig,
+  type WidgetExampleProps,
 } from "@/lib/widget-catalog";
 
 type DemoOptions = WidgetDemoOptions & WidgetExampleProps;
@@ -26,6 +29,8 @@ type DemoOptions = WidgetDemoOptions & WidgetExampleProps;
 type WidgetDemoProps = {
   widget: Pick<WidgetDocConfig, "slug" | "preview" | "name" | "example">;
   options?: Partial<DemoOptions>;
+  /** The catalog example this demo shows; the toast frame loads it by id. */
+  exampleId?: string;
   /** Increment to restart the example from a control outside the frame. */
   reset?: number;
   /** Drops the frame and its Reset when a surrounding toolbar draws them. */
@@ -36,6 +41,7 @@ type WidgetDemoProps = {
 export function WidgetDemo({
   widget,
   options,
+  exampleId = "preview",
   reset = 0,
   framed = true,
 }: WidgetDemoProps) {
@@ -47,6 +53,7 @@ export function WidgetDemo({
       key={key}
       widget={widget}
       options={resolved}
+      exampleId={exampleId}
       reset={reset}
       framed={framed}
     />
@@ -54,14 +61,17 @@ export function WidgetDemo({
 }
 
 function DemoWidget({
-  preview,
+  widget,
   options,
+  exampleId,
   onStateChange,
 }: {
-  preview: WidgetDocConfig["preview"];
+  widget: WidgetDemoProps["widget"];
   options: DemoOptions;
+  exampleId: string;
   onStateChange: (state: WidgetState) => void;
 }) {
+  const { preview } = widget;
   const { layout, size, followUp, title, description } = options;
   const rating = { layout, size, followUp, onStateChange };
   const text = {
@@ -89,6 +99,57 @@ function DemoWidget({
       return <StarRating {...rating} {...text} glyph={options.glyph} />;
     case "nps":
       return <NpsScore {...rating} {...text} />;
+    case "response":
+      return (
+        <div className="flex w-full max-w-md flex-col gap-3 text-left">
+          <div className="ds-body flex flex-col gap-2 text-muted-foreground">
+            {exampleScenes.answer.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+          </div>
+          <ResponseFeedback
+            reasons={options.reasons}
+            responseId={options.responseId}
+            onStateChange={onStateChange}
+          />
+        </div>
+      );
+    case "toast":
+      // A frame gives the fixed toast its own viewport, window events, and
+      // clicks, so it can't escape the preview or react to the docs page.
+      return (
+        <iframe
+          src={`/widget-frame/${widget.slug}/${exampleId}`}
+          title={`${widget.name} preview`}
+          className="h-[28rem] w-full rounded-lg border bg-background"
+        />
+      );
+    case "selection": {
+      const article = options.scene === "article";
+      return (
+        <div className="flex w-full max-w-md flex-col gap-3 text-left">
+          <p className="ds-caption text-muted-foreground">
+            {article ? exampleScenes.articleHint : exampleScenes.selectionHint}
+          </p>
+          <SelectionFeedback
+            editLabel={options.editLabel}
+            reportLabel={options.reportLabel}
+            onStateChange={onStateChange}
+          >
+            {article ? (
+              <article className="ds-body flex flex-col gap-2">
+                <h4 className="ds-heading">{exampleScenes.article.title}</h4>
+                {exampleScenes.article.paragraphs.map((paragraph) => (
+                  <p key={paragraph}>{paragraph}</p>
+                ))}
+              </article>
+            ) : (
+              <p className="ds-body">{exampleScenes.selection}</p>
+            )}
+          </SelectionFeedback>
+        </div>
+      );
+    }
     case "survey":
       return (
         <Survey
@@ -113,11 +174,13 @@ function DemoWidget({
 function WidgetDemoInstance({
   widget,
   options,
+  exampleId,
   reset,
   framed,
 }: {
   widget: WidgetDemoProps["widget"];
   options: DemoOptions;
+  exampleId: string;
   reset: number;
   framed: boolean;
 }) {
@@ -155,7 +218,8 @@ function WidgetDemoInstance({
       role="group"
       aria-label={`${widget.name} example`}
       className={cn(
-        "@container relative flex min-h-64 w-full min-w-0 items-center justify-center py-10",
+        "@container relative flex min-h-64 w-full min-w-0 items-center justify-center",
+        widget.preview === "toast" ? "p-4" : "py-10",
         framed ? "ds-inset pt-14 pb-8" : "bg-background",
       )}
     >
@@ -165,8 +229,9 @@ function WidgetDemoInstance({
       >
         <DemoWidget
           key={instance}
-          preview={widget.preview}
+          widget={widget}
           options={options}
+          exampleId={exampleId}
           onStateChange={setState}
         />
       </div>

@@ -24,6 +24,7 @@ import {
   surveyCompletionDescription,
   getCompoundSnippet,
   getUsageSnippet,
+  isRatingWidget,
   localExampleNote,
   type WidgetDemoOptions,
   type WidgetDocConfig,
@@ -169,6 +170,7 @@ function WidgetExamples({ widget }: { widget: WidgetDocConfig }) {
               <WidgetDemo
                 widget={widget}
                 options={example.props}
+                exampleId={example.id}
                 reset={reset}
                 framed={false}
               />
@@ -181,7 +183,8 @@ function WidgetExamples({ widget }: { widget: WidgetDocConfig }) {
 }
 
 export function WidgetDocsContent({ widget }: { widget: WidgetDocConfig }) {
-  const rating = widget.preview !== "form" && widget.preview !== "survey";
+  const rating = isRatingWidget(widget);
+  const { guide } = widget;
   const defaults = widget.example;
   const [options, setOptions] = useState<WidgetDemoOptions>(defaults);
   const [phone, setPhone] = useState(false);
@@ -282,20 +285,27 @@ export function WidgetDocsContent({ widget }: { widget: WidgetDocConfig }) {
           <TabsContent value="custom" className="docs-section">
             <p className="ds-body text-muted-foreground">
               Implement <code>/api/feedback</code> in your app. Validate the
-              payload and persist it before returning success. The payload
-              includes <code>location</code> and <code>widgetType</code>,{" "}
-              {rating ? (
-                <>
-                  <code>value</code> and optional <code>text</code>.
-                </>
-              ) : widget.preview === "survey" ? (
-                <>
-                  the chosen string <code>value</code> and optional{" "}
-                  <code>text</code>.
-                </>
+              payload and persist it before returning success.{" "}
+              {guide ? (
+                guide.payload
               ) : (
                 <>
-                  <code>text</code> and <code>context</code>.
+                  The payload includes <code>location</code> and{" "}
+                  <code>widgetType</code>,{" "}
+                  {rating ? (
+                    <>
+                      <code>value</code> and optional <code>text</code>.
+                    </>
+                  ) : widget.preview === "survey" ? (
+                    <>
+                      the chosen string <code>value</code> and optional{" "}
+                      <code>text</code>.
+                    </>
+                  ) : (
+                    <>
+                      <code>text</code> and <code>context</code>.
+                    </>
+                  )}
                 </>
               )}
             </p>
@@ -319,6 +329,14 @@ export function WidgetDocsContent({ widget }: { widget: WidgetDocConfig }) {
               </AccordionContent>
             </AccordionItem>
           </Accordion>
+        ) : guide ? (
+          <div className="space-y-4">
+            {guide.behavior.map((paragraph) => (
+              <p key={paragraph} className="ds-body text-muted-foreground">
+                {paragraph}
+              </p>
+            ))}
+          </div>
         ) : (
           <div className="space-y-4">
             <p className="ds-body text-muted-foreground">

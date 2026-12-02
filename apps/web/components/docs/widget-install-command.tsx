@@ -144,14 +144,13 @@ export function WidgetInstallCommand({
         <div className="px-1 py-1">
           <p className="ds-body-sm text-muted-foreground">
             Adds{" "}
-            {metadata.widgetFiles.map((file) => (
-              <code
-                key={file}
-                className="ds-code text-foreground"
-                translate="no"
-              >
-                {file}
-              </code>
+            {metadata.widgetFiles.map((file, index) => (
+              <React.Fragment key={file}>
+                {index > 0 ? ", " : null}
+                <code className="ds-code text-foreground" translate="no">
+                  {file}
+                </code>
+              </React.Fragment>
             ))}{" "}
             and the shared{" "}
             <code className="ds-code text-foreground" translate="no">

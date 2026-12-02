@@ -305,10 +305,11 @@ export function SelectionFeedback({
           style={{
             ...(feedbackTheme.style as React.CSSProperties),
             ...(style as React.CSSProperties),
-            // Undo the popover defaults that centre it in the viewport.
+            // Undo the popover defaults that centre it and add a scrollbar.
             inset: "auto",
             margin: 0,
             border: 0,
+            overflow: "visible",
             top: position?.top ?? -9999,
             left: position?.left ?? -9999,
           }}

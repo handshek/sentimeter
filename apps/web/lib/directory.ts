@@ -6,6 +6,8 @@ export type Situation =
 
 export type PreviewId =
   | "form"
+  | "toast"
+  | "selection"
   | "floating-feedback"
   | "report-problem"
   | "error-feedback"
@@ -13,6 +15,7 @@ export type PreviewId =
   | "thumbs"
   | "star"
   | "nps"
+  | "response"
   | "was-this-helpful"
   | "after-task-rating"
   | "survey"
@@ -73,6 +76,21 @@ const componentCopy: Record<
     description: "Pick one reason, then add an optional note.",
     situation: "When someone leaves",
   },
+  response: {
+    description:
+      "Thumbs under an AI answer. A thumbs down asks for a reason and a note.",
+    situation: "After something works",
+  },
+  toast: {
+    description:
+      "“Something not working?” once per session, after an error or repeated dead clicks.",
+    situation: "When something breaks",
+  },
+  selection: {
+    description:
+      "Select a sentence to suggest an edit or report it, with the quote attached.",
+    situation: "When something breaks",
+  },
 };
 
 export const directory: DirectoryEntry[] = [
@@ -99,6 +117,8 @@ export const directory: DirectoryEntry[] = [
 
 const order: PreviewId[] = [
   "form",
+  "toast",
+  "selection",
   "floating-feedback",
   "report-problem",
   "error-feedback",
@@ -106,6 +126,7 @@ const order: PreviewId[] = [
   "thumbs",
   "star",
   "nps",
+  "response",
   "was-this-helpful",
   "after-task-rating",
   "survey",

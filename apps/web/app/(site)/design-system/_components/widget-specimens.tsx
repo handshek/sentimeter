@@ -25,9 +25,11 @@ import {
   TabsTrigger,
 } from "@workspace/ui/components/tabs";
 import { ArrowUpRight, Flame, Heart, RotateCcw, Snowflake } from "lucide-react";
-import { widgetDocs } from "@/lib/widget-catalog";
+import { isCardWidget, widgetDocs } from "@/lib/widget-catalog";
 import { WidgetDemo } from "@/components/docs/widget-demo";
 import { SystemSection, UsageNote } from "./system-section";
+
+const cardWidgets = widgetDocs.filter(isCardWidget);
 
 function SubmissionSpecimen() {
   const [instance, setInstance] = useState(0);
@@ -229,13 +231,13 @@ export function WidgetSpecimens() {
         </div>
         <Tabs defaultValue="emoji-feedback">
           <TabsList>
-            {widgetDocs.map((widget) => (
+            {cardWidgets.map((widget) => (
               <TabsTrigger key={widget.slug} value={widget.slug}>
                 {widget.tabLabel}
               </TabsTrigger>
             ))}
           </TabsList>
-          {widgetDocs.map((widget) => (
+          {cardWidgets.map((widget) => (
             <TabsContent key={widget.slug} value={widget.slug} className="pt-6">
               <WidgetDemo widget={widget} options={{ size, followUp }} />
               <Button asChild variant="link" className="mt-6 px-0">
