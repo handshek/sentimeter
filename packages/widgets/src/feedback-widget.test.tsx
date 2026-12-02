@@ -57,7 +57,7 @@ describe("feedback widget lifecycle and theme", () => {
     {
       name: "thumbs",
       Component: LikeDislike,
-      selectedControl: "Like",
+      selectedControl: "Yes",
       widgetType: "thumbs",
       value: 1,
     },
@@ -172,7 +172,7 @@ describe("feedback widget lifecycle and theme", () => {
 
     assert.equal(roots.length, 2);
     for (const root of roots) {
-      fireEvent.click(within(root).getByRole("button", { name: "Like" }));
+      fireEvent.click(within(root).getByRole("button", { name: "Yes" }));
       const input = within(root).getByLabelText(
         "Additional feedback (optional)",
         { selector: "textarea" },
@@ -214,7 +214,7 @@ describe("rendered feedback widget", () => {
           />
         </FeedbackWidget>,
       );
-      fireEvent.click(screen.getByRole("button", { name: "Like" }));
+      fireEvent.click(screen.getByRole("button", { name: "Yes" }));
       const submitButton = screen.getByRole("button", {
         name: scenario.submitLabel,
       });
@@ -228,10 +228,7 @@ describe("rendered feedback widget", () => {
       assert.equal(actionRow.style.minHeight, "");
 
       fireEvent.click(submitButton);
-      assert.equal(
-        screen.getByRole("status").textContent,
-        "Submitting feedback",
-      );
+      assert.equal(screen.getByRole("status").textContent, "Sending feedback");
       const minimumHeight = `max(var(--feedback-action-height), ${scenario.height}px)`;
       assert.equal(actionRow.style.minHeight, minimumHeight);
 
@@ -241,15 +238,39 @@ describe("rendered feedback widget", () => {
       rowHeight = 44;
       fireEvent.click(retry);
 
-      const success = (await screen.findByText("Thanks!")).closest<HTMLElement>(
-        '[role="status"]',
-      );
-      assert.ok(success);
-      assert.equal(success.style.minHeight, minimumHeight);
-      assert.equal(success.style.height, "", "longer confirmations can grow");
+      assert.ok(await screen.findByText("Thanks!"));
       assert.equal(attempts, 2);
     });
   }
+
+  test("a finished card keeps its idle height", async () => {
+    const observed: (() => void)[] = [];
+    const original = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = class {
+      constructor(callback: () => void) {
+        observed.push(callback);
+      }
+      observe() {}
+      disconnect() {}
+      unobserve() {}
+    } as unknown as typeof ResizeObserver;
+    try {
+      const { container } = render(<EmojiFeedback followUp="never" />);
+      const content = container.querySelector<HTMLElement>(
+        '[data-slot="feedback-widget"] > div',
+      );
+      assert.ok(content);
+      Object.defineProperty(content, "offsetHeight", { get: () => 180 });
+      act(() => observed.forEach((callback) => callback()));
+      assert.equal(content.style.minHeight, "");
+
+      fireEvent.click(screen.getByRole("button", { name: "Happy (4 of 5)" }));
+      assert.ok(await screen.findByText("Your feedback helps us improve."));
+      assert.equal(content.style.minHeight, "180px");
+    } finally {
+      globalThis.ResizeObserver = original;
+    }
+  });
 
   for (const [name, widget, controlCount] of [
     [
@@ -292,7 +313,7 @@ describe("rendered feedback widget", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Like" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes" }));
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
 
     assert.ok(await screen.findByText("Thanks!"));
@@ -330,9 +351,9 @@ describe("rendered feedback widget", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Like" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes" }));
     const input = screen.getByPlaceholderText(
-      "What went wrong? (optional)",
+      "Tell us more",
     ) as HTMLTextAreaElement;
     fireEvent.change(input, { target: { value: "Clear and useful" } });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
@@ -370,7 +391,7 @@ describe("rendered feedback widget", () => {
         onSubmitError={(failure) => failures.push(failure)}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Like" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes" }));
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     assert.ok(await screen.findByText(error.message));
     assert.equal(failures[0], error);
@@ -387,7 +408,7 @@ describe("rendered feedback widget", () => {
   test("names the text field and caps it at the default comment limit", () => {
     render(<LikeDislike followUp="always" />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Like" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes" }));
     const input = screen.getByRole("textbox", {
       name: "Additional feedback",
     }) as HTMLTextAreaElement;
@@ -414,7 +435,7 @@ describe("rendered feedback widget", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Like" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes" }));
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
 
     assert.ok(await screen.findByText("Thanks!"));
@@ -442,7 +463,7 @@ describe("rendered feedback widget", () => {
         />,
       );
 
-      fireEvent.click(screen.getByRole("button", { name: "Like" }));
+      fireEvent.click(screen.getByRole("button", { name: "Yes" }));
       fireEvent.click(screen.getByRole("button", { name: "Send" }));
 
       assert.ok(await screen.findByText("Thanks!"));
@@ -475,7 +496,7 @@ describe("rendered feedback widget", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Like" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes" }));
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
 
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
@@ -515,7 +536,7 @@ describe("rendered feedback widget", () => {
       </FeedbackWidget>,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Like" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes" }));
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Send" }));
     });
@@ -526,7 +547,7 @@ describe("rendered feedback widget", () => {
   test("keeps success visible and focuses its status after explicit send", async () => {
     render(<LikeDislike followUp="always" />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Like" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes" }));
     const submitButton = screen.getByRole("button", { name: "Send" });
     submitButton.focus();
     fireEvent.click(submitButton);
@@ -535,7 +556,10 @@ describe("rendered feedback widget", () => {
       '[role="status"]',
     );
     assert.ok(successStatus);
-    assert.equal(successStatus.textContent, "Thanks!");
+    assert.equal(
+      successStatus.textContent,
+      "Thanks!Your feedback helps us improve.",
+    );
     assert.equal(document.activeElement, successStatus);
 
     await new Promise((resolve) => setTimeout(resolve, 20));
@@ -555,12 +579,12 @@ describe("rendered feedback widget", () => {
       </>,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Like" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes" }));
     const submitButton = screen.getByRole("button", { name: "Send" });
     submitButton.focus();
     fireEvent.click(submitButton);
 
-    assert.equal(screen.getByRole("status").textContent, "Submitting feedback");
+    assert.equal(screen.getByRole("status").textContent, "Sending feedback");
     assert.ok(submitButton.closest('[aria-busy="true"]'));
 
     const outsideButton = screen.getByRole("button", {
@@ -705,7 +729,7 @@ describe("cancel, custom glyphs, and inline layout", () => {
 
   test("hides Cancel when showCancel is false", () => {
     render(<LikeDislike followUp="always" showCancel={false} />);
-    fireEvent.click(screen.getByRole("button", { name: "Like" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes" }));
     assert.equal(screen.queryByRole("button", { name: "Cancel" }), null);
     assert.ok(screen.getByRole("button", { name: "Send" }));
   });
@@ -814,6 +838,56 @@ describe("cancel, custom glyphs, and inline layout", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     assert.ok(await screen.findByText("Thanks!"));
     assert.equal(root?.getAttribute("data-state"), "done");
+  });
+
+  test("a note after a good pick asks for more, not what went wrong", () => {
+    render(<StarRating followUp="always" />);
+    fireEvent.click(screen.getByRole("button", { name: "Rate 5 stars" }));
+    assert.equal(
+      screen.getByRole("textbox").getAttribute("placeholder"),
+      "Tell us more",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Rate 1 star" }));
+    assert.equal(
+      screen.getByRole("textbox").getAttribute("placeholder"),
+      "What went wrong?",
+    );
+  });
+
+  test("inline faces are line icons while the stacked card keeps emoji", () => {
+    render(<EmojiFeedback layout="inline" />);
+    const inlineFace = screen.getByRole("button", { name: "Sad (2 of 5)" });
+    assert.ok(inlineFace.querySelector("svg"));
+    assert.equal(inlineFace.textContent, "");
+    cleanup();
+    render(<EmojiFeedback />);
+    assert.equal(
+      screen.getByRole("button", { name: "Sad (2 of 5)" }).textContent,
+      "😕",
+    );
+  });
+
+  test("inline keeps one action while sending and after an error", async () => {
+    let fail: (error: Error) => void = () => {};
+    render(
+      <LikeDislike
+        layout="inline"
+        followUp="always"
+        submit={() =>
+          new Promise<void>((_, reject) => {
+            fail = reject;
+          })
+        }
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "No" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    assert.ok(screen.getByText("Sending…"));
+    assert.equal(screen.queryByRole("button", { name: "Cancel" }), null);
+
+    await act(async () => fail(new Error("offline")));
+    assert.ok(screen.getByRole("button", { name: "Try again" }));
+    assert.equal(screen.queryByRole("button", { name: "Cancel" }), null);
   });
 
   test("stacked widgets group the rating and comment in one response well", () => {
