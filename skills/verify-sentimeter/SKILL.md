@@ -74,7 +74,7 @@ All browser commands act on the run's single tab.
 | `$SV type [--role textbox --name N] --text T`             | Click the field if given, then insert text                                                            |
 | `$SV press <Key> [<Key>…] [--shift]`                      | Enter, Escape, Tab, Space, arrows, Home, End, Backspace                                               |
 | `$SV wait --role R --name N [--state pressed]`            | Poll until it appears; `--gone` waits for removal; takes the same `--within-*` and `--nth` as `click` |
-| `$SV wait --text "Thanks!"`                               | Poll the rendered accessibility text                                                                  |
+| `$SV wait --text "Glad it worked!"`                       | Poll the rendered accessibility text                                                                  |
 | `$SV snapshot [--out f.aria.txt]`                         | Accessibility tree with states such as `[pressed, focused, disabled]`                                 |
 | `$SV screenshot [--role R --name N] [--full] --out f.png` | Element clip at 2× or the viewport                                                                    |
 | `$SV resize <w> <h>`                                      | Resize the browser window, for example `resize 400 900`                                               |
