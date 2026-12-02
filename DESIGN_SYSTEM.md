@@ -37,6 +37,30 @@ should reduce doubt rather than decorate the page.
   and useful labels. Text fits on mobile and desktop. Ratings, controls, charts,
   and panels keep stable dimensions so updates don't shift the layout.
 
+## Working from a reference
+
+A reference (a link, screenshot, or another library's page) is evidence of a
+quality the user likes. It is never the spec. Sentimeter's look comes from this
+file, so every reference is _translated_ into it:
+
+1. **Start from what exists.** Find the surface's current composition (the
+   closest card, list, or panel already on the site) and any approved board.
+   The change extends that. Done when you can name the file you are extending.
+2. **Name the borrowed quality.** Write down, in the user's words, what they
+   like about the reference, such as "the layout and the width of the cards".
+   Only that quality transfers. If they have not said, ask before building.
+3. **Split structure from signature.** _Structure_ is grid columns, card
+   proportions, density, information order, and what is left out. _Signature_
+   is the reference's icons and where they sit, its hover and motion effects,
+   badges, count styles, copy, colors, and radii. Structure may transfer;
+   signature is rendered with Sentimeter's own roles, recipes, and components.
+4. **Compare side by side.** Put the result beside the reference and beside the
+   existing site. Done when it reads as a sibling of the site and nobody could
+   mistake it for the reference. Then say what was borrowed and from where.
+
+The test holds for any reference, however close or far from Sentimeter's
+style: the output always looks like Sentimeter.
+
 ## Scope and source ownership
 
 | Source                                                               | Owns                                                                                               |
@@ -231,7 +255,7 @@ TabsList in a wrapper with `overflow-x-auto py-2 -my-2` so it scrolls in one
 row without clipping the triggers' hit areas. Links without a
 visible box keep `min-h-11` as their target.
 Decorative icons have `aria-hidden`; icon-only actions have an accessible name.
-Native emoji remains a deliberate widget option with platform-dependent rendering.
+Emoji faces are the built-in Emoji glyphs; their rendering belongs to the platform.
 
 Motion communicates a state change. Animate only transform, opacity, and
 clip-path; never animate layout-driven text. Use one strong ease-out through
@@ -262,9 +286,9 @@ Two layouts share every part and state:
 
 - **Stacked** (default) is a card: a heading, one recessed response well that
   holds the rating and, after a choice, the comment, then a paired Cancel and
-  Submit row.
+  Send row during follow-up.
 - **Inline** (`layout="inline"`) is a one-line bar: a muted question beside
-  compact choices. A choice opens it into a card with the comment and a footer
+  compact choices. A negative choice opens it into a card with the comment and a footer
   strip; Cancel or a sent response collapses it back to a bar of the same
   height. The description is not shown inline.
 
@@ -280,8 +304,8 @@ well has a 4 px inset and 4 px between its rating and comment.
 | Rating        | Evenly spaced 44 px tiles. Glyphs stay grayscale until hovered or chosen; the choice lifts onto a tile in color. |
 | Stars         | Bare tiles with cumulative fill in the primary color; selection and keyboard focus remain distinct.              |
 | Comment       | Opens inside the well after a choice. A visually hidden label names it; the placeholder is a hint.               |
-| Actions       | Cancel and Submit as an equal 40 px pair. Cancel clears an unsent choice; `closeButton` dismisses the widget.    |
-| Confirmation  | A status line replaces the action row at the same height; the submitted comment stays read-only.                 |
+| Actions       | Cancel and Send as an equal 40 px pair. Cancel clears an unsent choice; `closeButton` dismisses the widget.      |
+| Confirmation  | A status line replaces the action row at the same height; the comment closes and the thank-you persists.         |
 
 The parent owns section gaps. Parts own internal gaps and do not add competing
 outer margins. Omit an optional part entirely when it is not needed; do not leave
@@ -289,16 +313,16 @@ an empty header or spacer. A new widget family should compose the existing parts
 and add behavior only for a new response type.
 
 ```tsx
-<FeedbackWidget widgetType="emoji" autoHide={false}>
+<FeedbackWidget widgetType="emoji" followUp="negative">
   <div data-slot="feedback-header" className="flex flex-col gap-1.5">
     <FeedbackTitle>How was your experience?</FeedbackTitle>
     <FeedbackDescription>Your feedback helps us improve.</FeedbackDescription>
   </div>
   <FeedbackResponse>
     <FeedbackRating variant="emoji" />
-    <FeedbackInput />
+    <FeedbackInput placeholder="What went wrong? (optional)" />
   </FeedbackResponse>
-  <FeedbackFooter />
+  <FeedbackFooter submitLabel="Send" />
 </FeedbackWidget>
 ```
 
@@ -310,8 +334,9 @@ card's maximum width.
 
 ### Glyphs
 
-`variant` picks a built-in set: native emoji (the `EmojiFeedback` default) or
-Lucide icons. `glyphs` (faces, thumbs) and `glyph` (stars) replace the set with
+Each rating ships one built-in set: colour emoji faces in the stacked card and
+Lucide line faces in the inline bar, Lucide thumbs, and Lucide stars. `glyphs`
+(faces, thumbs) and `glyph` (stars) replace the set in both layouts with
 anything renderable: an emoji string, an icon element, an `<img>`, or
 `{ glyph, label }` for an accessible name. The scale never changes: faces take
 five glyphs worst to best (values 1–5), thumbs take two in display order (like
@@ -342,8 +367,6 @@ import { EmojiFeedback } from "@workspace/widgets";
 <EmojiFeedback
   title="How was your experience?"
   description="Your feedback helps us improve."
-  showInput
-  autoHide={false}
 />;
 ```
 
@@ -355,8 +378,6 @@ deliberate scoped token override:
 
 ```tsx
 <EmojiFeedback
-  showInput
-  autoHide={false}
   style={{
     "--feedback-heading-font": "var(--font-heading)",
     "--feedback-font": "var(--font-sans)",
@@ -384,7 +405,7 @@ colors. Do not reach into a widget's DOM with page-specific selectors.
 | `--feedback-font`, `--feedback-heading-font`, `--feedback-label-font`, `--feedback-heading-size`, `--feedback-heading-weight`               | Typography roles        |
 
 Keep shared styling in `feedbackStyles`. A recurring visual change belongs in a
-named recipe or role there, with examples across the three families, both
+named recipe or role there, with examples across the four families, both
 layouts, and both themes. `feedbackStyles` is an internal composition helper;
 the public package exports `FeedbackStyle` for scoped overrides.
 
@@ -424,11 +445,11 @@ reaction and comment.
 | State      | Behavior                                                                                      |
 | ---------- | --------------------------------------------------------------------------------------------- |
 | Idle       | Response choices are available. Comment and actions appear after a choice.                    |
-| Selected   | The selected value is exposed accessibly. Submission is explicit.                             |
+| Selected   | The selected value is exposed accessibly. Follow-up offers an optional comment and Send.      |
 | Reset      | Cancel clears the unsent choice and comment, returns to idle, and focuses the first choice.   |
 | Submitting | Keep the response, comment, action footprint and pending feedback; block repeated submission. |
 | Failure    | Keep entered data, show the error near the action, and provide "Try again".                   |
-| Done       | Show confirmation; retain submitted text as read-only content (inline collapses to its bar).  |
+| Done       | Close the comment and show persistent confirmation (inline collapses to its bar).             |
 | Disabled   | Prevent activation while keeping the context readable.                                        |
 | Dismissed  | `closeButton` closes the whole widget and uses the existing focus-restoration behavior.       |
 
@@ -443,12 +464,45 @@ names. Status and errors should announce once, without several competing live
 regions reading the same update. Reduced-motion users must retain all state
 cues without requiring animation.
 
-The existing lifecycle defaults remain `autoHide={true}` and
-`doneDurationMs={2000}`. For feedback embedded in page flow, use
-`autoHide={false}` when a persistent confirmation is desired. If auto-hide is
-enabled, the host must reserve the widget's footprint to avoid a later page
-shift; the component does not reserve space after dismissal. Floating placement
-is owned by the host.
+Convenience ratings default to `followUp="negative"`. Emoji and stars 1–2,
+thumbs down (0), and NPS 0–6 open the optional comment with Cancel and Send.
+Other choices submit immediately. `followUp="always"` opens the comment after
+every choice; `followUp="never"` submits every choice immediately. The compound
+`FeedbackWidget` keeps manual submission when `followUp` is omitted, so custom
+compositions choose their own disclosure policy.
+
+Confirmation stays mounted until the host removes the widget or its close
+button dismisses it. Widgets do not start an auto-hide timer. FeedbackForm exposes `onDone` two seconds after confirmation so a host can
+close its container; unmounting cancels the callback.
+
+NPS uses one segmented row with eleven values from 0 through 10 and the legend
+"Not likely" / "Very likely". Segments divide the available width evenly and
+stay 44px tall, including inside a 288px container. It uses the host primary
+color for selection and keeps the keyboard-focus ring separate. Arrow keys
+move focus within the row; Enter or Space chooses the focused value.
+
+### Free-text feedback
+
+FeedbackForm uses the stacked card recipe with one required text field, a muted
+context line, and Send. Empty or whitespace-only text cannot submit. Pending
+submission disables the field and Send; failures keep the text for retry. Its
+confirmation replaces the field with "Got it. Sorry about that." and "We read
+every message." and stays until the host removes it. The field's hidden label
+matches its question. The context line wraps at narrow widths.
+
+### Single-choice survey
+
+Survey uses the stacked card with a recessed reason list. Each radio row is at
+least 44px tall and may wrap. Arrow keys choose and focus the adjacent reason,
+wrapping at the ends; Home and End choose the first and last. One radio is in
+the tab order. Selection and keyboard focus remain distinct.
+
+Picking a reason reveals its optional note; changing the reason clears an unsent
+note. Skip calls the host's `onSkip` without saving or completing the survey.
+Send stays disabled until a reason is selected. Pending locks reasons, note,
+and actions. Success keeps the chosen reason visible and shows "Thanks for
+telling us." The host can close a container with the same delayed `onDone`
+callback as FeedbackForm.
 
 ## Governance and verification
 

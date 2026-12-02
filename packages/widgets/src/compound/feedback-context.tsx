@@ -4,13 +4,18 @@ import * as React from "react";
 import type {
   WidgetCallbacks,
   WidgetLayout,
-  WidgetPayload,
+  WidgetFollowUp,
+  RatingPayload,
   WidgetState,
   WidgetSubmit,
   WidgetSubmitError,
-  WidgetType,
+  RatingWidgetType,
 } from "../types";
-import { notify, useWidgetMachine } from "../core/use-widget-machine";
+import {
+  notify,
+  requiresFollowUp,
+  useWidgetMachine,
+} from "../core/use-widget-machine";
 
 export type WidgetSize = "sm" | "default" | "md" | "lg";
 
@@ -22,16 +27,25 @@ export type FeedbackContextValue = {
   disabled: boolean;
   size: WidgetSize;
   layout: WidgetLayout;
+  showFollowUp: boolean;
+  /** Whether the current pick is a negative one, such as 1–2 stars. */
+  negativePick: boolean;
   select: (value: number) => void;
   submitSelected: (text?: string) => Promise<void>;
-  /** Clears an unsent choice and comment, returning to idle. */
-  reset: () => void;
+  /**
+   * Clears an unsent choice and comment, returning to idle. Focus returns to
+   * the first choice unless `restoreFocus` is false. Returns whether it reset.
+   */
+  reset: (options?: { restoreFocus?: boolean }) => boolean;
+  /** Counts completed resets, so parts can drop their own unsent state. */
+  resets: number;
   /** Dismisses the whole widget. */
   cancel: () => void;
   text: string;
   setText: React.Dispatch<React.SetStateAction<string>>;
   containerRef: React.RefObject<HTMLDivElement | null>;
   focusAnchorRef: React.RefObject<HTMLSpanElement | null>;
+  selectionHadFocusRef: React.RefObject<boolean>;
 };
 
 const Ctx = React.createContext<FeedbackContextValue | null>(null);
@@ -48,15 +62,14 @@ export function useFeedbackContext(): FeedbackContextValue {
 
 export type FeedbackProviderProps = {
   location?: string;
-  widgetType: WidgetType;
+  widgetType: RatingWidgetType;
   disabled?: boolean;
   size?: WidgetSize;
   layout?: WidgetLayout;
-  doneDurationMs?: number;
-  autoHide?: boolean;
-  submit?: WidgetSubmit;
+  followUp?: WidgetFollowUp;
+  submit?: WidgetSubmit<RatingPayload>;
   children: React.ReactNode;
-} & WidgetCallbacks;
+} & WidgetCallbacks<RatingPayload>;
 
 export function FeedbackProvider({
   location = "/",
@@ -64,8 +77,7 @@ export function FeedbackProvider({
   disabled = false,
   size = "default",
   layout = "stacked",
-  doneDurationMs = 2000,
-  autoHide = true,
+  followUp,
   submit,
   children,
   onSelect,
@@ -76,7 +88,7 @@ export function FeedbackProvider({
   onCancel,
   onReset,
 }: FeedbackProviderProps) {
-  const payloadBase = React.useMemo<Omit<WidgetPayload, "value">>(
+  const payloadBase = React.useMemo<Omit<RatingPayload, "value">>(
     () => ({ location, widgetType }),
     [location, widgetType],
   );
@@ -87,6 +99,7 @@ export function FeedbackProvider({
 
   const machine = useWidgetMachine({
     payloadBase,
+    followUp,
     disabled,
     submit: resolvedSubmit,
     onSelect,
@@ -101,6 +114,7 @@ export function FeedbackProvider({
   const [text, setText] = React.useState("");
   const containerRef = React.useRef<HTMLDivElement>(null);
   const focusAnchorRef = React.useRef<HTMLSpanElement>(null);
+  const selectionHadFocusRef = React.useRef(false);
   const shouldRestoreFocusRef = React.useRef(false);
 
   const hide = React.useCallback(() => {
@@ -109,12 +123,6 @@ export function FeedbackProvider({
       !!containerRef.current?.contains(document.activeElement);
     hideMachine();
   }, [hideMachine]);
-
-  React.useEffect(() => {
-    if (machine.state !== "done" || !autoHide) return;
-    const timer = window.setTimeout(hide, doneDurationMs);
-    return () => window.clearTimeout(timer);
-  }, [autoHide, doneDurationMs, hide, machine.state]);
 
   React.useEffect(() => {
     if (machine.hidden && shouldRestoreFocusRef.current) {
@@ -129,14 +137,21 @@ export function FeedbackProvider({
 
   // Cancel unmounts itself, so focus returns to the choices it cleared.
   const focusChoiceRef = React.useRef(false);
-  const reset = React.useCallback(() => {
-    focusChoiceRef.current =
-      typeof document !== "undefined" &&
-      !!containerRef.current?.contains(document.activeElement);
-    if (!resetMachine()) return;
-    setText("");
-    notify(onReset);
-  }, [onReset, resetMachine]);
+  const [resets, setResets] = React.useState(0);
+  const reset = React.useCallback(
+    ({ restoreFocus = true }: { restoreFocus?: boolean } = {}) => {
+      focusChoiceRef.current =
+        restoreFocus &&
+        typeof document !== "undefined" &&
+        !!containerRef.current?.contains(document.activeElement);
+      if (!resetMachine()) return false;
+      setText("");
+      setResets((count) => count + 1);
+      notify(onReset);
+      return true;
+    },
+    [onReset, resetMachine],
+  );
 
   React.useEffect(() => {
     if (machine.state !== "idle" || !focusChoiceRef.current) return;
@@ -145,6 +160,34 @@ export function FeedbackProvider({
       ?.querySelector<HTMLButtonElement>('[data-slot="feedback-choice"]')
       ?.focus();
   }, [machine.state]);
+
+  const select = React.useCallback(
+    (value: number) => {
+      if (
+        disabled ||
+        machine.state === "submitting" ||
+        machine.state === "done"
+      )
+        return;
+      selectionHadFocusRef.current = !!containerRef.current?.contains(
+        document.activeElement,
+      );
+      if (
+        machine.select(value) &&
+        !requiresFollowUp(followUp, widgetType, value)
+      ) {
+        setText("");
+      }
+    },
+    [disabled, followUp, machine, widgetType],
+  );
+  const showFollowUp =
+    machine.selectedValue !== null &&
+    requiresFollowUp(followUp, widgetType, machine.selectedValue);
+
+  const negativePick =
+    machine.selectedValue !== null &&
+    requiresFollowUp("negative", widgetType, machine.selectedValue);
 
   const value = React.useMemo<FeedbackContextValue>(
     () => ({
@@ -155,16 +198,32 @@ export function FeedbackProvider({
       disabled: !!disabled,
       size,
       layout,
-      select: machine.select,
+      showFollowUp,
+      negativePick,
+      select,
       submitSelected: machine.submitSelected,
       reset,
+      resets,
       cancel,
       text,
       setText,
       containerRef,
       focusAnchorRef,
+      selectionHadFocusRef,
     }),
-    [machine, disabled, size, layout, reset, cancel, text],
+    [
+      machine,
+      disabled,
+      size,
+      layout,
+      reset,
+      resets,
+      cancel,
+      text,
+      showFollowUp,
+      negativePick,
+      select,
+    ],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

@@ -13,6 +13,8 @@ import {
   type FaceGlyphs,
   type WidgetCallbacks,
   type WidgetLayout,
+  type WidgetFollowUp,
+  type RatingPayload,
   type WidgetSubmit,
   type WidgetSize,
   type FeedbackStyle,
@@ -21,10 +23,10 @@ import {
 const DEFAULTS = {
   location: "/",
   title: "Rate your experience",
-  showInput: false,
-  submitLabel: "Submit",
+  followUp: "negative",
+  submitLabel: "Send",
   thankYouMessage: "Thanks!",
-  variant: "emoji" as const,
+  thankYouDescription: "Your feedback helps us improve.",
   size: "default" as const,
 } as const;
 
@@ -35,23 +37,22 @@ export type EmojiFeedbackProps = {
   style?: FeedbackStyle;
   title?: React.ReactNode;
   description?: React.ReactNode;
-  showInput?: boolean;
+  followUp?: WidgetFollowUp;
   submitLabel?: string;
   thankYouMessage?: React.ReactNode;
-  doneDurationMs?: number;
-  autoHide?: boolean;
-  variant?: "emoji" | "icons";
+  /** A quieter line under the thank-you in the stacked card. */
+  thankYouDescription?: React.ReactNode;
   size?: WidgetSize;
   closeButton?: boolean;
-  submit?: WidgetSubmit;
+  submit?: WidgetSubmit<RatingPayload>;
   /** `stacked` (default) is the card; `inline` is a one-line bar. */
   layout?: WidgetLayout;
-  /** Five custom glyphs, worst to best. Replaces `variant`. */
+  /** Five custom glyphs, worst to best. Replaces the built-in faces. */
   glyphs?: FaceGlyphs;
   /** Shows Cancel, which clears an unsent choice. Defaults to true. */
   showCancel?: boolean;
   cancelLabel?: string;
-} & WidgetCallbacks;
+} & WidgetCallbacks<RatingPayload>;
 
 export function EmojiFeedback({
   location = DEFAULTS.location,
@@ -60,12 +61,10 @@ export function EmojiFeedback({
   style,
   title = DEFAULTS.title,
   description,
-  showInput = DEFAULTS.showInput,
+  followUp = DEFAULTS.followUp,
   submitLabel,
   thankYouMessage = DEFAULTS.thankYouMessage,
-  doneDurationMs = 2000,
-  autoHide = true,
-  variant = DEFAULTS.variant,
+  thankYouDescription = DEFAULTS.thankYouDescription,
   size = DEFAULTS.size,
   closeButton = false,
   submit,
@@ -76,16 +75,15 @@ export function EmojiFeedback({
   ...callbacks
 }: EmojiFeedbackProps) {
   const inline = layout === "inline";
-  const rating = (
-    <FeedbackRating variant="emoji" emojiStyle={variant} glyphs={glyphs} />
-  );
+  const rating = <FeedbackRating variant="emoji" glyphs={glyphs} />;
   const footer = (
     <FeedbackFooter
-      submitLabel={submitLabel ?? (inline ? "Send" : DEFAULTS.submitLabel)}
+      submitLabel={submitLabel ?? DEFAULTS.submitLabel}
       cancelLabel={cancelLabel}
       showCancel={showCancel}
       thankYouMessage={thankYouMessage}
-      hint={inline && showInput ? "Optional" : undefined}
+      thankYouDescription={thankYouDescription}
+      hint={inline ? "Optional" : undefined}
     />
   );
 
@@ -98,8 +96,7 @@ export function EmojiFeedback({
       closeButton={closeButton}
       className={className}
       style={style}
-      doneDurationMs={doneDurationMs}
-      autoHide={autoHide}
+      followUp={followUp}
       submit={submit}
       layout={layout}
       {...callbacks}
@@ -110,7 +107,7 @@ export function EmojiFeedback({
             {title ? <FeedbackTitle>{title}</FeedbackTitle> : null}
             {rating}
           </div>
-          {showInput ? <FeedbackInput /> : null}
+          <FeedbackInput placeholder="What went wrong?" />
           {footer}
         </>
       ) : (
@@ -125,7 +122,7 @@ export function EmojiFeedback({
           ) : null}
           <FeedbackResponse>
             {rating}
-            {showInput ? <FeedbackInput /> : null}
+            <FeedbackInput placeholder="What went wrong?" />
           </FeedbackResponse>
           {footer}
         </>

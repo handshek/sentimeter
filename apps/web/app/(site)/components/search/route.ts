@@ -1,4 +1,6 @@
 import { createSearchAPI } from "fumadocs-core/search/server";
+import { blockDocs } from "@/lib/block-catalog";
+import { getBlockMarkdown } from "@/lib/block-markdown";
 import { widgetDocs } from "@/lib/widget-catalog";
 import { getWidgetMarkdown } from "@/lib/widget-markdown";
 import {
@@ -10,21 +12,21 @@ import {
 export const { GET } = createSearchAPI("simple", {
   indexes: [
     {
-      title: "Feedback Widgets",
+      title: "Components",
       url: "/components",
       content:
-        "Open-source React feedback widgets for shadcn apps. Emoji, thumbs and stars. MIT licensed source you own.",
+        "Open-source feedback components and blocks for React and shadcn/ui: a feedback form, ratings, NPS and a cancellation survey. MIT licensed source you own.",
     },
     ...gettingStartedSections.map((section) => ({
       title: section.title,
       url: `/components/getting-started${section.url}`,
-      breadcrumbs: ["Getting Started"],
+      breadcrumbs: ["Docs"],
       content: section.content,
     })),
     ...designSystemSections.map((section) => ({
       title: section.title,
       url: section.url,
-      breadcrumbs: ["Design System"],
+      breadcrumbs: ["Design system"],
       content: section.content,
     })),
     ...widgetDocs.map((widget) => ({
@@ -32,6 +34,13 @@ export const { GET } = createSearchAPI("simple", {
       description: widget.description,
       url: `/components/${widget.slug}`,
       content: getWidgetMarkdown(widget),
+    })),
+    ...blockDocs.map((block) => ({
+      title: block.name,
+      description: block.description,
+      url: `/components/blocks/${block.slug}`,
+      breadcrumbs: ["Blocks"],
+      content: getBlockMarkdown(block),
     })),
   ],
 });
