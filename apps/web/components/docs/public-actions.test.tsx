@@ -1,7 +1,14 @@
 import { afterEach, expect, test } from "bun:test";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { CopyButton } from "./copy-button";
 import { WidgetDemo } from "./widget-demo";
+import { WidgetDocsContent } from "./widget-docs-content";
 import { WidgetInstallCommand } from "./widget-install-command";
 import { REGISTRY_BASE_URL, widgetDocs } from "@/lib/widget-catalog";
 
@@ -47,24 +54,21 @@ test("local demo submits without a request and resets selection with keyboard fo
     expect(document.activeElement).toBe(firstReaction);
     fireEvent.click(firstReaction);
     view.rerender(
-      <WidgetDemo
-        widget={widgetDocs[0]!}
-        options={{ variant: "icons", size: "lg" }}
-      />,
+      <WidgetDemo widget={widgetDocs[0]!} options={{ size: "lg" }} />,
     );
     expect(
       screen
         .getAllByRole("button")
         .filter((button) => button.getAttribute("aria-pressed") === "true"),
     ).toHaveLength(0);
-    const iconReaction = screen
+    const resizedReaction = screen
       .getAllByRole("button")
       .find((button) => button.hasAttribute("aria-pressed"))!;
-    fireEvent.click(iconReaction);
+    fireEvent.click(resizedReaction);
     view.rerender(
       <WidgetDemo
         widget={widgetDocs[0]!}
-        options={{ variant: "icons", size: "lg", layout: "inline" }}
+        options={{ size: "lg", layout: "inline" }}
       />,
     );
     expect(
@@ -92,14 +96,14 @@ test("copy failure offers the exact text and never claims success; retry announc
   render(
     <CopyButton text="bunx shadcn@latest add @sentimeter/emoji-feedback" />,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Copy Code" }));
+  fireEvent.click(screen.getByRole("button", { name: "Copy code" }));
   await screen.findByRole("alert");
   expect(screen.queryByRole("button", { name: "Copied" })).toBeNull();
   expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe(
     "bunx shadcn@latest add @sentimeter/emoji-feedback",
   );
 
-  fireEvent.click(screen.getByRole("button", { name: "Copy Code" }));
+  fireEvent.click(screen.getByRole("button", { name: "Copy code" }));
   await screen.findByRole("button", { name: "Copied" });
   expect(screen.getByRole("status").textContent).toContain(
     "copied to clipboard",
@@ -195,4 +199,53 @@ test("Survey preview resets its reason and restores keyboard focus", async () =>
   expect(
     screen.getByRole("button", { name: "Send" }).hasAttribute("disabled"),
   ).toBe(true);
+});
+
+test("layout switch moves with arrow keys and keeps one tab stop", () => {
+  const widget = widgetDocs.find((doc) => doc.slug === "emoji-feedback")!;
+  render(<WidgetDocsContent widget={widget} />);
+  const stacked = screen.getByRole("radio", { name: "Stacked" });
+  expect(screen.getByRole("radio", { name: "Inline" }).tabIndex).toBe(-1);
+  fireEvent.keyDown(stacked, { key: "ArrowRight" });
+  const inline = screen.getByRole("radio", { name: "Inline" });
+  expect(inline.getAttribute("aria-checked")).toBe("true");
+  expect(document.activeElement).toBe(inline);
+});
+
+test("toolbar Reset clears the preview and brings it back from the Code tab", () => {
+  const widget = widgetDocs.find((doc) => doc.slug === "emoji-feedback")!;
+  render(<WidgetDocsContent widget={widget} />);
+  const [preview] = screen.getAllByRole("group", {
+    name: "Emoji Feedback example",
+  });
+  const sad = within(preview!).getByRole("button", { name: "Sad (2 of 5)" });
+  fireEvent.click(sad);
+  expect(sad.getAttribute("aria-pressed")).toBe("true");
+  const [mainCode] = screen.getAllByRole("tab", { name: "Code" });
+  fireEvent.mouseDown(mainCode!, { button: 0 });
+  const [mainReset] = screen.getAllByRole("button", { name: "Reset" });
+  fireEvent.click(mainReset!);
+  const [mainPreview] = screen.getAllByRole("tab", { name: "Preview" });
+  expect(mainPreview!.getAttribute("aria-selected")).toBe("true");
+  expect(
+    within(screen.getAllByRole("group", { name: "Emoji Feedback example" })[0]!)
+      .getByRole("button", { name: "Sad (2 of 5)" })
+      .getAttribute("aria-pressed"),
+  ).toBe("false");
+  expect(screen.queryByRole("button", { name: "Replay" })).toBeNull();
+});
+
+test("an example renders its variation live and prints the same props", () => {
+  const widget = widgetDocs.find((doc) => doc.slug === "emoji-feedback")!;
+  render(<WidgetDocsContent widget={widget} />);
+  const example = document.getElementById("example-inline-note")!;
+  fireEvent.click(
+    within(example).getByRole("button", { name: "Delighted (5 of 5)" }),
+  );
+  expect(within(example).getByRole("textbox")).toBeTruthy();
+  fireEvent.mouseDown(within(example).getByRole("tab", { name: "Code" }), {
+    button: 0,
+  });
+  expect(example.textContent).toContain('followUp="always"');
+  expect(example.textContent).toContain('layout="inline"');
 });

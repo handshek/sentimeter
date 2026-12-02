@@ -30,37 +30,55 @@ export const widgetToc = [
   { title: "Props", url: "#props", depth: 2 },
 ];
 
+/** A component page lists its examples between Preview and Installation. */
+export function componentToc(
+  examples: readonly { id: string; title: string }[],
+) {
+  if (!examples.length) return widgetToc;
+  const [preview, ...rest] = widgetToc;
+  return [
+    preview!,
+    { title: "Examples", url: "#examples", depth: 2 },
+    ...examples.map((example) => ({
+      title: example.title,
+      url: `#example-${example.id}`,
+      depth: 3,
+    })),
+    ...rest,
+  ];
+}
+
 export const gettingStartedSections = [
   {
-    title: "Start With a shadcn App",
+    title: "Start with a shadcn app",
     url: "#prerequisites",
     depth: 2,
     content:
       "Prerequisites: React, TypeScript, Tailwind CSS and shadcn. Uses your local Button, Textarea, Label, theme tokens and utilities.",
   },
   {
-    title: "Install a Component",
+    title: "Install a component",
     url: "#install",
     depth: 2,
     content:
       "Install open source with bun, pnpm, npm or Yarn using shadcn add. Local demos send no requests and do not store feedback.",
   },
   {
-    title: "Connect Your Backend",
+    title: "Connect your backend",
     url: "#submission",
     depth: 2,
     content:
       "Pass an asynchronous submit handler to validate and persist feedback. Without a handler, submission completes locally. Custom handlers can throw WidgetSubmitError with a user-facing message and retryAfterMs. Failed submissions remain retryable.",
   },
   {
-    title: "Keep the Component Accessible",
+    title: "Keep it accessible",
     url: "#accessibility",
     depth: 2,
     content:
-      "Keyboard focus, accessible reaction names, aria-pressed, success and error announcements. Minimum container width 288px. Reaction targets stay 44px tall; NPS fits eleven segments into 288px. Arrow keys move within a rating scale and choose Survey reasons. FeedbackForm attaches page and device context; Survey collects a reason and optional note.",
+      "Keyboard focus, accessible reaction names, aria-pressed, success and error announcements. Minimum container width 288px. Reaction targets stay 44px tall; NPS asks in words first, then shows at most seven 44px scores. Arrow keys move within a rating scale and choose Survey reasons. FeedbackForm attaches page and device context; Survey collects a reason and optional note.",
   },
   {
-    title: "Using an Agent?",
+    title: "Using an AI agent",
     url: "#agents",
     depth: 2,
     content:
@@ -97,7 +115,7 @@ export const designSystemSections = [
     title: "Icons and motion",
     url: "/design-system/icons-motion",
     content:
-      "Lucide icons, accessible labels, glyph size and stroke, touch targets, transitions, and reduced motion. Native emoji is an explicit widget option.",
+      "Lucide icons, accessible labels, glyph size and stroke, touch targets, transitions, and reduced motion. Emoji faces are the one built-in exception.",
   },
   {
     title: "Components",
