@@ -193,6 +193,8 @@ function evidencePath(state: State, out: string) {
 
 // ---------- CDP ----------
 
+const CDP_TIMEOUT_MS = 30_000;
+
 class Cdp {
   private ws!: WebSocket;
   private id = 0;
@@ -201,6 +203,9 @@ class Cdp {
     { resolve: (v: any) => void; reject: (e: Error) => void }
   >();
   private listeners: ((method: string, params: any) => void)[] = [];
+  private markClosed!: () => void;
+  /** Settles when Chrome drops the connection. */
+  readonly closed = new Promise<void>((done) => (this.markClosed = done));
 
   static async page(state: State, { record = false } = {}) {
     const base = `http://127.0.0.1:${state.chromePort}`;
@@ -235,6 +240,13 @@ class Cdp {
       this.ws = new WebSocket(url);
       this.ws.onopen = () => ok();
       this.ws.onerror = () => fail(new Error(`cannot connect to ${url}`));
+      // A crashed or closed browser must fail the waiting command, not hang it.
+      this.ws.onclose = () => {
+        for (const waiter of this.pending.values())
+          waiter.reject(new Error("Chrome closed the DevTools connection"));
+        this.pending.clear();
+        this.markClosed();
+      };
       this.ws.onmessage = (event) => {
         const msg = JSON.parse(String(event.data));
         if (msg.id !== undefined) {
@@ -255,11 +267,26 @@ class Cdp {
   }
 
   send(method: string, params: Record<string, unknown> = {}): Promise<any> {
+    if (this.ws.readyState !== WebSocket.OPEN)
+      return Promise.reject(new Error("Chrome DevTools connection is closed"));
     const id = ++this.id;
     this.ws.send(JSON.stringify({ id, method, params }));
-    return new Promise((resolve, reject) =>
-      this.pending.set(id, { resolve, reject }),
-    );
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        reject(new Error(`${method} got no reply in ${CDP_TIMEOUT_MS} ms`));
+      }, CDP_TIMEOUT_MS);
+      this.pending.set(id, {
+        resolve: (value) => {
+          clearTimeout(timer);
+          resolve(value);
+        },
+        reject: (error) => {
+          clearTimeout(timer);
+          reject(error);
+        },
+      });
+    });
   }
 
   close() {
@@ -807,13 +834,25 @@ async function doctor() {
     rev === s.gitRev && hash === s.treeHash,
     `build matches the working tree (built ${s.gitRev}/${s.treeHash}, now ${rev}/${hash})${rev === s.gitRev && hash === s.treeHash ? "" : " — run `sv stop && sv launch` to rebuild"}`,
   );
+  const gap = recordingGap(s);
   const leaks = foreignHosts(s);
   report(
-    leaks.length === 0,
-    `no requests left 127.0.0.1${leaks.length ? `: ${leaks.join(", ")}` : ""}`,
+    !gap && leaks.length === 0,
+    gap
+      ? `network evidence is incomplete: ${gap}`
+      : `no requests left 127.0.0.1${leaks.length ? `: ${leaks.join(", ")}` : ""}`,
   );
   console.log(`run ${s.runId}, evidence in ${s.evidenceDir}`);
   process.exit(failed ? 1 : 0);
+}
+
+// Why the network log can't vouch for the run, or undefined when it can.
+function recordingGap(s: State) {
+  if (!alive(s.recorderPgid))
+    return "the network recorder is not running, so requests may be missing; run `sv stop && sv launch`";
+  if (!existsSync(join(s.runDir, "network.log")))
+    return "there is no network log for this run";
+  return undefined;
 }
 
 function foreignHosts(s: State) {
@@ -849,10 +888,12 @@ async function main() {
     case "record": {
       // Internal: started by launch, stopped by stop.
       const s = readState();
-      await Cdp.page(s, { record: true });
+      const cdp = await Cdp.page(s, { record: true });
+      appendFileSync(join(s.runDir, "network.log"), "");
       writeFileSync(join(s.runDir, "recorder.ready"), "");
-      await new Promise(() => {});
-      return;
+      // Exiting lets doctor and net-check see that recording stopped.
+      await cdp.closed;
+      process.exit(1);
     }
     case "open":
       return withPage(async (cdp, s) => {
@@ -1022,6 +1063,8 @@ async function main() {
       });
     case "net-check": {
       const s = readState();
+      const gap = recordingGap(s);
+      if (gap) die(gap);
       const leaks = foreignHosts(s);
       if (leaks.length) die(`requests left 127.0.0.1: ${leaks.join(", ")}`);
       console.log("no requests left 127.0.0.1");
@@ -1077,4 +1120,7 @@ async function main() {
   }
 }
 
-await main();
+// A failed command reports one line, such as a dropped browser connection.
+await main().catch((error: unknown) =>
+  die(error instanceof Error ? error.message : String(error)),
+);

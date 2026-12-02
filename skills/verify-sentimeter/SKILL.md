@@ -66,19 +66,19 @@ recorded browser request left `127.0.0.1`. A stale build means
 
 All browser commands act on the run's single tab.
 
-| Command                                                   | Does                                                                                                  |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `$SV open <path>`                                         | Navigate to `http://127.0.0.1:<port><path>` and wait for load                                         |
-| `$SV click --role R --name N`                             | Scroll into view, wait until still, hit-test, real click                                              |
-| `$SV hover --role R --name N`                             | Same, pointer move only                                                                               |
-| `$SV type [--role textbox --name N] --text T`             | Click the field if given, then insert text                                                            |
-| `$SV press <Key> [<Key>…] [--shift]`                      | Enter, Escape, Tab, Space, arrows, Home, End, Backspace                                               |
-| `$SV wait --role R --name N [--state pressed]`            | Poll until it appears; `--gone` waits for removal; takes the same `--within-*` and `--nth` as `click` |
-| `$SV wait --text "Glad it worked!"`                       | Poll the rendered accessibility text                                                                  |
-| `$SV snapshot [--out f.aria.txt]`                         | Accessibility tree with states such as `[pressed, focused, disabled]`                                 |
-| `$SV screenshot [--role R --name N] [--full] --out f.png` | Element clip at 2× or the viewport                                                                    |
-| `$SV resize <w> <h>`                                      | Resize the browser window, for example `resize 400 900`                                               |
-| `$SV net-check`                                           | Fail if any page request in the run left `127.0.0.1`, including between commands                      |
+| Command                                                   | Does                                                                                                   |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `$SV open <path>`                                         | Navigate to `http://127.0.0.1:<port><path>` and wait for load                                          |
+| `$SV click --role R --name N`                             | Scroll into view, wait until still, hit-test, real click                                               |
+| `$SV hover --role R --name N`                             | Same, pointer move only                                                                                |
+| `$SV type [--role textbox --name N] --text T`             | Click the field if given, then insert text                                                             |
+| `$SV press <Key> [<Key>…] [--shift]`                      | Enter, Escape, Tab, Space, arrows, Home, End, Backspace                                                |
+| `$SV wait --role R --name N [--state pressed]`            | Poll until it appears; `--gone` waits for removal; takes the same `--within-*` and `--nth` as `click`  |
+| `$SV wait --text "Glad it worked!"`                       | Poll the rendered accessibility text                                                                   |
+| `$SV snapshot [--out f.aria.txt]`                         | Accessibility tree with states such as `[pressed, focused, disabled]`                                  |
+| `$SV screenshot [--role R --name N] [--full] --out f.png` | Element clip at 2× or the viewport                                                                     |
+| `$SV resize <w> <h>`                                      | Resize the browser window, for example `resize 400 900`                                                |
+| `$SV net-check`                                           | Fail if any page request in the run left `127.0.0.1`, or if the recorder stopped or its log is missing |
 
 - Names match exactly by default. `--exact false` matches a case-insensitive
   substring.
