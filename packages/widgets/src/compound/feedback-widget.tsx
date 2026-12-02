@@ -5,8 +5,9 @@ import type {
   WidgetCallbacks,
   WidgetLayout,
   WidgetFollowUp,
+  RatingPayload,
   WidgetSubmit,
-  WidgetType,
+  RatingWidgetType,
 } from "../types";
 import { cn } from "@workspace/ui/lib/utils";
 import {
@@ -16,6 +17,7 @@ import {
 } from "./feedback-context";
 import { Button } from "@workspace/ui/components/button";
 import { X } from "lucide-react";
+import { useIdleHeight } from "./feedback-footer";
 import {
   feedbackLayouts,
   feedbackSizes,
@@ -26,7 +28,7 @@ import {
 
 export type FeedbackWidgetProps = {
   location?: string;
-  widgetType: WidgetType;
+  widgetType: RatingWidgetType;
   disabled?: boolean;
   size?: WidgetSize;
   closeButton?: boolean;
@@ -35,9 +37,9 @@ export type FeedbackWidgetProps = {
   layout?: WidgetLayout;
   style?: FeedbackStyle;
   followUp?: WidgetFollowUp;
-  submit?: WidgetSubmit;
+  submit?: WidgetSubmit<RatingPayload>;
   children: React.ReactNode;
-} & WidgetCallbacks;
+} & WidgetCallbacks<RatingPayload>;
 
 function FeedbackWidgetInner({
   closeButton,
@@ -61,6 +63,7 @@ function FeedbackWidgetInner({
     layout,
   } = useFeedbackContext();
   const inline = layout === "inline";
+  const idle = useIdleHeight(state);
 
   if (hidden) {
     return (
@@ -108,6 +111,8 @@ function FeedbackWidgetInner({
         </Button>
       ) : null}
       <div
+        ref={inline ? undefined : idle.ref}
+        style={inline ? undefined : idle.style}
         className={cn(
           inline ? feedbackStyles.contentInline : feedbackStyles.content,
           closeButton &&

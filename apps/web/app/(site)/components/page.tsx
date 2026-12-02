@@ -3,27 +3,27 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { DocsPage } from "fumadocs-ui/layouts/notebook/page";
 import { Button } from "@workspace/ui/components/button";
-import { localExampleNote, widgetDocs } from "@/lib/widget-catalog";
-import { WidgetDemo } from "@/components/docs/widget-demo";
+import { ComponentGrid } from "@/components/docs/component-grid";
 
 export const metadata: Metadata = {
-  title: "Components",
+  title: "Feedback components for shadcn/ui",
   description:
-    "Try Emoji Feedback, Like / Dislike, Star Rating, and NPS. Install accessible React source from the Sentimeter shadcn registry.",
+    "Accessible feedback components for shadcn apps: a feedback form, emoji, thumbs and star ratings, NPS, and a survey.",
   alternates: { canonical: "/components" },
+  openGraph: {
+    title: "Feedback components · Sentimeter",
+    url: "/components",
+  },
 };
 
 export default function ComponentsPage() {
   return (
     <DocsPage role="main" tabIndex={-1} full breadcrumb={{ enabled: false }}>
       <header className="docs-header">
-        <p className="ds-eyebrow text-muted-foreground">
-          The component library
-        </p>
-        <h1 className="ds-page-title">Small asks. Useful answers.</h1>
+        <h1 className="ds-page-title">Components</h1>
         <p className="ds-lead max-w-prose text-muted-foreground">
-          Feedback components that belong in your product. Try the interaction,
-          install the source, and make it yours.
+          Accessible feedback controls for shadcn apps. Each one installs as
+          source files you own.
         </p>
         <div className="flex flex-wrap items-center gap-4">
           <Button asChild variant="outline">
@@ -36,51 +36,7 @@ export default function ComponentsPage() {
           </span>
         </div>
       </header>
-      <div className="grid gap-6 xl:grid-cols-2">
-        {widgetDocs.map((widget) => (
-          <section
-            key={widget.slug}
-            aria-labelledby={`title-${widget.slug}`}
-            className="ds-panel min-w-0 p-2"
-          >
-            <WidgetDemo widget={widget} />
-            <div className="space-y-3 p-4">
-              <h2 id={`title-${widget.slug}`} className="ds-title">
-                {widget.name}
-              </h2>
-              <p className="ds-body text-muted-foreground">
-                {widget.description}
-              </p>
-              <Button asChild variant="ghost" className="-ml-3">
-                <Link href={`/components/${widget.slug}`}>
-                  Preview & Install{" "}
-                  <ArrowRight aria-hidden="true" className="size-4" />
-                </Link>
-              </Button>
-            </div>
-          </section>
-        ))}
-      </div>
-      <p className="ds-caption mt-5 text-muted-foreground">
-        {localExampleNote}
-      </p>
-      <aside className="ds-inset mt-10 flex flex-wrap items-center justify-between gap-6 p-6">
-        <div className="max-w-xl space-y-2">
-          <p className="ds-label">
-            One visual language, throughout the product.
-          </p>
-          <p className="ds-body text-muted-foreground">
-            Explore the typography, color, spacing, and composition rules behind
-            Sentimeter’s website and components.
-          </p>
-        </div>
-        <Button asChild variant="outline">
-          <Link href="/design-system">
-            Explore the system{" "}
-            <ArrowRight aria-hidden="true" className="size-4" />
-          </Link>
-        </Button>
-      </aside>
+      <ComponentGrid />
     </DocsPage>
   );
 }

@@ -13,6 +13,7 @@ import {
   type WidgetCallbacks,
   type WidgetLayout,
   type WidgetFollowUp,
+  type RatingPayload,
   type WidgetSubmit,
   type WidgetSize,
   type FeedbackStyle,
@@ -24,6 +25,7 @@ const DEFAULTS = {
   followUp: "negative",
   submitLabel: "Send",
   thankYouMessage: "Thanks!",
+  thankYouDescription: "Your feedback helps us improve.",
   size: "default" as const,
 } as const;
 
@@ -37,15 +39,17 @@ export type NpsScoreProps = {
   followUp?: WidgetFollowUp;
   submitLabel?: string;
   thankYouMessage?: React.ReactNode;
+  /** A quieter line under the thank-you in the stacked card. */
+  thankYouDescription?: React.ReactNode;
   size?: WidgetSize;
   closeButton?: boolean;
-  submit?: WidgetSubmit;
+  submit?: WidgetSubmit<RatingPayload>;
   /** `stacked` (default) is the card; `inline` is a one-line bar. */
   layout?: WidgetLayout;
   /** Shows Cancel, which clears an unsent choice. Defaults to true. */
   showCancel?: boolean;
   cancelLabel?: string;
-} & WidgetCallbacks;
+} & WidgetCallbacks<RatingPayload>;
 
 export function NpsScore({
   location = DEFAULTS.location,
@@ -57,6 +61,7 @@ export function NpsScore({
   followUp = DEFAULTS.followUp,
   submitLabel,
   thankYouMessage = DEFAULTS.thankYouMessage,
+  thankYouDescription = DEFAULTS.thankYouDescription,
   size = DEFAULTS.size,
   closeButton = false,
   submit,
@@ -73,6 +78,7 @@ export function NpsScore({
       cancelLabel={cancelLabel}
       showCancel={showCancel}
       thankYouMessage={thankYouMessage}
+      thankYouDescription={thankYouDescription}
       hint={inline ? "Optional" : undefined}
     />
   );
@@ -97,7 +103,7 @@ export function NpsScore({
             {title ? <FeedbackTitle>{title}</FeedbackTitle> : null}
             {rating}
           </div>
-          <FeedbackInput placeholder="What would make it better? (optional)" />
+          <FeedbackInput placeholder="What would make it better?" />
           {footer}
         </>
       ) : (
@@ -112,7 +118,7 @@ export function NpsScore({
           ) : null}
           <FeedbackResponse>
             {rating}
-            <FeedbackInput placeholder="What would make it better? (optional)" />
+            <FeedbackInput placeholder="What would make it better?" />
           </FeedbackResponse>
           {footer}
         </>

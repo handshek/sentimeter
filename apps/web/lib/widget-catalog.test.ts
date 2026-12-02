@@ -15,6 +15,8 @@ test("every launch widget has a complete, compatible registry install", () => {
     "like-dislike",
     "star-rating",
     "nps",
+    "feedback-form",
+    "survey",
   ]);
 
   for (const widget of widgetDocs) {
@@ -56,6 +58,8 @@ test("generated examples keep submission options and stay free of hosted details
     "like-dislike": true,
     "star-rating": false,
     nps: false,
+    "feedback-form": false,
+    survey: false,
   });
   expect(getWidgetMarkdown(getWidgetDoc("like-dislike")!)).toContain(
     'layout="inline"',
@@ -66,10 +70,16 @@ test("generated examples keep submission options and stay free of hosted details
       { layout: "inline", followUp: "always", size: "lg" },
       "custom",
     );
-    expect(example).toContain('layout="inline"');
-    expect(example).toContain('followUp="always"');
+    if (widget.preview === "form" || widget.preview === "survey") {
+      expect(example).not.toContain("layout=");
+      expect(example).not.toContain("followUp=");
+      expect(example).not.toContain("size=");
+    } else {
+      expect(example).toContain('layout="inline"');
+      expect(example).toContain('followUp="always"');
+      expect(example).toContain('size="lg"');
+    }
     expect(example).not.toContain("autoHide");
-    expect(example).toContain('size="lg"');
     expect(example).toContain("submit={saveFeedback}");
     const markdown = getWidgetMarkdown(widget);
     expect(markdown).not.toContain("apiKey");
@@ -83,15 +93,62 @@ test("NPS docs connect the public item to its source and launch behavior", () =>
   const nps = getWidgetDoc("nps")!;
   expect(nps.componentName).toBe("NpsScore");
   expect(nps.example.followUp).toBe("negative");
-  const example = getUsageSnippet(nps, { variant: "emoji" });
+  const example = getUsageSnippet(nps);
   expect(example).toContain("@/components/sentimeter/nps-score");
-  expect(example).not.toContain("variant=");
   expect(getWidgetMarkdown(nps)).toContain("NPS 0–6");
-  expect(nps.props.map((row) => row.prop)).not.toContain("variant");
   expect(getAgentIndex()).toContain("/components/nps/markdown");
   expect(docsTree.children).toContainEqual({
     type: "page",
     name: "NPS",
     url: "/components/nps",
+  });
+});
+
+test("FeedbackForm docs describe its payload, context, and container callback", () => {
+  const form = getWidgetDoc("feedback-form")!;
+  expect(form.componentName).toBe("FeedbackForm");
+  expect(getUsageSnippet(form)).toContain(
+    "@/components/sentimeter/feedback-form",
+  );
+  expect(form.props.map((row) => row.prop)).toContain("onDone");
+  expect(form.props.map((row) => row.prop)).not.toContain("followUp");
+  const markdown = getWidgetMarkdown(form);
+  expect(markdown).toContain('widgetType: "form"');
+  expect(markdown).toContain("window.innerWidth/innerHeight in CSS pixels");
+  expect(markdown).toContain("without its query string or hash");
+  expect(markdown).toContain("Unmounting cancels the pending callback");
+  expect(markdown).not.toContain('layout="inline"');
+  expect(markdown).not.toContain("Negative means");
+  expect(getAgentIndex()).toContain("/components/feedback-form/markdown");
+  expect(docsTree.children).toContainEqual({
+    type: "page",
+    name: "Feedback Form",
+    url: "/components/feedback-form",
+  });
+});
+
+test("Survey docs describe reason values, optional notes, and host-owned Skip", () => {
+  const survey = getWidgetDoc("survey")!;
+  expect(survey.componentName).toBe("Survey");
+  expect(getUsageSnippet(survey)).toContain("@/components/sentimeter/survey");
+  expect(survey.props.map((row) => row.prop)).toContain("options");
+  expect(survey.props.map((row) => row.prop)).toContain("onSkip");
+  expect(survey.props.map((row) => row.prop)).not.toContain("followUp");
+  const markdown = getWidgetMarkdown(survey);
+  expect(markdown).toContain('widgetType: "survey"');
+  expect(markdown).toContain("value: string");
+  expect(markdown).toContain(
+    "Skip calls onSkip without submitting, resetting, or showing a thank-you",
+  );
+  expect(markdown).toContain("notePlaceholder");
+  expect(markdown).toContain("too-expensive");
+  expect(markdown).toContain("Survey collects no page or device context");
+  expect(markdown).not.toContain('layout="inline"');
+  expect(markdown).not.toContain("Negative means");
+  expect(getAgentIndex()).toContain("/components/survey/markdown");
+  expect(docsTree.children).toContainEqual({
+    type: "page",
+    name: "Survey",
+    url: "/components/survey",
   });
 });
