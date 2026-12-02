@@ -1,3 +1,7 @@
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 
-GlobalRegistrator.register({ url: "http://localhost:3000" });
+// Preview frames point at site routes; tests must not request a running server.
+GlobalRegistrator.register({
+  url: "http://localhost:3000",
+  settings: { disableIframePageLoading: true },
+});

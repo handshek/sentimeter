@@ -8,7 +8,7 @@ import { ComponentGrid } from "@/components/docs/component-grid";
 export const metadata: Metadata = {
   title: "Feedback components for shadcn/ui",
   description:
-    "Accessible feedback components for shadcn apps: a feedback form, emoji, thumbs and star ratings, NPS, and a survey.",
+    "Accessible feedback components for shadcn apps: a feedback form, emoji, thumbs and star ratings, NPS, a survey, AI answer feedback, an error toast, and text-selection feedback.",
   alternates: { canonical: "/components" },
   openGraph: {
     title: "Feedback components · Sentimeter",

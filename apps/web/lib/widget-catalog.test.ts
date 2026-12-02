@@ -3,6 +3,7 @@ import {
   getInstallCommands,
   getUsageSnippet,
   getWidgetDoc,
+  isRatingWidget,
   widgetDocs,
 } from "./widget-catalog";
 import { getAgentIndex, getWidgetMarkdown } from "./widget-markdown";
@@ -17,6 +18,9 @@ test("every launch widget has a complete, compatible registry install", () => {
     "nps",
     "feedback-form",
     "survey",
+    "response-feedback",
+    "toast-feedback",
+    "selection-feedback",
   ]);
 
   for (const widget of widgetDocs) {
@@ -28,7 +32,6 @@ test("every launch widget has a complete, compatible registry install", () => {
     expect(metadata.targetFiles).toContain(
       "components/sentimeter/feedback-system/design-system.ts",
     );
-    expect(metadata.widgetFiles).toHaveLength(1);
     expect(metadata.sharedFolder).toBe(
       "components/sentimeter/feedback-system/",
     );
@@ -43,6 +46,30 @@ test("every launch widget has a complete, compatible registry install", () => {
     );
   }
   expect(getWidgetDoc("not-a-widget")).toBeUndefined();
+});
+
+test("install metadata names each widget's own file, plus the Feedback Form that Toast Feedback opens", () => {
+  expect(
+    Object.fromEntries(
+      widgetDocs.map((widget) => [
+        widget.slug,
+        widget.installMetadata.widgetFiles,
+      ]),
+    ),
+  ).toEqual({
+    "emoji-feedback": ["components/sentimeter/emoji-feedback.tsx"],
+    "like-dislike": ["components/sentimeter/like-dislike.tsx"],
+    "star-rating": ["components/sentimeter/star-rating.tsx"],
+    nps: ["components/sentimeter/nps-score.tsx"],
+    "feedback-form": ["components/sentimeter/feedback-form.tsx"],
+    survey: ["components/sentimeter/survey.tsx"],
+    "response-feedback": ["components/sentimeter/response-feedback.tsx"],
+    "toast-feedback": [
+      "components/sentimeter/toast-feedback.tsx",
+      "components/sentimeter/feedback-form.tsx",
+    ],
+    "selection-feedback": ["components/sentimeter/selection-feedback.tsx"],
+  });
 });
 
 test("generated examples keep submission options and stay free of hosted details", () => {
@@ -60,6 +87,9 @@ test("generated examples keep submission options and stay free of hosted details
     nps: false,
     "feedback-form": false,
     survey: false,
+    "response-feedback": false,
+    "toast-feedback": false,
+    "selection-feedback": false,
   });
   expect(getWidgetMarkdown(getWidgetDoc("like-dislike")!)).toContain(
     'layout="inline"',
@@ -70,7 +100,7 @@ test("generated examples keep submission options and stay free of hosted details
       { layout: "inline", followUp: "always", size: "lg" },
       "custom",
     );
-    if (widget.preview === "form" || widget.preview === "survey") {
+    if (!isRatingWidget(widget)) {
       expect(example).not.toContain("layout=");
       expect(example).not.toContain("followUp=");
       expect(example).not.toContain("size=");
@@ -150,5 +180,78 @@ test("Survey docs describe reason values, optional notes, and host-owned Skip", 
     type: "page",
     name: "Survey",
     url: "/components/survey",
+  });
+});
+
+test("Response Feedback docs print reasons and responseId and describe its payload", () => {
+  const response = getWidgetDoc("response-feedback")!;
+  expect(getUsageSnippet(response)).toContain(
+    "@/components/sentimeter/response-feedback",
+  );
+  const [reasons, responseId] = response.examples;
+  expect(getUsageSnippet(response, reasons!.props)).toContain(
+    '        "Missing a source",',
+  );
+  expect(getUsageSnippet(response, responseId!.props)).toContain(
+    'responseId="msg_42"',
+  );
+  const markdown = getWidgetMarkdown(response);
+  expect(markdown).toContain('widgetType: "response"');
+  expect(markdown).toContain("Didn't follow instructions");
+  expect(markdown).not.toContain("Negative means");
+  expect(markdown).not.toContain("The thank-you stays on screen");
+  expect(getAgentIndex()).toContain("/components/response-feedback/markdown");
+  expect(docsTree.children).toContainEqual({
+    type: "page",
+    name: "Response Feedback",
+    url: "/components/response-feedback",
+  });
+});
+
+test("Toast Feedback docs show reportProblem, the failed fetch, and the session limit", () => {
+  const toast = getWidgetDoc("toast-feedback")!;
+  const usage = getUsageSnippet(toast);
+  expect(usage).toContain(
+    'import { ToastFeedback, reportProblem } from "@/components/sentimeter/toast-feedback";',
+  );
+  expect(usage).toContain('reportProblem(new Error("Request failed"))');
+  const fetchExample = toast.examples.find((e) => e.id === "fetch")!;
+  const fetchCode = getUsageSnippet(toast, fetchExample.props);
+  expect(fetchCode).toContain("} catch (error) {\n    reportProblem(error);");
+  expect(fetchCode).toContain("onClick={saveSettings}");
+  const quiet = toast.examples.find((e) => e.id === "no-dead-clicks")!;
+  expect(getUsageSnippet(toast, quiet.props)).toContain(
+    "detectDeadClicks={false}",
+  );
+  const markdown = getWidgetMarkdown(toast);
+  expect(markdown).toContain("sentimeter:toast-feedback-shown");
+  expect(markdown).toContain("error?: { name: string, message: string }");
+  expect(markdown).toContain("`components/sentimeter/feedback-form.tsx`");
+  expect(docsTree.children).toContainEqual({
+    type: "page",
+    name: "Toast Feedback",
+    url: "/components/toast-feedback",
+  });
+});
+
+test("Selection Feedback docs wrap content and describe the quoted payload", () => {
+  const selection = getWidgetDoc("selection-feedback")!;
+  expect(getUsageSnippet(selection)).toContain(
+    "<SelectionFeedback>\n      <p>\n",
+  );
+  const [labels, article] = selection.examples;
+  expect(getUsageSnippet(selection, labels!.props)).toContain(
+    '      editLabel="Suggest a fix"\n      reportLabel="Flag"\n    >',
+  );
+  expect(getUsageSnippet(selection, article!.props)).toContain(
+    "<h2>Connect your backend</h2>",
+  );
+  const markdown = getWidgetMarkdown(selection);
+  expect(markdown).toContain('widgetType: "selection"');
+  expect(markdown).toContain('kind: "edit" | "report"');
+  expect(docsTree.children).toContainEqual({
+    type: "page",
+    name: "Selection Feedback",
+    url: "/components/selection-feedback",
   });
 });

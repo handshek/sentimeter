@@ -4,14 +4,18 @@ import type { ReactNode } from "react";
 import {
   CircleAlert,
   CircleCheck,
+  Flag,
   MessageSquareText,
+  PencilLine,
   TriangleAlert,
+  X,
 } from "lucide-react";
 import {
   EmojiFeedback,
   FeedbackForm,
   LikeDislike,
   NpsScore,
+  ResponseFeedback,
   StarRating,
   Survey,
 } from "@workspace/widgets";
@@ -76,6 +80,61 @@ const previews: Record<PreviewId, { scale: string; node: ReactNode }> = {
   survey: {
     scale: "scale-[0.64]",
     node: <Survey description="" options={twoReasons} />,
+  },
+  response: {
+    scale: "scale-[0.85]",
+    node: (
+      <div className="flex w-72 flex-col gap-3 text-left">
+        <p className="ds-body-sm self-end rounded-lg bg-muted px-3 py-2">
+          How do I install it?
+        </p>
+        <Lines widths={["w-full", "w-11/12", "w-2/3"]} />
+        <ResponseFeedback />
+      </div>
+    ),
+  },
+  toast: {
+    scale: "scale-[0.66]",
+    node: (
+      <MiniApp>
+        <p className="ds-title">Settings</p>
+        <div className="mt-3">
+          <Lines widths={["w-40", "w-64", "w-52"]} />
+        </div>
+        <div className="ds-body-sm absolute right-4 bottom-4 left-10 flex items-center gap-2 rounded-xl border bg-card py-2 ps-4 pe-2 shadow-md">
+          <span className="min-w-0 flex-1">Something not working?</span>
+          <span className="ds-label rounded-lg border px-3 py-1.5">
+            Tell us
+          </span>
+          <X aria-hidden="true" className="size-4 text-muted-foreground" />
+        </div>
+      </MiniApp>
+    ),
+  },
+  selection: {
+    scale: "scale-[0.85]",
+    node: (
+      <div className="flex w-72 flex-col items-start gap-2 text-left">
+        <div className="flex items-center gap-0.5 rounded-lg border bg-card p-1 shadow-md">
+          <span className="ds-label inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5">
+            <PencilLine aria-hidden="true" className="size-4" />
+            Suggest edit
+          </span>
+          <span className="h-4 w-px bg-border" />
+          <span className="ds-label inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5">
+            <Flag aria-hidden="true" className="size-4" />
+            Report
+          </span>
+        </div>
+        <p className="ds-body text-muted-foreground">
+          <mark className="rounded-sm bg-primary/20 text-foreground">
+            Saves through your own handler.
+          </mark>{" "}
+          Without one, nothing is sent or stored.
+        </p>
+        <Lines widths={["w-full", "w-3/4"]} />
+      </div>
+    ),
   },
   "floating-feedback": {
     scale: "scale-[0.66]",

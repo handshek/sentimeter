@@ -1,7 +1,7 @@
 import * as React from "react";
 import { redirect } from "next/navigation";
 import { hostedMode } from "@/lib/hosted-config";
-import { widgetDocs } from "@/lib/widget-catalog";
+import { isCardWidget, widgetDocs } from "@/lib/widget-catalog";
 import { WidgetsPlaygroundClient } from "./_components/widgets-playground-client";
 
 export default function WidgetsPlaygroundPage() {
@@ -18,7 +18,9 @@ export default function WidgetsPlaygroundPage() {
       }
     >
       <WidgetsPlaygroundClient
-        installMetadata={widgetDocs.map((widget) => widget.installMetadata)}
+        installMetadata={widgetDocs
+          .filter(isCardWidget)
+          .map((widget) => widget.installMetadata)}
       />
     </React.Suspense>
   );
