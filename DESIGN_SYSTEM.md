@@ -255,7 +255,7 @@ TabsList in a wrapper with `overflow-x-auto py-2 -my-2` so it scrolls in one
 row without clipping the triggers' hit areas. Links without a
 visible box keep `min-h-11` as their target.
 Decorative icons have `aria-hidden`; icon-only actions have an accessible name.
-Native emoji remains a deliberate widget option with platform-dependent rendering.
+Emoji faces are the built-in Emoji glyphs; their rendering belongs to the platform.
 
 Motion communicates a state change. Animate only transform, opacity, and
 clip-path; never animate layout-driven text. Use one strong ease-out through
@@ -334,8 +334,9 @@ card's maximum width.
 
 ### Glyphs
 
-`variant` picks a built-in set: native emoji (the `EmojiFeedback` default) or
-Lucide icons. `glyphs` (faces, thumbs) and `glyph` (stars) replace the set with
+Each rating ships one built-in set: colour emoji faces in the stacked card and
+Lucide line faces in the inline bar, Lucide thumbs, and Lucide stars. `glyphs`
+(faces, thumbs) and `glyph` (stars) replace the set in both layouts with
 anything renderable: an emoji string, an icon element, an `<img>`, or
 `{ glyph, label }` for an accessible name. The scale never changes: faces take
 five glyphs worst to best (values 1–5), thumbs take two in display order (like

@@ -53,7 +53,16 @@ ${code("tsx", getUsageSnippet(widget))}
 
 This completes locally: nothing is sent or stored. The thank-you stays on screen until the host removes the component.
 
-## Your backend
+${
+  widget.examples.length
+    ? `## Examples\n\n${widget.examples
+        .map(
+          (example) =>
+            `### ${example.title}\n\n${example.description}\n\n${code("tsx", getUsageSnippet(widget, example.props))}`,
+        )
+        .join("\n\n")}\n\n`
+    : ""
+}## Your backend
 
 ${code("tsx", getUsageSnippet(widget, undefined, "custom"))}
 
@@ -82,7 +91,7 @@ The widget inherits the host app’s shadcn colors, font, and radius. It does no
 
 ${code("tsx", getUsageSnippet(widget, { layout: "inline", followUp: "always" }))}
 
-The installed feedback-system/design-system.ts holds the recipe and its --feedback-* tokens. Import FeedbackStyle from @/components/sentimeter/feedback-system and use the style prop for local token overrides. The icon variants use Lucide.
+The installed feedback-system/design-system.ts holds the recipe and its --feedback-* tokens. Import FeedbackStyle from @/components/sentimeter/feedback-system and use the style prop for local token overrides. Thumbs and stars use Lucide icons.
 
 ${
   rating
@@ -98,7 +107,7 @@ Widget token and composition reference: ${SITE_URL}/design-system/widgets.
 
 ## Accessibility and Layout
 
-Provide at least 288px of container width. ${rating ? `Reaction controls stay on one row and retain 44px tall targets. NPS divides the available width into eleven segments, with the legend "Not likely" / "Very likely". Use arrow keys to move focus within the scale and Enter or Space to choose. Scaling follows the container, not the viewport.` : widget.preview === "survey" ? "Reason rows stay at least 44px tall and wrap long labels. Arrow keys choose and focus the adjacent reason; Home and End reach the first and last options. The optional note appears after a pick. Keep radio checked states and a single tab stop within the group." : "The form wraps long route context within the card and keeps the Send action keyboard accessible with a 44px target."}
+Provide at least 288px of container width. ${rating ? `Reaction controls stay on one row and retain 44px tall targets. NPS asks in words first (Not likely, Maybe, Very likely), then shows only that answer's scores: 0–6, 7–8, or 9–10. Choosing a different answer clears an unsent score and note. Use arrow keys to move focus within the scale and Enter or Space to choose. Scaling follows the container, not the viewport.` : widget.preview === "survey" ? "Reason rows stay at least 44px tall and wrap long labels. Arrow keys choose and focus the adjacent reason; Home and End reach the first and last options. The optional note appears after a pick. Keep radio checked states and a single tab stop within the group." : "The form wraps long route context within the card and keeps the Send action keyboard accessible with a 44px target."}
 Preserve accessible names, ${rating ? "aria-pressed, " : ""}visible keyboard focus, disabled states, and success/error announcements when customizing installed source.
 `;
 }
