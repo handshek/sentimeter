@@ -210,15 +210,21 @@ function resolveManifestUrls(
             const expectedItem = expected.items.find(
               (candidate) => candidate.name === item.name,
             );
+            const actualDependencies = item.registryDependencies;
             if (
               !expectedItem ||
-              expectedItem.name === "feedback-system" ||
-              !Array.isArray(item.registryDependencies) ||
-              item.registryDependencies.length !== 1 ||
-              !isAbsoluteUrlAtPath(
-                item.registryDependencies[0],
-                "/r/feedback-system.json",
-              )
+              !Array.isArray(actualDependencies) ||
+              actualDependencies.length !==
+                expectedItem.registryDependencies.length ||
+              !expectedItem.registryDependencies.every((dependency, index) => {
+                const actualDependency = actualDependencies[index];
+                return dependency.startsWith("https://")
+                  ? isAbsoluteUrlAtPath(
+                      actualDependency,
+                      new URL(dependency).pathname,
+                    )
+                  : actualDependency === dependency;
+              })
             ) {
               return item;
             }
@@ -467,6 +473,31 @@ export function HostFormExample() {
         );
       }
 
+      if (installedTargets.has("components/sentimeter/survey.tsx")) {
+        await writeFile(
+          path.join(fixtureRoot, "components", "host-survey-example.tsx"),
+          `import { Survey } from "./sentimeter/survey";
+import type { WidgetPayload } from "./sentimeter/feedback-system";
+
+const options = [
+  { label: "Missing a feature", value: "missing-feature", notePlaceholder: "Which feature? (optional)" },
+  { label: "Other", value: "other" },
+] as const;
+
+export function HostSurveyExample() {
+  return <Survey options={options} onSkip={() => {}} onDone={() => {}} submit={async (payload: WidgetPayload) => {
+    if (payload.widgetType === "survey") {
+      const reason: string = payload.value;
+      const note: string | undefined = payload.text;
+      JSON.stringify({ reason, note });
+    }
+  }} />;
+}
+`,
+          "utf8",
+        );
+      }
+
       const tsconfigPath = path.join(fixtureRoot, "tsconfig.json");
       const uiRoot = path.join(options.paths.repoRoot, "packages", "ui", "src");
       const widgetDependenciesRoot = path.join(
@@ -524,6 +555,16 @@ export function HostFormExample() {
                     "lucide-react.d.ts",
                   ),
                 ],
+                "@/*": ["./*"],
+                "@/components/ui/popover": [
+                  path.join(uiRoot, "components", "popover.tsx"),
+                ],
+                "@/components/ui/sheet": [
+                  path.join(uiRoot, "components", "sheet.tsx"),
+                ],
+                "@/components/ui/dialog": [
+                  path.join(uiRoot, "components", "dialog.tsx"),
+                ],
                 "@/components/ui/button": [
                   path.join(uiRoot, "components", "button.tsx"),
                 ],
@@ -539,7 +580,11 @@ export function HostFormExample() {
                 ],
               },
             },
-            include: ["components/**/*.ts", "components/**/*.tsx"],
+            include: [
+              "components/**/*.ts",
+              "components/**/*.tsx",
+              "app/**/*.tsx",
+            ],
           },
           null,
           2,

@@ -37,6 +37,30 @@ should reduce doubt rather than decorate the page.
   and useful labels. Text fits on mobile and desktop. Ratings, controls, charts,
   and panels keep stable dimensions so updates don't shift the layout.
 
+## Working from a reference
+
+A reference (a link, screenshot, or another library's page) is evidence of a
+quality the user likes. It is never the spec. Sentimeter's look comes from this
+file, so every reference is _translated_ into it:
+
+1. **Start from what exists.** Find the surface's current composition (the
+   closest card, list, or panel already on the site) and any approved board.
+   The change extends that. Done when you can name the file you are extending.
+2. **Name the borrowed quality.** Write down, in the user's words, what they
+   like about the reference, such as "the layout and the width of the cards".
+   Only that quality transfers. If they have not said, ask before building.
+3. **Split structure from signature.** _Structure_ is grid columns, card
+   proportions, density, information order, and what is left out. _Signature_
+   is the reference's icons and where they sit, its hover and motion effects,
+   badges, count styles, copy, colors, and radii. Structure may transfer;
+   signature is rendered with Sentimeter's own roles, recipes, and components.
+4. **Compare side by side.** Put the result beside the reference and beside the
+   existing site. Done when it reads as a sibling of the site and nobody could
+   mistake it for the reference. Then say what was borrowed and from where.
+
+The test holds for any reference, however close or far from Sentimeter's
+style: the output always looks like Sentimeter.
+
 ## Scope and source ownership
 
 | Source                                                               | Owns                                                                                               |
@@ -231,7 +255,7 @@ TabsList in a wrapper with `overflow-x-auto py-2 -my-2` so it scrolls in one
 row without clipping the triggers' hit areas. Links without a
 visible box keep `min-h-11` as their target.
 Decorative icons have `aria-hidden`; icon-only actions have an accessible name.
-Native emoji remains a deliberate widget option with platform-dependent rendering.
+Emoji faces are the built-in Emoji glyphs; their rendering belongs to the platform.
 
 Motion communicates a state change. Animate only transform, opacity, and
 clip-path; never animate layout-driven text. Use one strong ease-out through
@@ -310,8 +334,9 @@ card's maximum width.
 
 ### Glyphs
 
-`variant` picks a built-in set: native emoji (the `EmojiFeedback` default) or
-Lucide icons. `glyphs` (faces, thumbs) and `glyph` (stars) replace the set with
+Each rating ships one built-in set: colour emoji faces in the stacked card and
+Lucide line faces in the inline bar, Lucide thumbs, and Lucide stars. `glyphs`
+(faces, thumbs) and `glyph` (stars) replace the set in both layouts with
 anything renderable: an emoji string, an icon element, an `<img>`, or
 `{ glyph, label }` for an accessible name. The scale never changes: faces take
 five glyphs worst to best (values 1–5), thumbs take two in display order (like
@@ -464,6 +489,20 @@ submission disables the field and Send; failures keep the text for retry. Its
 confirmation replaces the field with "Got it. Sorry about that." and "We read
 every message." and stays until the host removes it. The field's hidden label
 matches its question. The context line wraps at narrow widths.
+
+### Single-choice survey
+
+Survey uses the stacked card with a recessed reason list. Each radio row is at
+least 44px tall and may wrap. Arrow keys choose and focus the adjacent reason,
+wrapping at the ends; Home and End choose the first and last. One radio is in
+the tab order. Selection and keyboard focus remain distinct.
+
+Picking a reason reveals its optional note; changing the reason clears an unsent
+note. Skip calls the host's `onSkip` without saving or completing the survey.
+Send stays disabled until a reason is selected. Pending locks reasons, note,
+and actions. Success keeps the chosen reason visible and shows "Thanks for
+telling us." The host can close a container with the same delayed `onDone`
+callback as FeedbackForm.
 
 ## Governance and verification
 
