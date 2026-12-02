@@ -25,8 +25,6 @@ const DEFAULTS = {
   title: "Was this helpful?",
   followUp: "negative",
   submitLabel: "Send",
-  thankYouMessage: "Thanks!",
-  thankYouDescription: "Your feedback helps us improve.",
   size: "default" as const,
 } as const;
 
@@ -63,8 +61,8 @@ export function LikeDislike({
   description,
   followUp = DEFAULTS.followUp,
   submitLabel,
-  thankYouMessage = DEFAULTS.thankYouMessage,
-  thankYouDescription = DEFAULTS.thankYouDescription,
+  thankYouMessage,
+  thankYouDescription,
   size = DEFAULTS.size,
   closeButton = false,
   submit,

@@ -84,8 +84,12 @@ export type FeedbackRatingProps = {
    * best), thumbs take two (like, then dislike), stars take one, repeated.
    */
   glyphs?: readonly FeedbackGlyph[];
+  /** NPS only: the answer in words, or null when none is chosen. */
+  onAnswerChange?: (answer: NpsAnswer | null) => void;
   className?: string;
 };
+
+export type NpsAnswer = (typeof NPS_BANDS)[number]["label"];
 
 function isGlyphObject(
   glyph: FeedbackGlyph,
@@ -163,8 +167,10 @@ export function FeedbackRating({
   variant,
   glyphs,
   className,
+  onAnswerChange,
 }: FeedbackRatingProps) {
-  if (variant === "nps") return <NpsScale className={className} />;
+  if (variant === "nps")
+    return <NpsScale className={className} onAnswerChange={onAnswerChange} />;
   return (
     <GlyphRating variant={variant} glyphs={glyphs} className={className} />
   );
@@ -301,7 +307,13 @@ function GlyphRating({
   );
 }
 
-function NpsScale({ className }: { className?: string }) {
+function NpsScale({
+  className,
+  onAnswerChange,
+}: {
+  className?: string;
+  onAnswerChange?: (answer: NpsAnswer | null) => void;
+}) {
   const {
     state,
     selectedValue,
@@ -326,6 +338,12 @@ function NpsScale({ className }: { className?: string }) {
     NPS_BANDS.find((candidate) =>
       (candidate.scores as readonly number[]).includes(selectedValue ?? -1),
     ) ?? chosenBand;
+  const answer = band?.label ?? null;
+  const onAnswerChangeRef = React.useRef(onAnswerChange);
+  onAnswerChangeRef.current = onAnswerChange;
+  React.useEffect(() => {
+    onAnswerChangeRef.current?.(answer);
+  }, [answer]);
 
   React.useEffect(() => {
     if (!focusScoresRef.current) return;
