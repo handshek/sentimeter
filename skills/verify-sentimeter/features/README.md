@@ -19,9 +19,14 @@ snapshot. When the UI changes, update the file rather than working around it.
 ## Driving conventions
 
 - Start each recipe with `$SV open <path>`. Navigation resets widget state.
-- Locate controls by role and accessible name, scoped with
-  `--within-role group --within-name "<Widget> local demo"` when a name
-  repeats on the page.
+- Locate controls by role and accessible name. Component pages repeat each
+  widget's group name ("<Widget> example") and reaction names in the main
+  preview and every example, so scope with
+  `--within-role region --within-name "Live Preview"` for the main preview, or
+  `--within-role region --within-name "Examples" --nth i` for an example. A
+  `--within-role group --within-name "<Widget> example"` scope resolves to its
+  first match, the main preview; `snapshot` needs a scope whose name is
+  unique.
 - Treat the commands as literal, with quoted names unchanged.
 - Read state from `$SV snapshot`: `[pressed]`, `[disabled]`, `[focused]`,
   `[checked]`, `[selected]`, `value="…"`, and `status` text.
@@ -30,8 +35,8 @@ snapshot. When the UI changes, update the file rather than working around it.
 
 - Save a before and an after snapshot around the step that matters, plus one
   screenshot of the end state, as `<feature>/<NN>-<state>.(aria.txt|png)`.
-- End every browser recipe with `$SV net-check`. Local demos must not touch
-  the network.
+- End every browser recipe with `$SV net-check`. Local examples must not
+  touch the network.
 - Registry proof records the status line, the relevant headers, and the body
   fields.
 - Record which entry point you used. If an entry point can't be reached, report
@@ -47,17 +52,19 @@ user paths, stable handles, required state, commands, and observable proof.
 
 ## Features
 
-- [Widget demos](./widget-demos.md): the live emoji, thumbs and star demos on
-  each docs page. Select, comment, submit, cancel, reset, and keyboard use.
-- [Customize preview](./customize-preview.md): layout, variant and size
-  selects, the text-input switch, Restore Defaults, and the Code tab.
-- [Install command](./install-command.md): package-manager tabs, Copy Command,
-  file paths, and the Markdown copies for agents.
-- [Landing page](./landing-page.md): hero and product examples, navigation, and
-  the theme toggle.
+- [Widget demos](./widget-demos.md): the live preview and examples on each
+  component page (emoji, thumbs, stars, NPS, feedback form, survey). Select,
+  comment, send, cancel, reset, and keyboard use.
+- [Preview toolbar](./preview-toolbar.md): the Preview/Code tabs, the Layout
+  switch, Phone width, Reset, and the examples' own tabs.
+- [Install command](./install-command.md): package-manager tabs, Copy command,
+  the file list, and the Markdown copies for agents.
+- [Landing page](./landing-page.md): hero install command, the component and
+  block directory, navigation and search, and the theme toggle.
 - [Registry](./registry.md): the Worker serving `/r/<name>.json`, which
   `shadcn add` installs.
 
-Not mapped yet: `/design-system` chapters, `/components/getting-started`,
-docs search (`Search ⌘ K`), and `/privacy`. The hosted dashboard and waitlist
+Not mapped yet: the block pages at `/components/blocks/<slug>`, the
+`/components` index, `/design-system` chapters, `/components/getting-started`,
+the contents of the search dialog (`Search ⌘K`), and `/privacy`. The hosted dashboard and waitlist
 are deliberately out of scope. They must stay closed during verification.

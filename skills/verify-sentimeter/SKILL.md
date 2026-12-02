@@ -6,8 +6,8 @@ description: Drive the real Sentimeter site (Next.js docs and landing pages with
 # Verify Sentimeter
 
 Sentimeter's user surface is the public site in `apps/web`: the landing page,
-the widget docs at `/components/<slug>` with a live local demo of each widget,
-and the install commands. The second surface is the registry Worker in
+the component pages at `/components/<slug>` with a live preview and examples of
+each widget, and the install commands. The second surface is the registry Worker in
 `apps/registry`, which serves the JSON that `shadcn add` installs. The hosted
 dashboard is unreleased and stays closed during verification.
 
@@ -83,8 +83,9 @@ All browser commands act on the run's single tab.
 - Names match exactly by default. `--exact false` matches a case-insensitive
   substring.
 - When several elements match, the command fails and says how many.
-  Disambiguate with `--within-role R --within-name N` (for example the demo
-  group `"Emoji Feedback local demo"`) or `--nth i`.
+  Disambiguate with `--within-role R --within-name N` (for example the main
+  preview, `region "Live Preview"`) or `--nth i`. A scope resolves to its first
+  match, and `--nth` counts the matches present at that moment.
 - `click`, `hover` and `type` retry for up to `--timeout` ms (default 3000) while a
   re-render settles, and fail with the covering element's HTML if something
   else is on top. Treat that as a real finding, not as flakiness.
@@ -106,8 +107,8 @@ Proof standards:
   fixtures as proof.
 - Capture the action and the resulting state. Take a snapshot before and after
   the step that matters, plus one screenshot of the end state.
-- Check side effects as well as the screen. The local demos promise "no
-  network request", so finish with `$SV net-check`. For the registry, record
+- Check side effects as well as the screen. The examples promise "Nothing is
+  sent or stored", so finish with `$SV net-check`. For the registry, record
   status, headers, and body fields.
 - Don't mock anything. Demos complete locally by design; the waitlist and
   hosted analytics are out of scope and stay off.
