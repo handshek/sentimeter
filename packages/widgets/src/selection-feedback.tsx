@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { createPortal } from "react-dom";
 import { Button } from "@workspace/ui/components/button";
 import { cn } from "@workspace/ui/lib/utils";
 import { Flag, PencilLine } from "lucide-react";
@@ -73,6 +72,23 @@ export function readSelection(
 }
 
 /** Places a floating panel above the selection, or below near the top. */
+/**
+ * Where a fixed element's coordinates start. It is the viewport unless an
+ * ancestor has a transform or filter, as sliding panels and some dialogs do.
+ * Staying in place, rather than portalling out, keeps the panel usable inside
+ * modals that block pointer input outside themselves.
+ */
+function fixedOrigin(panel: HTMLElement | null) {
+  if (!panel) return { top: 0, left: 0 };
+  const { top, left } = panel.style;
+  panel.style.top = "0px";
+  panel.style.left = "0px";
+  const rect = panel.getBoundingClientRect();
+  panel.style.top = top;
+  panel.style.left = left;
+  return { top: rect.top, left: rect.left };
+}
+
 export function placeNear(
   rect: Rect,
   size: { width: number; height: number },
@@ -198,18 +214,21 @@ export function SelectionFeedback({
       const panel = panelRef.current;
       const rect = picked.range.getBoundingClientRect?.();
       const anchor = rect && (rect.width || rect.height) ? rect : picked.rect;
-      setPosition(
-        placeNear(
-          anchor,
-          {
-            width: panel?.offsetWidth ?? 0,
-            height: panel?.offsetHeight || TOOLBAR_HEIGHT,
-          },
-          { width: window.innerWidth, height: window.innerHeight },
-          // Touch devices draw their own menu above a selection.
-          window.matchMedia?.("(pointer: coarse)").matches ?? false,
-        ),
+      const origin = fixedOrigin(panel);
+      const spot = placeNear(
+        anchor,
+        {
+          width: panel?.offsetWidth ?? 0,
+          height: panel?.offsetHeight || TOOLBAR_HEIGHT,
+        },
+        { width: window.innerWidth, height: window.innerHeight },
+        // Touch devices draw their own menu above a selection.
+        window.matchMedia?.("(pointer: coarse)").matches ?? false,
       );
+      setPosition({
+        top: spot.top - origin.top,
+        left: spot.left - origin.left,
+      });
     };
     place();
     window.addEventListener("scroll", place, true);
@@ -255,126 +274,117 @@ export function SelectionFeedback({
       className={className}
     >
       {children}
-      {/* A portal keeps fixed positioning relative to the viewport, even
-          inside a transformed host element. */}
-      {picked && (kind || !disabled)
-        ? createPortal(
-            <div
-              ref={panelRef}
-              data-slot={kind ? "feedback-widget" : "feedback-toolbar"}
-              data-state={machine.state}
-              role={kind ? "dialog" : "toolbar"}
-              aria-label={
-                kind
-                  ? kind === "edit"
-                    ? editLabel
-                    : reportLabel
-                  : "Feedback on selection"
-              }
-              className={cn(
-                feedbackTheme.className,
-                kind
-                  ? feedbackStyles.selectionPanel
-                  : feedbackStyles.selectionToolbar,
-              )}
-              style={{
-                ...(feedbackTheme.style as React.CSSProperties),
-                ...(style as React.CSSProperties),
-                top: position?.top ?? -9999,
-                left: position?.left ?? -9999,
-              }}
-              // Pressing a button must not clear the selection it describes.
-              onMouseDown={(event) => {
-                if (!kind) event.preventDefault();
-              }}
-            >
-              {kind ? (
+      {picked && (kind || !disabled) ? (
+        <div
+          ref={panelRef}
+          data-slot={kind ? "feedback-widget" : "feedback-toolbar"}
+          data-state={machine.state}
+          role={kind ? "dialog" : "toolbar"}
+          aria-label={
+            kind
+              ? kind === "edit"
+                ? editLabel
+                : reportLabel
+              : "Feedback on selection"
+          }
+          className={cn(
+            feedbackTheme.className,
+            kind
+              ? feedbackStyles.selectionPanel
+              : feedbackStyles.selectionToolbar,
+          )}
+          style={{
+            ...(feedbackTheme.style as React.CSSProperties),
+            ...(style as React.CSSProperties),
+            top: position?.top ?? -9999,
+            left: position?.left ?? -9999,
+          }}
+          // Pressing a button must not clear the selection it describes.
+          onMouseDown={(event) => {
+            if (!kind) event.preventDefault();
+          }}
+        >
+          {kind ? (
+            <>
+              {machine.state !== "done" ? (
                 <>
-                  {machine.state !== "done" ? (
-                    <>
-                      <blockquote className={feedbackStyles.selectionQuote}>
-                        {picked.quote}
-                      </blockquote>
-                      <FeedbackResponse>
-                        <FeedbackTextField
-                          label={
-                            kind === "edit"
-                              ? "Suggested change"
-                              : "What's wrong?"
-                          }
-                          placeholder={
-                            kind === "edit"
-                              ? "Suggest a better wording"
-                              : "What's wrong with this?"
-                          }
-                          text={text}
-                          setText={setText}
-                          disabled={pending}
-                          describedBy={
-                            machine.submitError ? errorId : undefined
-                          }
-                        />
-                      </FeedbackResponse>
-                    </>
-                  ) : null}
-                  <FeedbackFormActions
-                    state={machine.state}
-                    submitError={machine.submitError}
-                    disabled={disabled}
-                    canSubmit={kind === "report" || !!text.trim()}
-                    submitLabel="Send"
-                    errorId={errorId}
-                    thankYouMessage={thankYouMessage}
-                    onSkip={close}
-                    skipLabel="Cancel"
-                    onSubmit={() => {
-                      if (pending) return;
-                      void machine.submitPayload({
-                        location,
-                        widgetType: "selection",
-                        kind,
-                        quote: picked.quote,
-                        ...(text.trim() ? { text: text.trim() } : {}),
-                      });
-                    }}
-                  />
+                  <blockquote className={feedbackStyles.selectionQuote}>
+                    {picked.quote}
+                  </blockquote>
+                  <FeedbackResponse>
+                    <FeedbackTextField
+                      label={
+                        kind === "edit" ? "Suggested change" : "What's wrong?"
+                      }
+                      placeholder={
+                        kind === "edit"
+                          ? "Suggest a better wording"
+                          : "What's wrong with this?"
+                      }
+                      text={text}
+                      setText={setText}
+                      disabled={pending}
+                      describedBy={machine.submitError ? errorId : undefined}
+                    />
+                  </FeedbackResponse>
                 </>
-              ) : (
-                <>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => open("edit")}
-                    className={cn(
-                      feedbackStyles.selectionAction,
-                      feedbackStyles.focus,
-                    )}
-                  >
-                    <PencilLine className="size-4" aria-hidden="true" />
-                    {editLabel}
-                  </Button>
-                  <span
-                    aria-hidden="true"
-                    className={feedbackStyles.selectionDivider}
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => open("report")}
-                    className={cn(
-                      feedbackStyles.selectionAction,
-                      feedbackStyles.focus,
-                    )}
-                  >
-                    <Flag className="size-4" aria-hidden="true" />
-                    {reportLabel}
-                  </Button>
-                </>
-              )}
-            </div>,
-            document.body,
-          )
-        : null}
+              ) : null}
+              <FeedbackFormActions
+                state={machine.state}
+                submitError={machine.submitError}
+                disabled={disabled}
+                canSubmit={kind === "report" || !!text.trim()}
+                submitLabel="Send"
+                errorId={errorId}
+                thankYouMessage={thankYouMessage}
+                onSkip={close}
+                skipLabel="Cancel"
+                onSubmit={() => {
+                  if (pending) return;
+                  void machine.submitPayload({
+                    location,
+                    widgetType: "selection",
+                    kind,
+                    quote: picked.quote,
+                    ...(text.trim() ? { text: text.trim() } : {}),
+                  });
+                }}
+              />
+            </>
+          ) : (
+            <>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => open("edit")}
+                className={cn(
+                  feedbackStyles.selectionAction,
+                  feedbackStyles.focus,
+                )}
+              >
+                <PencilLine className="size-4" aria-hidden="true" />
+                {editLabel}
+              </Button>
+              <span
+                aria-hidden="true"
+                className={feedbackStyles.selectionDivider}
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => open("report")}
+                className={cn(
+                  feedbackStyles.selectionAction,
+                  feedbackStyles.focus,
+                )}
+              >
+                <Flag className="size-4" aria-hidden="true" />
+                {reportLabel}
+              </Button>
+            </>
+          )}
+        </div>
+      ) : null}
     </div>
   );
 }

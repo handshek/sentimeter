@@ -301,21 +301,53 @@ test("a disabled widget hides its toolbar", async () => {
   assert.equal(screen.queryByRole("toolbar"), null);
 });
 
-test("the toolbar renders outside a transformed host element", async () => {
-  render(
-    <div data-testid="host" style={{ transform: "translateX(40px)" }}>
-      <SelectionFeedback>
-        <p>Inside a sliding panel.</p>
-      </SelectionFeedback>
-    </div>,
-  );
+async function selectText(text: string) {
   await act(async () => {
-    selectContents(screen.getByText("Inside a sliding panel."));
+    selectContents(screen.getByText(text));
     document.dispatchEvent(new Event("selectionchange"));
     await new Promise((resolve) => requestAnimationFrame(resolve));
   });
+}
+
+test("the toolbar stays inside its host, so a modal keeps it usable", async () => {
+  render(
+    <div role="dialog" aria-label="Docs">
+      <SelectionFeedback>
+        <p>Text in a modal.</p>
+      </SelectionFeedback>
+    </div>,
+  );
+  await selectText("Text in a modal.");
   const toolbar = screen.getByRole("toolbar");
-  assert.equal(screen.getByTestId("host").contains(toolbar), false);
+  assert.ok(screen.getByRole("dialog", { name: "Docs" }).contains(toolbar));
+});
+
+test("a transformed host's offset is taken off the toolbar position", async () => {
+  const original = HTMLElement.prototype.getBoundingClientRect;
+  const leftOf = async (text: string) => {
+    render(
+      <SelectionFeedback>
+        <p>{text}</p>
+      </SelectionFeedback>,
+    );
+    await selectText(text);
+    const left = parseFloat(screen.getByRole("toolbar").style.left);
+    cleanup();
+    return left;
+  };
+  const plain = await leftOf("Plain host.");
+  // Inside a transformed ancestor, a fixed element at 0,0 sits 40px in.
+  HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+    const rect = original.call(this);
+    if (this.dataset.slot === "feedback-toolbar" && this.style.left === "0px")
+      return { ...rect.toJSON(), left: 40, x: 40, top: 0, y: 0 } as DOMRect;
+    return rect;
+  };
+  try {
+    assert.equal(await leftOf("Sliding host."), plain - 40);
+  } finally {
+    HTMLElement.prototype.getBoundingClientRect = original;
+  }
 });
 
 test("the confirmation closes even while the host keeps re-rendering", async () => {
