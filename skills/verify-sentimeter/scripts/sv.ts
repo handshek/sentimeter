@@ -27,6 +27,9 @@ const HOME =
 const CURRENT = join(HOME, "current.json");
 // The tree a successful build came from, so --no-build can't vouch for a newer tree.
 const LAST_BUILD = join(HOME, "last-build.json");
+// Held from the start of a launch until stop: two launches would share
+// apps/web/.next and overwrite each other's run marker.
+const LOCK = join(HOME, "launch.lock");
 const CHROME =
   process.env.CHROME_PATH ??
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
@@ -533,7 +536,43 @@ function renderTree(nodes: AxNode[], root: AxNode) {
 
 // ---------- commands ----------
 
+// mkdir is atomic, so only one launch can create the lock. A lock whose
+// launcher has exited and whose run is gone is stale and taken over.
+function takeLock() {
+  mkdirSync(HOME, { recursive: true });
+  const owner = join(LOCK, "owner.json");
+  try {
+    mkdirSync(LOCK);
+  } catch {
+    let held = false;
+    try {
+      const { pid, runId } = JSON.parse(readFileSync(owner, "utf8"));
+      const run = existsSync(CURRENT)
+        ? (JSON.parse(readFileSync(CURRENT, "utf8")) as State)
+        : undefined;
+      let launching = false;
+      try {
+        process.kill(pid, 0);
+        launching = true;
+      } catch {}
+      held =
+        launching ||
+        (!!run &&
+          run.runId === runId &&
+          (alive(run.sitePgid) || alive(run.chromePgid)));
+    } catch {}
+    if (held)
+      die(
+        "another verification run is launching or up. Drive it, or run `sv stop` first.",
+      );
+    rmSync(LOCK, { recursive: true, force: true });
+    mkdirSync(LOCK);
+  }
+  writeFileSync(owner, JSON.stringify({ pid: process.pid }));
+}
+
 async function launch(flags: Record<string, string>) {
+  takeLock();
   if (existsSync(CURRENT)) {
     const old = JSON.parse(readFileSync(CURRENT, "utf8")) as State;
     if (
@@ -698,6 +737,8 @@ async function launch(flags: Record<string, string>) {
       `registry on :${state.registryPort}`,
     );
   }
+  // The run, not this short-lived launcher, now holds the lock until stop.
+  writeFileSync(join(LOCK, "owner.json"), JSON.stringify({ runId }));
   console.log(`ready: run ${runId}`);
   console.log(`  site      http://127.0.0.1:${sitePort}`);
   if (state.registryPort)
@@ -991,6 +1032,7 @@ async function main() {
       return;
     case "stop": {
       if (!existsSync(CURRENT)) {
+        rmSync(LOCK, { recursive: true, force: true });
         console.log("nothing to stop");
         return;
       }
@@ -1012,6 +1054,7 @@ async function main() {
       }
       rmSync(s.profileDir, { recursive: true, force: true });
       rmSync(CURRENT);
+      rmSync(LOCK, { recursive: true, force: true });
       const kept = existsSync(s.evidenceDir)
         ? spawnSync("find", [s.evidenceDir, "-type", "f"], { encoding: "utf8" })
             .stdout.trim()
