@@ -348,15 +348,16 @@ const sharedProps: WidgetDocRow[] = [
   {
     prop: "thankYouMessage",
     type: "ReactNode",
-    defaultValue: '"Thanks!"',
+    defaultValue: "Fits the outcome",
     description:
-      "Persistent message shown after a successful submission. In the stacked card it replaces the whole card at its idle height.",
+      'Persistent message shown after a successful submission, such as "Glad it worked!" or "Thanks, we\'ll look into it." after a note. In the stacked card it replaces the whole card at its idle height.',
   },
   {
     prop: "thankYouDescription",
     type: "ReactNode",
-    defaultValue: '"Your feedback helps us improve."',
-    description: "Quieter line under the thank-you in the stacked card.",
+    defaultValue: "Fits the outcome",
+    description:
+      'Quieter line under the thank-you in the stacked card, such as "Your note went straight to the team."',
   },
   {
     prop: "size",

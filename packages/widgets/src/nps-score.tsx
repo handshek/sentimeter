@@ -17,15 +17,21 @@ import {
   type WidgetSubmit,
   type WidgetSize,
   type FeedbackStyle,
+  type NpsAnswer,
 } from "./feedback-system";
+
+// Once an answer is chosen, the line under the question names its scores.
+const NPS_HINTS: Record<NpsAnswer, string> = {
+  "Not likely": "How unlikely, from 0 to 6?",
+  Maybe: "7 or 8?",
+  "Very likely": "9 or 10?",
+};
 
 const DEFAULTS = {
   location: "/",
   title: "How likely are you to recommend us?",
   followUp: "negative",
   submitLabel: "Send",
-  thankYouMessage: "Thanks!",
-  thankYouDescription: "Your feedback helps us improve.",
   size: "default" as const,
 } as const;
 
@@ -60,8 +66,8 @@ export function NpsScore({
   description,
   followUp = DEFAULTS.followUp,
   submitLabel,
-  thankYouMessage = DEFAULTS.thankYouMessage,
-  thankYouDescription = DEFAULTS.thankYouDescription,
+  thankYouMessage,
+  thankYouDescription,
   size = DEFAULTS.size,
   closeButton = false,
   submit,
@@ -71,7 +77,9 @@ export function NpsScore({
   ...callbacks
 }: NpsScoreProps) {
   const inline = layout === "inline";
-  const rating = <FeedbackRating variant="nps" />;
+  const [answer, setAnswer] = React.useState<NpsAnswer | null>(null);
+  const rating = <FeedbackRating variant="nps" onAnswerChange={setAnswer} />;
+  const shownDescription = description ?? (answer ? NPS_HINTS[answer] : null);
   const footer = (
     <FeedbackFooter
       submitLabel={submitLabel ?? DEFAULTS.submitLabel}
@@ -108,11 +116,11 @@ export function NpsScore({
         </>
       ) : (
         <>
-          {title || description ? (
+          {title || shownDescription ? (
             <div data-slot="feedback-header" className={feedbackStyles.header}>
               {title ? <FeedbackTitle>{title}</FeedbackTitle> : null}
-              {description ? (
-                <FeedbackDescription>{description}</FeedbackDescription>
+              {shownDescription ? (
+                <FeedbackDescription>{shownDescription}</FeedbackDescription>
               ) : null}
             </div>
           ) : null}

@@ -14,6 +14,10 @@ import {
   type WidgetPayload,
 } from "./index";
 
+// Any thank-you a rating can finish with.
+const THANKS =
+  /^(Thanks for the feedback!|Thanks, we'll look into it\.|Glad it worked!)$/;
+
 afterEach(cleanup);
 
 const widgetCases = [
@@ -95,9 +99,9 @@ for (const {
     );
 
     await act(async () => resolveSubmit());
-    assert.equal(
-      screen.getByRole("status").textContent,
-      "Thanks!Your feedback helps us improve.",
+    assert.match(
+      screen.getByRole("status").textContent ?? "",
+      /Your note went straight to the team\.$/,
     );
     assert.equal(screen.queryByRole("textbox"), null);
     assert.equal(
@@ -166,7 +170,7 @@ for (const {
     fireEvent.change(input, { target: { value: "Corrected feedback" } });
     fireEvent.click(screen.getByRole("button", { name: alternateName }));
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    await screen.findByText("Thanks!");
+    await screen.findByText(THANKS);
     assert.deepEqual(payloads, [
       {
         location: "/",
@@ -207,7 +211,7 @@ test(`stars retain the submitted fill while locked despite hover or focus previe
   await act(async () => resolveSubmit());
   assert.equal(
     screen.getByRole("status").textContent,
-    "Thanks!Your feedback helps us improve.",
+    "Thanks for the feedback!Glad it went well.",
   );
   assert.equal(filledStars(), 5);
   fireEvent.mouseLeave(firstStar);

@@ -4,7 +4,11 @@ export {
   FeedbackDescription,
   type FeedbackDescriptionProps,
 } from "./feedback-description";
-export { FeedbackRating, type FeedbackRatingProps } from "./feedback-rating";
+export {
+  FeedbackRating,
+  type FeedbackRatingProps,
+  type NpsAnswer,
+} from "./feedback-rating";
 export {
   FeedbackResponse,
   type FeedbackResponseProps,

@@ -21,6 +21,7 @@ export type {
   FeedbackTitleProps,
   FeedbackDescriptionProps,
   FeedbackRatingProps,
+  NpsAnswer,
   FeedbackResponseProps,
   FeedbackInputProps,
   FeedbackFooterProps,
