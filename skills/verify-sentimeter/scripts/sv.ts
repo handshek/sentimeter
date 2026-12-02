@@ -25,6 +25,8 @@ const HOME =
   process.env.SENTIMETER_VERIFY_HOME ??
   join(homedir(), ".cache", "sentimeter-verify");
 const CURRENT = join(HOME, "current.json");
+// The tree a successful build came from, so --no-build can't vouch for a newer tree.
+const LAST_BUILD = join(HOME, "last-build.json");
 const CHROME =
   process.env.CHROME_PATH ??
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
@@ -40,6 +42,7 @@ type State = {
   chromePgid: number;
   registryPort?: number;
   registryPgid?: number;
+  recorderPgid?: number;
   gitRev: string;
   treeHash: string;
   builtAt: string;
@@ -88,8 +91,9 @@ function alive(pgid: number | undefined) {
 }
 
 function treeHash() {
-  // Fingerprint of the working tree the build came from, uncommitted edits included.
-  const status = spawnSync("git", ["status", "--porcelain", "-uno"], {
+  // Fingerprint of the working tree the build came from: uncommitted edits and
+  // new, unignored files, which next build picks up too.
+  const status = spawnSync("git", ["status", "--porcelain"], {
     cwd: REPO,
     encoding: "utf8",
   }).stdout;
@@ -98,10 +102,18 @@ function treeHash() {
     encoding: "utf8",
     maxBuffer: 1 << 28,
   }).stdout;
-  return new Bun.CryptoHasher("sha1")
-    .update(status + diff)
-    .digest("hex")
-    .slice(0, 12);
+  const hasher = new Bun.CryptoHasher("sha1").update(status + diff);
+  const untracked = spawnSync(
+    "git",
+    ["ls-files", "--others", "--exclude-standard", "-z"],
+    { cwd: REPO, encoding: "utf8", maxBuffer: 1 << 28 },
+  ).stdout;
+  for (const path of untracked.split("\0").filter(Boolean).sort()) {
+    hasher.update(`\0${path}\0`);
+    if (existsSync(join(REPO, path)))
+      hasher.update(readFileSync(join(REPO, path)));
+  }
+  return hasher.digest("hex").slice(0, 12);
 }
 
 function gitRev() {
@@ -187,7 +199,7 @@ class Cdp {
   >();
   private listeners: ((method: string, params: any) => void)[] = [];
 
-  static async page(state: State) {
+  static async page(state: State, { record = false } = {}) {
     const base = `http://127.0.0.1:${state.chromePort}`;
     let targets = (await (await fetch(`${base}/json/list`)).json()) as any[];
     let page = targets.find((t) => t.type === "page");
@@ -202,6 +214,7 @@ class Cdp {
     await cdp.send("Network.enable");
     await cdp.send("DOM.enable");
     await cdp.send("Accessibility.enable");
+    if (!record) return cdp;
     const netLog = join(state.runDir, "network.log");
     cdp.on((method, params) => {
       if (method === "Network.requestWillBeSent") {
@@ -316,17 +329,7 @@ async function findOnce(cdp: Cdp, flags: Record<string, string>) {
   if (!role && !name) die("give --role and/or --name");
   const exact = flags.exact !== "false";
   const nodes = await axTree(cdp);
-  let pool = nodes;
-  if (flags["within-role"] || flags["within-name"]) {
-    const scope = nodes.find((n) =>
-      matches(n, flags["within-role"], flags["within-name"], exact),
-    );
-    if (!scope)
-      die(
-        `no scope matching role=${flags["within-role"]} name=${flags["within-name"]}`,
-      );
-    pool = subtree(nodes, scope);
-  }
+  const pool = scoped(nodes, flags, exact) ?? die(noScope(flags));
   const hits = pool.filter(
     (n) => matches(n, role, name, exact) && n.backendDOMNodeId,
   );
@@ -343,6 +346,23 @@ async function findOnce(cdp: Cdp, flags: Record<string, string>) {
   const hit = hits[nth ?? 0];
   if (!hit) die(`--nth ${nth} is out of range (${hits.length} matches)`);
   return hit;
+}
+
+// The nodes under --within-role/--within-name, or every node without them.
+function scoped(
+  nodes: AxNode[],
+  flags: Record<string, string>,
+  exact: boolean,
+): AxNode[] | undefined {
+  if (!flags["within-role"] && !flags["within-name"]) return nodes;
+  const scope = nodes.find((n) =>
+    matches(n, flags["within-role"], flags["within-name"], exact),
+  );
+  return scope && subtree(nodes, scope);
+}
+
+function noScope(flags: Record<string, string>) {
+  return `no scope matching role=${flags["within-role"]} name=${flags["within-name"]}`;
 }
 
 function subtree(nodes: AxNode[], root: AxNode) {
@@ -529,10 +549,16 @@ async function launch(flags: Record<string, string>) {
   }
   const sitePort = Number(flags.port ?? 3107);
   const chromePort = Number(flags["chrome-port"] ?? 9333);
-  for (const port of [sitePort, chromePort]) {
-    if (!(await freePort(port)))
+  const registryPort =
+    flags.registry === "true"
+      ? Number(flags["registry-port"] ?? 8797)
+      : undefined;
+  // Every prerequisite is checked before anything starts, so a failed launch
+  // leaves no process behind.
+  for (const port of [sitePort, chromePort, registryPort]) {
+    if (port !== undefined && !(await freePort(port)))
       die(
-        `port ${port} is taken by something this run did not start. Pick another with --port/--chrome-port.`,
+        `port ${port} is taken by something this run did not start. Pick another with --port/--chrome-port/--registry-port.`,
       );
   }
   if (!existsSync(CHROME))
@@ -551,10 +577,21 @@ async function launch(flags: Record<string, string>) {
     WAITLIST_SECRET: "",
     NEXT_TELEMETRY_DISABLED: "1",
   };
-  const revision = gitRev();
-  const hash = treeHash();
-  if (flags["no-build"] !== "true") {
-    console.log(`building apps/web from ${revision} (tree ${hash}) …`);
+  let built: { gitRev: string; treeHash: string; builtAt: string };
+  if (flags["no-build"] === "true") {
+    if (!existsSync(LAST_BUILD))
+      die("no recorded build to reuse; run `sv launch` without --no-build.");
+    built = JSON.parse(readFileSync(LAST_BUILD, "utf8"));
+  } else {
+    built = {
+      gitRev: gitRev(),
+      treeHash: treeHash(),
+      builtAt: new Date().toISOString(),
+    };
+    console.log(
+      `building apps/web from ${built.gitRev} (tree ${built.treeHash}) …`,
+    );
+    rmSync(LAST_BUILD, { force: true });
     const build = spawnSync("bun", ["run", "build"], {
       cwd: join(REPO, "apps/web"),
       env: { ...process.env, ...siteEnv },
@@ -564,17 +601,42 @@ async function launch(flags: Record<string, string>) {
     writeFileSync(join(runDir, "build.log"), build.stdout + build.stderr);
     if (build.status !== 0)
       die(`site build failed; see ${join(runDir, "build.log")}`);
+    writeFileSync(LAST_BUILD, JSON.stringify(built, null, 2));
+  }
+  if (registryPort !== undefined) {
+    const registry = spawnSync("bun", ["run", "registry:build"], {
+      cwd: REPO,
+      encoding: "utf8",
+    });
+    if (registry.status !== 0)
+      die(`registry build failed:\n${registry.stdout}${registry.stderr}`);
   }
 
   const next = join(REPO, "apps/web/node_modules/.bin/next");
-  const sitePgid = startDetached(
+  const state: State = {
+    runId,
+    runDir,
+    evidenceDir,
+    profileDir,
+    sitePort,
+    sitePgid: 0,
+    chromePort,
+    chromePgid: 0,
+    gitRev: built.gitRev,
+    treeHash: built.treeHash,
+    builtAt: built.builtAt,
+  };
+  // Saved after each start, so `sv stop` can always clean up what is running.
+  const save = () => writeFileSync(CURRENT, JSON.stringify(state, null, 2));
+  state.sitePgid = startDetached(
     next,
     ["start", "-p", String(sitePort), "-H", "127.0.0.1"],
     join(REPO, "apps/web"),
     join(runDir, "site.log"),
     siteEnv,
   );
-  const chromePgid = startDetached(
+  save();
+  state.chromePgid = startDetached(
     CHROME,
     [
       "--headless=new",
@@ -592,31 +654,8 @@ async function launch(flags: Record<string, string>) {
     runDir,
     join(runDir, "chrome.log"),
   );
-
-  const state: State = {
-    runId,
-    runDir,
-    evidenceDir,
-    profileDir,
-    sitePort,
-    sitePgid,
-    chromePort,
-    chromePgid,
-    gitRev: revision,
-    treeHash: hash,
-    builtAt: new Date().toISOString(),
-  };
-
-  if (flags.registry === "true") {
-    const registryPort = Number(flags["registry-port"] ?? 8797);
-    if (!(await freePort(registryPort)))
-      die(`registry port ${registryPort} is taken`);
-    const built = spawnSync("bun", ["run", "registry:build"], {
-      cwd: REPO,
-      encoding: "utf8",
-    });
-    if (built.status !== 0)
-      die(`registry build failed:\n${built.stdout}${built.stderr}`);
+  save();
+  if (registryPort !== undefined) {
     state.registryPort = registryPort;
     state.registryPgid = startDetached(
       join(REPO, "apps/registry/node_modules/.bin/wrangler"),
@@ -625,8 +664,8 @@ async function launch(flags: Record<string, string>) {
       join(runDir, "registry.log"),
       { WRANGLER_SEND_METRICS: "false", CI: "1" },
     );
+    save();
   }
-  writeFileSync(CURRENT, JSON.stringify(state, null, 2));
 
   await waitFor(
     async () => (await fetch(`http://127.0.0.1:${sitePort}/`)).ok,
@@ -638,6 +677,18 @@ async function launch(flags: Record<string, string>) {
     30_000,
     `Chrome on :${chromePort}`,
   );
+  // One connection records page requests for the whole run, including those
+  // made between commands.
+  const ready = join(runDir, "recorder.ready");
+  state.recorderPgid = startDetached(
+    process.execPath,
+    [new URL(import.meta.url).pathname, "record"],
+    REPO,
+    join(runDir, "recorder.log"),
+    { SENTIMETER_VERIFY_HOME: HOME },
+  );
+  save();
+  await waitFor(async () => existsSync(ready), 15_000, "network recorder");
   if (state.registryPort) {
     await waitFor(
       async () =>
@@ -686,6 +737,10 @@ async function doctor() {
   report(
     alive(s.chromePgid),
     `Chrome process group ${s.chromePgid} is running`,
+  );
+  report(
+    alive(s.recorderPgid),
+    `network recorder ${s.recorderPgid} is running for the whole run`,
   );
   report(
     await fetch(`http://127.0.0.1:${s.chromePort}/json/version`)
@@ -750,6 +805,14 @@ async function main() {
       return launch(flags);
     case "doctor":
       return doctor();
+    case "record": {
+      // Internal: started by launch, stopped by stop.
+      const s = readState();
+      await Cdp.page(s, { record: true });
+      writeFileSync(join(s.runDir, "recorder.ready"), "");
+      await new Promise(() => {});
+      return;
+    }
     case "open":
       return withPage(async (cdp, s) => {
         const path = positional[0] ?? "/";
@@ -837,15 +900,26 @@ async function main() {
         const exact = flags.exact !== "false";
         while (Date.now() < end) {
           const nodes = await axTree(cdp);
-          const hit = flags.text
-            ? renderTree(nodes, nodes[0]!).includes(flags.text)
-            : nodes.some(
-                (n) =>
-                  matches(n, flags.role, flags.name, exact) &&
-                  (!flags.state ||
-                    prop(n, flags.state) === true ||
-                    prop(n, flags.state) === "true"),
-              );
+          // Same targeting as click: a scoped or --nth wait checks only the
+          // element it names, never a lookalike elsewhere on the page.
+          const pool = scoped(nodes, flags, exact);
+          const inState = (n: AxNode) =>
+            !flags.state ||
+            prop(n, flags.state) === true ||
+            prop(n, flags.state) === "true";
+          let hit = false;
+          if (pool && flags.text) {
+            hit = renderTree(nodes, pool[0]!).includes(flags.text);
+          } else if (pool) {
+            const candidates = pool.filter((n) =>
+              matches(n, flags.role, flags.name, exact),
+            );
+            hit =
+              flags.nth === undefined
+                ? candidates.some(inState)
+                : !!candidates[Number(flags.nth)] &&
+                  inState(candidates[Number(flags.nth)]!);
+          }
           if (hit === (flags.gone !== "true")) {
             console.log(`wait satisfied`);
             return;
@@ -925,6 +999,7 @@ async function main() {
         ["site", s.sitePgid],
         ["chrome", s.chromePgid],
         ["registry", s.registryPgid],
+        ["recorder", s.recorderPgid],
       ] as const) {
         if (!pgid || !alive(pgid)) continue;
         try {
@@ -954,7 +1029,7 @@ async function main() {
         ).split("## Drive")[0],
       );
       console.log(
-        "commands: launch [--port N] [--registry] [--no-build] | doctor | open <path> | click|hover --role R --name N [--within-role R --within-name N] [--nth i] [--exact false] | type [--role textbox --name N] --text T | press <Key…> | wait (--role R --name N [--state pressed] | --text T) [--gone] [--timeout ms] | snapshot [--within-role R --within-name N] [--out file] | screenshot [--role R --name N] [--full] [--out file.png] | resize W H | net-check | evidence | stop",
+        "commands: launch [--port N] [--registry] [--no-build] | doctor | open <path> | click|hover --role R --name N [--within-role R --within-name N] [--nth i] [--exact false] | type [--role textbox --name N] --text T | press <Key…> | wait (--role R --name N [--state pressed] | --text T) [--gone] [--timeout ms] | snapshot [--within-role R --within-name N] [--out file] | screenshot [--role R --name N] [--full] [--out file.png] | resize W H | net-check | evidence | stop  (wait also takes --within-role/--within-name/--nth)",
       );
   }
 }

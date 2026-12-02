@@ -32,8 +32,9 @@ $SV launch --registry   # also build registry JSON and run `wrangler dev` on :87
 
 - Ready when it prints `ready: run <id>` with the site URL and the evidence
   directory. The build takes about 10–60 s.
-- `--no-build` reuses the last `apps/web/.next` build. Use it only when nothing
-  has changed since that build; `doctor` will flag it if it is stale.
+- `--no-build` reuses the last build `sv launch` made and keeps that build's
+  source fingerprint, so `doctor` flags it once the tree, including new
+  untracked files, has changed.
 - `--port`, `--chrome-port` (default 9333), and `--registry-port` move the
   ports when something else holds them.
 - The build runs with `HOSTED_ANALYTICS=off` and an empty `WAITLIST_SECRET`,
@@ -65,19 +66,19 @@ recorded browser request left `127.0.0.1`. A stale build means
 
 All browser commands act on the run's single tab.
 
-| Command                                                   | Does                                                                  |
-| --------------------------------------------------------- | --------------------------------------------------------------------- |
-| `$SV open <path>`                                         | Navigate to `http://127.0.0.1:<port><path>` and wait for load         |
-| `$SV click --role R --name N`                             | Scroll into view, wait until still, hit-test, real click              |
-| `$SV hover --role R --name N`                             | Same, pointer move only                                               |
-| `$SV type [--role textbox --name N] --text T`             | Click the field if given, then insert text                            |
-| `$SV press <Key> [<Key>…] [--shift]`                      | Enter, Escape, Tab, Space, arrows, Home, End, Backspace               |
-| `$SV wait --role R --name N [--state pressed]`            | Poll until it appears; `--gone` waits for removal                     |
-| `$SV wait --text "Thanks!"`                               | Poll the rendered accessibility text                                  |
-| `$SV snapshot [--out f.aria.txt]`                         | Accessibility tree with states such as `[pressed, focused, disabled]` |
-| `$SV screenshot [--role R --name N] [--full] --out f.png` | Element clip at 2× or the viewport                                    |
-| `$SV resize <w> <h>`                                      | Resize the browser window, for example `resize 400 900`               |
-| `$SV net-check`                                           | Fail if any recorded request left `127.0.0.1`                         |
+| Command                                                   | Does                                                                                                  |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `$SV open <path>`                                         | Navigate to `http://127.0.0.1:<port><path>` and wait for load                                         |
+| `$SV click --role R --name N`                             | Scroll into view, wait until still, hit-test, real click                                              |
+| `$SV hover --role R --name N`                             | Same, pointer move only                                                                               |
+| `$SV type [--role textbox --name N] --text T`             | Click the field if given, then insert text                                                            |
+| `$SV press <Key> [<Key>…] [--shift]`                      | Enter, Escape, Tab, Space, arrows, Home, End, Backspace                                               |
+| `$SV wait --role R --name N [--state pressed]`            | Poll until it appears; `--gone` waits for removal; takes the same `--within-*` and `--nth` as `click` |
+| `$SV wait --text "Thanks!"`                               | Poll the rendered accessibility text                                                                  |
+| `$SV snapshot [--out f.aria.txt]`                         | Accessibility tree with states such as `[pressed, focused, disabled]`                                 |
+| `$SV screenshot [--role R --name N] [--full] --out f.png` | Element clip at 2× or the viewport                                                                    |
+| `$SV resize <w> <h>`                                      | Resize the browser window, for example `resize 400 900`                                               |
+| `$SV net-check`                                           | Fail if any page request in the run left `127.0.0.1`, including between commands                      |
 
 - Names match exactly by default. `--exact false` matches a case-insensitive
   substring.
@@ -119,7 +120,8 @@ Proof standards:
 $SV stop
 ```
 
-This stops only the process groups this run started (site, Chrome, registry),
+This stops only the process groups this run started (site, Chrome, registry,
+network recorder),
 deletes the Chrome profile and the run marker, and prints the evidence
 directory, which it keeps. Run it after every failed attempt as well. Never
 kill by process name: the user may have their own `next dev`, Chrome, or
