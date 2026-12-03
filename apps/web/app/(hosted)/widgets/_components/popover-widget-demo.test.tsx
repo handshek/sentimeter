@@ -27,31 +27,34 @@ function openPopover() {
   );
 }
 
+function pickAndSend() {
+  fireEvent.click(screen.getByRole("radio", { name: "Good" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Send/ }));
+}
+
+function dismissPopover() {
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+}
+
 test("popover closes after the thank-you and reopens with a fresh widget", async () => {
   render(<PopoverWidgetDemo common={common} />);
   openPopover();
-  fireEvent.click(screen.getByRole("button", { name: "Happy (4 of 5)" }));
-  fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+  pickAndSend();
   await screen.findByText("Thanks!");
 
   await new Promise((resolve) => setTimeout(resolve, 80));
   expect(screen.queryByText("Thanks!")).toBeNull();
-  expect(screen.queryByRole("button", { name: "Submit" })).toBeNull();
 
   openPopover();
   expect(
-    screen
-      .getByRole("button", { name: "Happy (4 of 5)" })
-      .getAttribute("aria-pressed"),
-  ).toBe("false");
+    (screen.getByRole("radio", { name: "Good" }) as HTMLInputElement).checked,
+  ).toBe(false);
 });
 
-test("closing the widget closes the popover", () => {
+test("Escape closes the popover", () => {
   render(<PopoverWidgetDemo common={common} />);
   openPopover();
-  fireEvent.click(
-    screen.getByRole("button", { name: "Dismiss feedback widget" }),
-  );
+  dismissPopover();
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(
     screen
@@ -68,11 +71,8 @@ test("a submission that finishes after dismissal does not close a reopened popov
     });
   render(<PopoverWidgetDemo common={{ ...common, submit }} />);
   openPopover();
-  fireEvent.click(screen.getByRole("button", { name: "Happy (4 of 5)" }));
-  fireEvent.click(screen.getByRole("button", { name: "Submit" }));
-  fireEvent.click(
-    screen.getByRole("button", { name: "Dismiss feedback widget" }),
-  );
+  pickAndSend();
+  dismissPopover();
 
   openPopover();
   finishFirst();

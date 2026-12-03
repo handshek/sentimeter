@@ -10,7 +10,8 @@ import {
   Inbox,
   RotateCcw,
 } from "lucide-react";
-import { EmojiFeedback, LikeDislike } from "@workspace/widgets";
+import { LikeDislike } from "@workspace/widgets";
+import { ComposedEmojiFeedback } from "@/components/docs/emoji-feedback-example";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
@@ -70,7 +71,7 @@ function MarketingPattern() {
             </p>
           </div>
           <div className="ds-inset flex min-h-64 min-w-0 items-center justify-center px-3 py-8 sm:px-6">
-            <EmojiFeedback
+            <ComposedEmojiFeedback
               title="How does this feel?"
               description="Try the real component."
             />
@@ -135,7 +136,7 @@ function DocumentationPattern() {
             <CodeBlock
               label="feedback.tsx"
               code={
-                '<EmojiFeedback\n  title="How was getting started?"\n  submit={saveFeedback}\n/>'
+                "<EmojiFeedback onSubmit={saveFeedback}>\n  <EmojiFeedbackTitle>How was getting started?</EmojiFeedbackTitle>\n  <EmojiFeedbackFaces />\n  <EmojiFeedbackNote />\n  <EmojiFeedbackFooter>\n    <EmojiFeedbackSkip />\n    <EmojiFeedbackSend />\n  </EmojiFeedbackFooter>\n  <EmojiFeedbackThanks />\n</EmojiFeedback>"
               }
             />
           </div>

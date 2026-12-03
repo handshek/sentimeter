@@ -3,7 +3,6 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import {
-  EmojiFeedback,
   LikeDislike,
   StarRating,
   type WidgetSize,
@@ -27,6 +26,8 @@ import {
 import { ArrowUpRight, Flame, Heart, RotateCcw, Snowflake } from "lucide-react";
 import { isCardWidget, widgetDocs } from "@/lib/widget-catalog";
 import { WidgetDemo } from "@/components/docs/widget-demo";
+import { ComposedEmojiFeedback } from "@/components/docs/emoji-feedback-example";
+import { EmojiFeedbackFace } from "@workspace/widgets";
 import { SystemSection, UsageNote } from "./system-section";
 
 const cardWidgets = widgetDocs.filter(isCardWidget);
@@ -101,31 +102,29 @@ function LayoutSpecimen() {
     <div className="grid items-start gap-8 lg:grid-cols-2">
       <figure className="min-w-0 space-y-3">
         <div className="ds-inset flex min-h-80 items-center justify-center px-3 py-6 sm:p-6">
-          <EmojiFeedback
+          <ComposedEmojiFeedback
             title="How was getting started?"
             description="A little feedback goes a long way."
-            followUp="always"
           />
         </div>
         <figcaption className="ds-body-sm text-muted-foreground">
           <span className="ds-label text-foreground">Stacked</span> · the
-          default. A card with a heading, one recessed well for the rating and
-          comment, and a paired Cancel and Send row.
+          default. A card with a heading, one recessed well for the faces and
+          note, and a ghost Skip beside Send.
         </figcaption>
       </figure>
       <figure className="min-w-0 space-y-3">
         <div className="ds-inset flex min-h-80 items-center justify-center px-3 py-6 sm:p-6">
-          <EmojiFeedback
-            layout="inline"
+          <ComposedEmojiFeedback
+            variant="inline"
             title="Was this page helpful?"
-            followUp="always"
           />
         </div>
         <figcaption className="ds-body-sm text-muted-foreground">
           <span className="ds-label text-foreground">Inline</span> ·{" "}
-          <code className="ds-code">layout=&quot;inline&quot;</code>. A one-line
-          bar for docs footers and toolbars. A choice opens the comment; Cancel
-          or a sent response collapses it again.
+          <code className="ds-code">variant=&quot;inline&quot;</code>. A
+          one-line bar for docs footers and toolbars. A pick opens the note
+          below it; a sent response collapses it again.
         </figcaption>
       </figure>
     </div>
@@ -136,16 +135,20 @@ function GlyphSpecimen() {
   return (
     <div className="grid items-start gap-6 md:grid-cols-2 2xl:grid-cols-3">
       <div className="ds-inset flex min-w-0 justify-center px-3 py-5 sm:p-5">
-        <EmojiFeedback
+        <ComposedEmojiFeedback
           title="How did the launch feel?"
-          glyphs={[
-            { glyph: "🥶", label: "Cold" },
-            { glyph: "😕", label: "Meh" },
-            { glyph: "🙂", label: "Fine" },
-            { glyph: "😀", label: "Good" },
-            { glyph: "🔥", label: "On fire" },
-          ]}
           className="w-full"
+          faces={[
+            ["🥶", "Cold"],
+            ["😕", "Meh"],
+            ["🙂", "Fine"],
+            ["😀", "Good"],
+            ["🔥", "On fire"],
+          ].map(([glyph, label], index) => (
+            <EmojiFeedbackFace key={label} value={index + 1} label={label!}>
+              {glyph}
+            </EmojiFeedbackFace>
+          ))}
         />
       </div>
       <div className="ds-inset flex min-w-0 justify-center px-3 py-5 sm:p-5">
@@ -329,7 +332,7 @@ export function WidgetSpecimens() {
               tabIndex={0}
               aria-label="Widget usage example"
             >
-              <code>{`<EmojiFeedback\n  title="How was your experience?"\n  followUp="always"\n/>`}</code>
+              <code>{`<EmojiFeedback onSubmit={saveFeedback}>\n  <EmojiFeedbackTitle>How was your experience?</EmojiFeedbackTitle>\n  <EmojiFeedbackFaces />\n  <EmojiFeedbackNote />\n  <EmojiFeedbackFooter>\n    <EmojiFeedbackSkip />\n    <EmojiFeedbackSend />\n  </EmojiFeedbackFooter>\n  <EmojiFeedbackThanks />\n</EmojiFeedback>`}</code>
             </pre>
             <p className="ds-body-sm text-muted-foreground">
               Use the wrappers for a quick start, or compose the header,

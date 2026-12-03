@@ -45,8 +45,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@workspace/ui/components/popover";
+import { ComposedEmojiFeedback } from "@/components/docs/emoji-feedback-example";
 import {
-  EmojiFeedback,
   FeedbackForm,
   Survey,
   LikeDislike,
@@ -261,23 +261,21 @@ export function PopoverWidgetDemo({ common }: { common: WidgetCommon }) {
             sideOffset={12}
             className="w-auto border-0 bg-transparent p-0 shadow-none"
           >
-            <EmojiFeedback
-              location={common.location}
+            <ComposedEmojiFeedback
               disabled={common.disabled}
               title={common.title}
               description={common.description}
-              followUp={common.followUp}
-              submitLabel={common.submitLabel}
-              thankYouMessage={common.thankYouMessage}
-              size={common.size}
-              submit={common.submit}
-              closeButton
-              onCancel={() => setPopoverOpen(false)}
-              onStateChange={(state) => {
+              thanks={common.thankYouMessage}
+              onSubmit={async ({ rating, note }) => {
+                await common.submit?.({
+                  widgetType: "emoji",
+                  location: common.location,
+                  value: rating,
+                  ...(note ? { text: note } : {}),
+                });
                 // A dismissed widget's submission can still finish after the
                 // popover reopens with a new one.
-                if (state !== "done" || openCount !== latestOpenRef.current)
-                  return;
+                if (openCount !== latestOpenRef.current) return;
                 clearCloseTimer();
                 closeTimerRef.current = window.setTimeout(
                   () => setPopoverOpen(false),
@@ -480,7 +478,23 @@ function WidgetRig({
           <div className="-mx-4 overflow-hidden rounded-xl border border-border bg-muted/30 p-0 min-[360px]:mx-0 min-[360px]:p-3 sm:p-6">
             <div className="flex items-center justify-center">
               {kind === "emoji" ? (
-                <EmojiFeedback key={instance} {...widgetCommon} />
+                <ComposedEmojiFeedback
+                  key={instance}
+                  disabled={widgetCommon.disabled}
+                  title={widgetCommon.title}
+                  description={widgetCommon.description}
+                  thanks={widgetCommon.thankYouMessage}
+                  onSubmit={async ({ rating, note }) => {
+                    const payload: WidgetPayload = {
+                      widgetType: "emoji",
+                      location: widgetCommon.location,
+                      value: rating,
+                      ...(note ? { text: note } : {}),
+                    };
+                    widgetCommon.onSubmitStart(payload);
+                    await widgetCommon.submit?.(payload);
+                  }}
+                />
               ) : kind === "thumbs" ? (
                 <LikeDislike key={instance} {...widgetCommon} />
               ) : (
@@ -536,7 +550,13 @@ function ShowcaseWidget({
     return <NpsScore key={key} {...commonProps} />;
   }
 
-  return <EmojiFeedback key={key} {...commonProps} />;
+  return (
+    <ComposedEmojiFeedback
+      key={key}
+      title="Rate your experience"
+      onSubmit={() => onStateChange("done")}
+    />
+  );
 }
 
 export function WidgetsPlaygroundClient({
