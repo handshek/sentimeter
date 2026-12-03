@@ -57,17 +57,17 @@ The faces use the project's shadcn icon library (iconLibrary in components.json:
 
 Compose the parts you want, in the order you want, and delete the rest.
 
-${code("tsx", primitive.previewCode("card"))}
+${code("tsx", primitive.previewCode.card)}
 
 Inline bar, from the same parts:
 
-${code("tsx", primitive.previewCode("inline"))}
+${code("tsx", primitive.previewCode.inline)}
 
 Without onSubmit, nothing is sent or stored: the widget finishes locally and logs the feedback to the console.
 
 ## Your backend
 
-${code("tsx", primitive.backendCode("card"))}
+${code("tsx", primitive.backendCode.card)}
 
 onSubmit receives { rating: number, note: string }. rating is 1 (worst) to 5 (best), or the value of your own EmojiFeedbackFace; note is trimmed and empty when skipped. Implement /api/feedback in your own app: validate untrusted input, enforce authentication and abuse protection, and store the feedback before returning. Throw to show the error and Try again.
 

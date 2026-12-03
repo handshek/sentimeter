@@ -244,7 +244,7 @@ function PrimitiveDocsContent({
       <section id="preview" aria-label="Live Preview" className="min-w-0">
         <PreviewPanel
           label="Widget Example"
-          code={primitive.previewCode(variant)}
+          code={primitive.previewCode[variant]}
           controls={
             <>
               <Segmented
@@ -344,7 +344,7 @@ function PrimitiveDocsContent({
           </TabsList>
           <TabsContent value="local">
             <CodeBlock
-              code={primitive.previewCode(variant)}
+              code={primitive.previewCode[variant]}
               label="Local example"
             />
           </TabsContent>
@@ -356,7 +356,7 @@ function PrimitiveDocsContent({
               again.
             </p>
             <CodeBlock
-              code={primitive.backendCode(variant)}
+              code={primitive.backendCode[variant]}
               label="Your backend"
             />
           </TabsContent>

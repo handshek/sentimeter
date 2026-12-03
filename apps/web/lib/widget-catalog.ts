@@ -187,8 +187,9 @@ export type WidgetDocConfig = {
 };
 
 export type PrimitiveDoc = {
-  previewCode: (variant: PrimitiveVariant) => string;
-  backendCode: (variant: PrimitiveVariant) => string;
+  /** Plain strings so the docs page can hand them to client components. */
+  previewCode: Record<PrimitiveVariant, string>;
+  backendCode: Record<PrimitiveVariant, string>;
   examples: PrimitiveExample[];
   parts: PrimitivePart[];
   behavior: readonly string[];
@@ -748,8 +749,14 @@ const widgetDefinitions: Record<
     },
     props: [],
     primitive: {
-      previewCode: emojiPreviewCode,
-      backendCode: emojiBackendCode,
+      previewCode: {
+        card: emojiPreviewCode("card"),
+        inline: emojiPreviewCode("inline"),
+      },
+      backendCode: {
+        card: emojiBackendCode("card"),
+        inline: emojiBackendCode("inline"),
+      },
       examples: emojiExamples,
       parts: emojiParts,
       behavior: emojiBehavior,
@@ -1307,7 +1314,7 @@ export const widgetDocs: WidgetDocConfig[] = Object.values(
 ).map((widget) => ({
   ...widget,
   usageSnippet: widget.primitive
-    ? widget.primitive.previewCode("card")
+    ? widget.primitive.previewCode.card
     : getUsageSnippet(widget),
   installMetadata: getInstallMetadata(widget),
 }));
