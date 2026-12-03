@@ -25,7 +25,7 @@ type Choice = { value: number; label: string; glyph: React.ReactNode };
  * The inline bar's send button for a pick that asks for no note: a round
  * check after the choices. The card confirms in its action strip instead.
  */
-function InlineConfirm() {
+function InlineConfirm({ label }: { label: string }) {
   const {
     state,
     disabled,
@@ -45,8 +45,8 @@ function InlineConfirm() {
       disabled={disabled || sending}
       aria-busy={sending || undefined}
       data-slot="feedback-confirm"
-      aria-label={submitError ? "Try again" : "Send"}
-      title={submitError ? "Try again" : "Send"}
+      aria-label={submitError ? "Try again" : label}
+      title={submitError ? "Try again" : label}
       onClick={() => void submitSelected()}
       className={cn(feedbackStyles.inlineConfirm, feedbackStyles.focus)}
     >
@@ -128,6 +128,8 @@ export type FeedbackRatingProps = {
   glyphs?: readonly FeedbackGlyph[];
   /** NPS only: the answer in words, or null when none is chosen. */
   onAnswerChange?: (answer: NpsAnswer | null) => void;
+  /** Names the inline check that sends a pick without a note. */
+  confirmLabel?: string;
   className?: string;
 };
 
@@ -210,11 +212,23 @@ export function FeedbackRating({
   glyphs,
   className,
   onAnswerChange,
+  confirmLabel = "Send",
 }: FeedbackRatingProps) {
   if (variant === "nps")
-    return <NpsScale className={className} onAnswerChange={onAnswerChange} />;
+    return (
+      <NpsScale
+        className={className}
+        onAnswerChange={onAnswerChange}
+        confirmLabel={confirmLabel}
+      />
+    );
   return (
-    <GlyphRating variant={variant} glyphs={glyphs} className={className} />
+    <GlyphRating
+      variant={variant}
+      glyphs={glyphs}
+      className={className}
+      confirmLabel={confirmLabel}
+    />
   );
 }
 
@@ -222,6 +236,7 @@ function GlyphRating({
   variant,
   glyphs,
   className,
+  confirmLabel = "Send",
 }: Omit<FeedbackRatingProps, "variant"> & { variant: GlyphVariant }) {
   const {
     state,
@@ -355,7 +370,7 @@ function GlyphRating({
           );
         })}
       </div>
-      <InlineConfirm />
+      <InlineConfirm label={confirmLabel} />
     </>
   );
 }
@@ -363,9 +378,11 @@ function GlyphRating({
 function NpsScale({
   className,
   onAnswerChange,
+  confirmLabel,
 }: {
   className?: string;
   onAnswerChange?: (answer: NpsAnswer | null) => void;
+  confirmLabel: string;
 }) {
   const {
     state,
@@ -537,7 +554,7 @@ function NpsScale({
           </div>
         ) : null}
       </div>
-      <InlineConfirm />
+      <InlineConfirm label={confirmLabel} />
     </>
   );
 }

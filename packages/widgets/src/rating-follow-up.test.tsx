@@ -262,6 +262,25 @@ test("an inline pick is confirmed with its check and focuses the thank-you", asy
   assert.equal(document.activeElement, screen.getByRole("status"));
 });
 
+for (const [name, Widget, pick] of [
+  ["emoji", EmojiFeedback, "Happy (4 of 5)"],
+  ["thumbs", LikeDislike, "Yes"],
+  ["stars", StarRating, "Rate 4 stars"],
+] as const) {
+  test(`the inline ${name} check uses the host's submit label`, () => {
+    render(<Widget layout="inline" submitLabel="Enviar" />);
+    fireEvent.click(screen.getByRole("button", { name: pick }));
+    assert.ok(screen.getByRole("button", { name: "Enviar" }));
+  });
+}
+
+test("the inline NPS check uses the host's submit label", () => {
+  render(<NpsScore layout="inline" submitLabel="Enviar" />);
+  fireEvent.click(screen.getByRole("button", { name: "Very likely" }));
+  fireEvent.click(screen.getByRole("button", { name: "Score 9 of 10" }));
+  assert.ok(screen.getByRole("button", { name: "Enviar" }));
+});
+
 test("completion preserves focus moved outside while pending", async () => {
   let complete!: () => void;
   const pending = new Promise<void>((resolve) => {
