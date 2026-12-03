@@ -247,16 +247,21 @@ export function ComposedEmojiFeedback({
   description,
   variant = "card",
   noteWhen = "picked",
+  submitOnPick = false,
   faces,
   className,
   disabled,
   onSubmit = pretendToSave,
+  onValueChange,
+  onStateChange,
   thanks,
 }: {
   title: ReactNode;
   description?: ReactNode;
   variant?: PrimitiveVariant;
   noteWhen?: "picked" | "negative" | "always";
+  /** Sends each pick at once, with no note or footer. */
+  submitOnPick?: boolean;
   faces?: ReactNode;
   className?: string;
   disabled?: boolean;
@@ -264,15 +269,20 @@ export function ComposedEmojiFeedback({
     rating: number;
     note: string;
   }) => void | Promise<void>;
+  onValueChange?: (value: number | null) => void;
+  onStateChange?: (state: EmojiFeedbackState) => void;
   thanks?: ReactNode;
 }) {
   return (
     <EmojiFeedback
       variant={variant}
       onSubmit={onSubmit}
+      submitOnPick={submitOnPick}
+      onValueChange={onValueChange}
       disabled={disabled}
       className={className}
     >
+      {onStateChange ? <StateReporter onStateChange={onStateChange} /> : null}
       <EmojiFeedbackTitle>{title}</EmojiFeedbackTitle>
       {description ? (
         <EmojiFeedbackDescription>{description}</EmojiFeedbackDescription>

@@ -79,3 +79,20 @@ test("a submission that finishes after dismissal does not close a reopened popov
   await new Promise((resolve) => setTimeout(resolve, 80));
   expect(screen.getByRole("dialog")).toBeTruthy();
 });
+
+test("Follow-up never sends a pick at once, with no Send", async () => {
+  render(<PopoverWidgetDemo common={{ ...common, followUp: "never" }} />);
+  openPopover();
+  fireEvent.click(screen.getByRole("radio", { name: "Good" }));
+  expect(screen.queryByRole("button", { name: /^Send/ })).toBeNull();
+  await screen.findByText("Thanks!");
+});
+
+test("Follow-up negative asks for a note only after a low pick", () => {
+  render(<PopoverWidgetDemo common={{ ...common, followUp: "negative" }} />);
+  openPopover();
+  fireEvent.click(screen.getByRole("radio", { name: "Great" }));
+  expect(screen.queryByRole("textbox")).toBeNull();
+  fireEvent.click(screen.getByRole("radio", { name: "Awful" }));
+  expect(screen.getByRole("textbox")).toBeTruthy();
+});

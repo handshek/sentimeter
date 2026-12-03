@@ -46,6 +46,7 @@ import {
   PopoverTrigger,
 } from "@workspace/ui/components/popover";
 import { ComposedEmojiFeedback } from "@/components/docs/emoji-feedback-example";
+import type { EmojiFeedbackState } from "@workspace/widgets";
 import {
   FeedbackForm,
   Survey,
@@ -266,6 +267,7 @@ export function PopoverWidgetDemo({ common }: { common: WidgetCommon }) {
               title={common.title}
               description={common.description}
               thanks={common.thankYouMessage}
+              {...emojiFollowUp(common.followUp)}
               onSubmit={async ({ rating, note }) => {
                 await common.submit?.({
                   widgetType: "emoji",
@@ -289,6 +291,21 @@ export function PopoverWidgetDemo({ common }: { common: WidgetCommon }) {
     </div>
   );
 }
+
+// The emoji primitive has no followUp prop: its Note part and submitOnPick
+// express the same three choices.
+function emojiFollowUp(followUp: WidgetCommon["followUp"]) {
+  if (followUp === "never") return { submitOnPick: true };
+  return { noteWhen: followUp === "always" ? "picked" : "negative" } as const;
+}
+
+const emojiWidgetState: Record<EmojiFeedbackState, WidgetState> = {
+  idle: "idle",
+  picked: "selected",
+  error: "selected",
+  sending: "submitting",
+  sent: "done",
+};
 
 function useMockSubmit(outcome: MockOutcome, delayMs: number) {
   return React.useCallback<WidgetSubmit>(async () => {
@@ -484,6 +501,13 @@ function WidgetRig({
                   title={widgetCommon.title}
                   description={widgetCommon.description}
                   thanks={widgetCommon.thankYouMessage}
+                  {...emojiFollowUp(widgetCommon.followUp)}
+                  onValueChange={(value) => {
+                    if (value !== null) widgetCommon.onSelect(value);
+                  }}
+                  onStateChange={(state) =>
+                    widgetCommon.onStateChange(emojiWidgetState[state])
+                  }
                   onSubmit={async ({ rating, note }) => {
                     const payload: WidgetPayload = {
                       widgetType: "emoji",
