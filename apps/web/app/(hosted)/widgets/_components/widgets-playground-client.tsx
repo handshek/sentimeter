@@ -78,6 +78,7 @@ import {
   type WidgetInstallMetadata,
 } from "@/components/docs/widget-install-command";
 import { useCopyFeedback } from "@/lib/use-copy-feedback";
+import { getInstallCommands } from "@/lib/widget-catalog";
 import {
   createWidgetRigState,
   getProjectDashboardHref,
@@ -817,7 +818,9 @@ export function WidgetsPlaygroundClient({
                       </div>
                       <WidgetInstallCommand
                         key={activeInstallMetadata.registryName}
-                        registryName={activeInstallMetadata.registryName}
+                        commands={getInstallCommands(
+                          activeInstallMetadata.registryName,
+                        )}
                         metadata={activeInstallMetadata}
                       />
                       <Button

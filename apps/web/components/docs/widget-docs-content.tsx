@@ -31,6 +31,7 @@ import {
   type WidgetExample,
 } from "@/lib/widget-catalog";
 import { WidgetInstallCommand } from "./widget-install-command";
+import type { InstallCommands } from "@/lib/install-access";
 import { WidgetDemo } from "./widget-demo";
 import { CodeBlock } from "./code-block";
 import { PropsTable } from "./props-table";
@@ -182,7 +183,13 @@ function WidgetExamples({ widget }: { widget: WidgetDocConfig }) {
   );
 }
 
-export function WidgetDocsContent({ widget }: { widget: WidgetDocConfig }) {
+export function WidgetDocsContent({
+  widget,
+  installCommands,
+}: {
+  widget: WidgetDocConfig;
+  installCommands: InstallCommands | null;
+}) {
   const rating = isRatingWidget(widget);
   const { guide } = widget;
   const defaults = widget.example;
@@ -251,7 +258,7 @@ export function WidgetDocsContent({ widget }: { widget: WidgetDocConfig }) {
           Installation
         </h2>
         <WidgetInstallCommand
-          registryName={widget.registryName}
+          commands={installCommands}
           metadata={widget.installMetadata}
         />
       </section>

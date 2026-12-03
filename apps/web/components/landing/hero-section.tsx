@@ -3,6 +3,7 @@ import { ArrowDown, Github } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
 import { WidgetInstallCommand } from "@/components/docs/widget-install-command";
 import { REPOSITORY_URL } from "@/lib/widget-catalog";
+import { installCommandsFor } from "@/lib/install-access";
 
 export function HeroSection() {
   return (
@@ -21,7 +22,9 @@ export function HeroSection() {
           line.
         </p>
         <div className="w-full max-w-3xl text-left">
-          <WidgetInstallCommand registryName="floating-feedback" />
+          <WidgetInstallCommand
+            commands={installCommandsFor("floating-feedback")}
+          />
         </div>
         <div className="flex flex-wrap justify-center gap-3">
           <Button asChild size="lg">

@@ -6,11 +6,17 @@ import {
   screen,
   within,
 } from "@testing-library/react";
+import { CodeBlock } from "./code-block";
 import { CopyButton } from "./copy-button";
 import { WidgetDemo } from "./widget-demo";
 import { WidgetDocsContent } from "./widget-docs-content";
 import { WidgetInstallCommand } from "./widget-install-command";
-import { REGISTRY_BASE_URL, widgetDocs } from "@/lib/widget-catalog";
+import {
+  getInstallCommands,
+  REGISTRY_BASE_URL,
+  widgetDocs,
+} from "@/lib/widget-catalog";
+import { LOCKED_COMMAND } from "@/lib/install-access";
 
 // Any thank-you a rating can finish with.
 const THANKS =
@@ -133,8 +139,8 @@ test("a package manager chosen once is used by every install command, including 
   try {
     render(
       <>
-        <WidgetInstallCommand registryName="emoji-feedback" />
-        <WidgetInstallCommand registryName="star-rating" />
+        <WidgetInstallCommand commands={getInstallCommands("emoji-feedback")} />
+        <WidgetInstallCommand commands={getInstallCommands("star-rating")} />
       </>,
     );
     fireEvent.mouseDown(screen.getAllByRole("tab", { name: "pnpm" })[0]!, {
@@ -147,7 +153,9 @@ test("a package manager chosen once is used by every install command, including 
     ).toBeTruthy();
 
     cleanup();
-    render(<WidgetInstallCommand registryName="like-dislike" />);
+    render(
+      <WidgetInstallCommand commands={getInstallCommands("like-dislike")} />,
+    );
     expect(
       screen.getByText(
         `pnpm dlx shadcn@latest add "${REGISTRY_BASE_URL}/like-dislike.json"`,
@@ -170,7 +178,9 @@ test("a new package manager choice still applies when storage rejects writes", (
     },
   });
   try {
-    render(<WidgetInstallCommand registryName="star-rating" />);
+    render(
+      <WidgetInstallCommand commands={getInstallCommands("star-rating")} />,
+    );
     fireEvent.mouseDown(screen.getByRole("tab", { name: "pnpm" }), {
       button: 0,
     });
@@ -220,7 +230,7 @@ test("Survey preview resets its reason and restores keyboard focus", async () =>
 
 test("layout switch moves with arrow keys and keeps one tab stop", () => {
   const widget = widgetDocs.find((doc) => doc.slug === "emoji-feedback")!;
-  render(<WidgetDocsContent widget={widget} />);
+  render(<WidgetDocsContent widget={widget} installCommands={null} />);
   const stacked = screen.getByRole("radio", { name: "Stacked" });
   expect(screen.getByRole("radio", { name: "Inline" }).tabIndex).toBe(-1);
   fireEvent.keyDown(stacked, { key: "ArrowRight" });
@@ -231,7 +241,7 @@ test("layout switch moves with arrow keys and keeps one tab stop", () => {
 
 test("toolbar Reset clears the preview and brings it back from the Code tab", () => {
   const widget = widgetDocs.find((doc) => doc.slug === "emoji-feedback")!;
-  render(<WidgetDocsContent widget={widget} />);
+  render(<WidgetDocsContent widget={widget} installCommands={null} />);
   const [preview] = screen.getAllByRole("group", {
     name: "Emoji Feedback example",
   });
@@ -254,7 +264,7 @@ test("toolbar Reset clears the preview and brings it back from the Code tab", ()
 
 test("an example renders its variation live and prints the same props", () => {
   const widget = widgetDocs.find((doc) => doc.slug === "emoji-feedback")!;
-  render(<WidgetDocsContent widget={widget} />);
+  render(<WidgetDocsContent widget={widget} installCommands={null} />);
   const example = document.getElementById("example-inline-note")!;
   fireEvent.click(
     within(example).getByRole("button", { name: "Delighted (5 of 5)" }),
@@ -315,7 +325,7 @@ test("Toast pages load each example in its own frame and Reset reloads it", () =
   const consoleError = console.error;
   console.error = () => {};
   try {
-    render(<WidgetDocsContent widget={toast} />);
+    render(<WidgetDocsContent widget={toast} installCommands={null} />);
     expect(screen.queryByRole("radio", { name: "Stacked" })).toBeNull();
     const frames = screen.getAllByTitle("Toast Feedback preview");
     expect(frames.map((frame) => frame.getAttribute("src"))).toEqual([
@@ -350,4 +360,38 @@ test("selecting text in the Selection preview opens its toolbar", async () => {
   ).toBeTruthy();
   expect(screen.getByRole("button", { name: "Suggest edit" })).toBeTruthy();
   document.getSelection()!.removeAllRanges();
+});
+
+test("a locked install command shows a blurred placeholder under Coming soon", () => {
+  render(<WidgetInstallCommand commands={null} />);
+  const placeholder = screen.getByText(LOCKED_COMMAND);
+  expect(placeholder.closest("[inert]")).toBeTruthy();
+  expect(screen.getByText("Install command")).toBeTruthy();
+  expect(screen.getByText("Coming soon")).toBeTruthy();
+  expect(document.body.textContent).not.toContain("shadcn@latest");
+  expect(
+    screen
+      .getByRole("button", { name: "Copy command", hidden: true })
+      .closest("[inert]"),
+  ).toBeTruthy();
+});
+
+test("a locked code block disables copy and names what is coming", () => {
+  render(
+    <CodeBlock
+      code={LOCKED_COMMAND}
+      label="Namespaced Installation"
+      lang="sh"
+      locked
+    />,
+  );
+  expect(screen.getByText(LOCKED_COMMAND).closest("[inert]")).toBeTruthy();
+  expect(
+    screen.getByText("Namespaced Installation", { selector: ".sr-only" }),
+  ).toBeTruthy();
+  expect(
+    screen
+      .getByRole("button", { name: "Copy code", hidden: true })
+      .closest("[inert]"),
+  ).toBeTruthy();
 });

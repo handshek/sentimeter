@@ -1,9 +1,11 @@
 import { getBlockFiles, type BlockDocConfig } from "./block-catalog";
+import { packageManagers, REPOSITORY_URL } from "./widget-catalog";
 import {
-  getInstallCommands,
-  packageManagers,
-  REPOSITORY_URL,
-} from "./widget-catalog";
+  INSTALL_COMING_SOON,
+  installCommandsFor,
+  namespacedCommandFor,
+  type InstallEnvironment,
+} from "./install-access";
 
 const blockBehavior: Record<BlockDocConfig["slug"], string> = {
   "floating-feedback":
@@ -20,8 +22,12 @@ const blockBehavior: Record<BlockDocConfig["slug"], string> = {
     "The dialog asks Cancel your Pro plan? and shows the plan end date and cancellation reasons. Keep my plan closes the dialog without cancelling. The host owns the actual cancel action through a callback. Survey onSkip and onDone dismiss the dialog; neither callback cancels a subscription by itself.",
 };
 
-export function getBlockMarkdown(block: BlockDocConfig) {
-  const commands = getInstallCommands(block.registryName);
+export function getBlockMarkdown(
+  block: BlockDocConfig,
+  environment: InstallEnvironment = process.env,
+) {
+  const commands = installCommandsFor(block.registryName, environment);
+  const namespaced = namespacedCommandFor(block.registryName, environment);
   return `# ${block.name}
 
 ${block.description}
@@ -34,7 +40,7 @@ Source: ${REPOSITORY_URL} (MIT)
 
 Requires React, TypeScript, Tailwind CSS, and a configured shadcn project. The block installs readable host-local source and pulls in its Sentimeter component and shadcn dependencies through registryDependencies.
 
-${packageManagers.map((manager) => `### ${manager}\n\n\`\`\`sh\n${commands[manager]}\n\`\`\``).join("\n\n")}
+${commands ? packageManagers.map((manager) => `### ${manager}\n\n\`\`\`sh\n${commands[manager]}\n\`\`\``).join("\n\n") : INSTALL_COMING_SOON}
 
 Block files:
 
@@ -42,7 +48,7 @@ ${getBlockFiles(block)
   .map((file) => `- \`${file}\``)
   .join("\n")}
 
-The URL commands work without a namespace listing. The planned namespaced command is \`${block.namespacedInstallCommand}\`; it requires a listed namespace or a matching registries entry in components.json.
+${namespaced ? `The URL commands work without a namespace listing. The planned namespaced command is \`${namespaced}\`; it requires a listed namespace or a matching registries entry in components.json.` : ""}
 
 ## Use in your app
 

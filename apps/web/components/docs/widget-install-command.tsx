@@ -14,13 +14,15 @@ import {
   TabsTrigger,
 } from "@workspace/ui/components/tabs";
 import { Terminal } from "lucide-react";
+import { cn } from "@workspace/ui/lib/utils";
 import { CopyButton } from "./copy-button";
+import { ComingSoonLock } from "./coming-soon-lock";
 import {
-  getInstallCommands,
   packageManagers,
   type PackageManager,
   type WidgetInstallMetadata,
 } from "@/lib/widget-catalog";
+import { LOCKED_COMMAND, type InstallCommands } from "@/lib/install-access";
 
 export type {
   PackageManager,
@@ -28,7 +30,8 @@ export type {
 } from "@/lib/widget-catalog";
 
 type WidgetInstallCommandProps = {
-  registryName: string;
+  /** From installCommandsFor on the server; null keeps the command locked. */
+  commands: InstallCommands | null;
   metadata?: WidgetInstallMetadata;
 };
 
@@ -75,7 +78,7 @@ function formatDependency(name: string) {
 }
 
 export function WidgetInstallCommand({
-  registryName,
+  commands,
   metadata,
 }: WidgetInstallCommandProps) {
   const manager = React.useSyncExternalStore(
@@ -83,11 +86,7 @@ export function WidgetInstallCommand({
     readManager,
     () => "bun" as const,
   );
-  const commands = React.useMemo(
-    () => getInstallCommands(registryName),
-    [registryName],
-  );
-  const activeCommand = commands[manager];
+  const activeCommand = commands?.[manager] ?? LOCKED_COMMAND;
 
   return (
     <div className="min-w-0 space-y-3">
@@ -96,7 +95,13 @@ export function WidgetInstallCommand({
           value={manager}
           onValueChange={(value) => chooseManager(value as PackageManager)}
         >
-          <div className="flex min-w-0 flex-wrap items-center gap-2 border-b border-border px-2 py-2 sm:px-3">
+          <div
+            inert={!commands}
+            className={cn(
+              "flex min-w-0 flex-wrap items-center gap-2 border-b border-border px-2 py-2 sm:px-3",
+              !commands && "opacity-60",
+            )}
+          >
             <Terminal
               className="hidden size-4 shrink-0 text-muted-foreground sm:block"
               aria-hidden="true"
@@ -129,12 +134,20 @@ export function WidgetInstallCommand({
               value={packageManager}
               className="m-0"
             >
-              <code
-                className="block whitespace-pre-wrap break-all px-4 py-3 ds-code"
-                translate="no"
-              >
-                {commands[packageManager]}
-              </code>
+              {commands ? (
+                <code
+                  className="block whitespace-pre-wrap break-all px-4 py-3 ds-code"
+                  translate="no"
+                >
+                  {commands[packageManager]}
+                </code>
+              ) : (
+                <ComingSoonLock label="Install command">
+                  <code className="block whitespace-pre-wrap break-all px-4 py-3 ds-code">
+                    {LOCKED_COMMAND}
+                  </code>
+                </ComingSoonLock>
+              )}
             </TabsContent>
           ))}
         </Tabs>

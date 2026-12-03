@@ -9,6 +9,11 @@ import {
 } from "@/lib/widget-catalog";
 import { CodeBlock } from "@/components/docs/code-block";
 import { WidgetInstallCommand } from "@/components/docs/widget-install-command";
+import {
+  installCommandsFor,
+  LOCKED_COMMAND,
+  namespacedCommandFor,
+} from "@/lib/install-access";
 import { DocsPage } from "fumadocs-ui/layouts/notebook/page";
 import { gettingStartedSections } from "@/lib/docs-navigation";
 
@@ -25,6 +30,7 @@ export const metadata: Metadata = {
 
 export default function GettingStartedPage() {
   const widget = widgetDocs[0]!;
+  const namespaced = namespacedCommandFor(widget.registryName);
   return (
     <DocsPage role="main" tabIndex={-1} toc={gettingStartedSections}>
       <header className="docs-header">
@@ -69,7 +75,7 @@ export default function GettingStartedPage() {
           </p>
           <div className="not-prose">
             <WidgetInstallCommand
-              registryName={widget.registryName}
+              commands={installCommandsFor(widget.registryName)}
               metadata={widget.installMetadata}
             />
           </div>
@@ -176,9 +182,10 @@ export default function GettingStartedPage() {
           </div>
           <div className="not-prose">
             <CodeBlock
-              code="bunx shadcn@latest add @sentimeter/emoji-feedback"
+              code={namespaced ?? LOCKED_COMMAND}
               label="Namespaced Installation"
               lang="sh"
+              locked={!namespaced}
             />
           </div>
           <p className="ds-body text-muted-foreground">

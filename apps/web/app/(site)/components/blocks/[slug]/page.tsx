@@ -9,6 +9,7 @@ import { WidgetInstallCommand } from "@/components/docs/widget-install-command";
 import { blockDocs, getBlockDoc, getBlockFiles } from "@/lib/block-catalog";
 import { getBlockMarkdown } from "@/lib/block-markdown";
 import { blockUsage } from "@/lib/block-usage";
+import { installCommandsFor } from "@/lib/install-access";
 import { widgetToc } from "@/lib/docs-navigation";
 
 export async function generateMetadata({
@@ -45,6 +46,7 @@ export default async function BlockPage({
   const block = getBlockDoc((await params).slug);
   if (!block) notFound();
   const files = getBlockFiles(block);
+  const commands = installCommandsFor(block.registryName);
 
   return (
     <DocsPage
@@ -72,7 +74,7 @@ export default async function BlockPage({
         <BlockPreview
           slug={block.slug}
           title={block.name}
-          installCommand={block.installCommand}
+          installCommand={commands?.bun ?? null}
           usage={blockUsage[block.slug]}
         />
         <p className="ds-caption mt-3 text-muted-foreground">
@@ -83,7 +85,7 @@ export default async function BlockPage({
         <h2 id="installation" className="ds-section-title">
           Installation
         </h2>
-        <WidgetInstallCommand registryName={block.registryName} />
+        <WidgetInstallCommand commands={commands} />
         <p className="ds-body-sm text-muted-foreground">
           Adds{" "}
           {files.map((file, index) => (

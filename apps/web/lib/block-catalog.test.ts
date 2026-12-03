@@ -2,8 +2,11 @@ import { expect, test } from "bun:test";
 import { blockDocs, getBlockDoc, getBlockFiles } from "./block-catalog";
 import { getBlockMarkdown } from "./block-markdown";
 import { getAgentIndex } from "./widget-markdown";
+import { installCommandsFor, namespacedCommandFor } from "./install-access";
 import { REGISTRY_URL, SITE_URL } from "registry/site.config";
 import { GET } from "@/app/(site)/components/blocks/[slug]/markdown/route";
+
+const live = { INSTALL_COMMANDS: "live" };
 
 test("the six blocks expose URL installs and planned namespaced commands", () => {
   expect(blockDocs.map((block) => block.slug)).toEqual([
@@ -24,10 +27,10 @@ test("the six blocks expose URL installs and planned namespaced commands", () =>
   ]);
   for (const block of blockDocs) {
     expect(block.kind).toBe("Block");
-    expect(block.installCommand).toBe(
+    expect(installCommandsFor(block.registryName, live)!.bun).toBe(
       `bunx shadcn@latest add "${REGISTRY_URL}/r/${block.slug}.json"`,
     );
-    expect(block.namespacedInstallCommand).toBe(
+    expect(namespacedCommandFor(block.registryName, live)).toBe(
       `bunx shadcn@latest add @sentimeter/${block.slug}`,
     );
     expect(getBlockFiles(block)).toContain(
@@ -40,12 +43,13 @@ test("the six blocks expose URL installs and planned namespaced commands", () =>
 });
 
 test("agent and Markdown documents describe every installable block", async () => {
-  const index = getAgentIndex();
+  const index = getAgentIndex(live);
   for (const block of blockDocs) {
+    const command = installCommandsFor(block.registryName, live)!.bun;
     expect(index).toContain(
       `${SITE_URL}/components/blocks/${block.slug}/markdown`,
     );
-    expect(index).toContain(block.installCommand);
+    expect(index).toContain(command);
     const response = await GET(new Request("https://example.com"), {
       params: Promise.resolve({ slug: block.slug }),
     });
@@ -55,7 +59,7 @@ test("agent and Markdown documents describe every installable block", async () =
     );
     const markdown = await response.text();
     expect(markdown).toContain(`# ${block.name}`);
-    expect(markdown).toContain(block.installCommand);
+    expect(getBlockMarkdown(block, live)).toContain(command);
     expect(markdown).toContain("sends or stores nothing");
     for (const file of getBlockFiles(block)) {
       expect(markdown).toContain(file);

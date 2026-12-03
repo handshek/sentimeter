@@ -6,6 +6,7 @@ import { getWidgetMarkdown } from "@/lib/widget-markdown";
 import { DocsPage } from "fumadocs-ui/layouts/notebook/page";
 import { componentToc } from "@/lib/docs-navigation";
 import { CopyButton } from "@/components/docs/copy-button";
+import { installCommandsFor } from "@/lib/install-access";
 
 export async function generateMetadata({
   params,
@@ -63,7 +64,11 @@ export default async function WidgetDocsPage({
         </div>
         <p className="ds-lead text-muted-foreground">{widget.description}</p>
       </header>
-      <WidgetDocsContent key={widget.slug} widget={widget} />
+      <WidgetDocsContent
+        key={widget.slug}
+        widget={widget}
+        installCommands={installCommandsFor(widget.registryName)}
+      />
     </DocsPage>
   );
 }
