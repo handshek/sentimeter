@@ -100,7 +100,9 @@ this setup to enable the production waitlist and deploy Convex changes.
    use its full `https://…` URL.
 3. In Vercel **Settings → Environment Variables**, select **Production** and set
    `CONVEX_DEPLOY_KEY`, `NEXT_PUBLIC_CONVEX_URL`, and the matching
-   `WAITLIST_SECRET`. Leave `HOSTED_ANALYTICS` unset. Clerk web keys and
+   `WAITLIST_SECRET`. Leave `HOSTED_ANALYTICS` unset. Set
+   `INSTALL_COMMANDS=live` only when the registry is released; until then every
+   install command shows as a locked "Coming soon" placeholder. Clerk web keys and
    `NEXT_PUBLIC_CONVEX_SITE_URL` are unnecessary for the production waitlist.
    Keep preview deployment credentials separate from production.
 4. Confirm **Settings → Build and Deployment → Root Directory** is `apps/web`.
