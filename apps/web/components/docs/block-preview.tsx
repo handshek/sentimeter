@@ -32,7 +32,8 @@ export function BlockPreview({
 }: {
   slug: BlockSlug;
   title: string;
-  installCommand: string;
+  /** Null while install commands are locked; the toolbar then has no copy. */
+  installCommand: string | null;
   usage: string;
 }) {
   const [device, setDevice] = useState<"desktop" | "phone">("desktop");
@@ -78,11 +79,13 @@ export function BlockPreview({
           >
             <RotateCcw aria-hidden="true" className="size-4" />
           </Button>
-          <CopyButton
-            text={installCommand}
-            label="Copy command"
-            className="max-sm:hidden"
-          />
+          {installCommand ? (
+            <CopyButton
+              text={installCommand}
+              label="Copy command"
+              className="max-sm:hidden"
+            />
+          ) : null}
         </div>
       </div>
       <TabsContent value="preview" className="m-0">
