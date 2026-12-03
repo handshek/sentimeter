@@ -97,9 +97,9 @@ export function useWidgetMachine({
       setSelectedValue(value);
       notify(onSelect, value);
       setStateSafe("selected");
-      if (!requiresFollowUp(followUp, payloadBase.widgetType, value)) {
-        void submitValue(value);
-      }
+      // Only a host that asked for it sends on the pick itself; every other
+      // pick waits for the person to confirm or add a note.
+      if (followUp === "never") void submitValue(value);
       return true;
     },
     [
@@ -107,7 +107,6 @@ export function useWidgetMachine({
       disabled,
       followUp,
       onSelect,
-      payloadBase.widgetType,
       setStateSafe,
       submitValue,
       stateRef,

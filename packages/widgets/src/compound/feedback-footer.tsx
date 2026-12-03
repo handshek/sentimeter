@@ -137,6 +137,7 @@ export function FeedbackFooter({
     selectionHadFocusRef,
     layout,
     showFollowUp,
+    sendsOnPick,
     selectedValue,
     negativePick,
     widgetType,
@@ -228,18 +229,15 @@ export function FeedbackFooter({
 
   if (state !== "selected" && !sending) return null;
 
-  // A pick without a note sends on its own, so there is nothing to confirm.
-  if (!showFollowUp && !submitError && !retrying) {
-    return sending ? (
-      <p
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-        className="sr-only"
-      >
-        Sending feedback
-      </p>
-    ) : null;
+  const sendingStatus = sending ? (
+    <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+      Sending feedback
+    </p>
+  ) : null;
+
+  // A pick that sends on its own has nothing to confirm.
+  if (!showFollowUp && sendsOnPick && !submitError && !retrying) {
+    return sendingStatus;
   }
 
   const pending = disabled || sending;
@@ -258,6 +256,19 @@ export function FeedbackFooter({
     </p>
   ) : null;
 
+  // The inline bar confirms a pick with its own check, so it needs no strip.
+  if (inline && !showFollowUp && !sendsOnPick) {
+    if (!error) return sendingStatus;
+    return (
+      <div
+        data-slot="feedback-footer"
+        className={cn(feedbackStyles.inlineConfirmFooter, className)}
+      >
+        {error}
+      </div>
+    );
+  }
+
   return (
     <div
       data-slot="feedback-footer"
@@ -266,16 +277,7 @@ export function FeedbackFooter({
         className,
       )}
     >
-      {state === "submitting" ? (
-        <p
-          role="status"
-          aria-live="polite"
-          aria-atomic="true"
-          className="sr-only"
-        >
-          Sending feedback
-        </p>
-      ) : null}
+      {sendingStatus}
       {/* The error sits right under the note it is about. */}
       {error}
       <div

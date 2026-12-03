@@ -3,6 +3,7 @@
 import * as React from "react";
 import {
   Angry,
+  Check,
   Frown,
   Laugh,
   LoaderCircle,
@@ -19,6 +20,46 @@ import type { FeedbackGlyph } from "../types";
 import { useFeedbackContext } from "./feedback-context";
 
 type Choice = { value: number; label: string; glyph: React.ReactNode };
+
+/**
+ * The inline bar's send button for a pick that asks for no note: a round
+ * check after the choices. The card confirms in its action strip instead.
+ */
+function InlineConfirm() {
+  const {
+    state,
+    disabled,
+    layout,
+    showFollowUp,
+    sendsOnPick,
+    submitError,
+    submitSelected,
+  } = useFeedbackContext();
+  const sending = state === "submitting";
+  if (layout !== "inline" || showFollowUp || sendsOnPick) return null;
+  if (state !== "selected" && !sending) return null;
+  return (
+    <Button
+      type="button"
+      size="icon-sm"
+      disabled={disabled || sending}
+      aria-busy={sending || undefined}
+      aria-label={submitError ? "Try again" : "Send"}
+      title={submitError ? "Try again" : "Send"}
+      onClick={() => void submitSelected()}
+      className={cn(feedbackStyles.inlineConfirm, feedbackStyles.focus)}
+    >
+      {sending ? (
+        <LoaderCircle
+          aria-hidden="true"
+          className="animate-spin motion-reduce:animate-none"
+        />
+      ) : (
+        <Check aria-hidden="true" />
+      )}
+    </Button>
+  );
+}
 
 // Both layouts show the same line faces.
 const FACES = [
@@ -181,8 +222,15 @@ function GlyphRating({
   glyphs,
   className,
 }: Omit<FeedbackRatingProps, "variant"> & { variant: GlyphVariant }) {
-  const { state, selectedValue, disabled, select, layout, showFollowUp } =
-    useFeedbackContext();
+  const {
+    state,
+    selectedValue,
+    disabled,
+    select,
+    layout,
+    showFollowUp,
+    sendsOnPick,
+  } = useFeedbackContext();
   const [hoverValue, setHoverValue] = React.useState<number | null>(null);
   const [focusedValue, setFocusedValue] = React.useState<number | null>(null);
   const locked = disabled || state === "submitting" || state === "done";
@@ -206,104 +254,108 @@ function GlyphRating({
   const previewValue = (!locked ? hoverValue : null) ?? selectedValue ?? 0;
 
   return (
-    <div
-      data-slot="feedback-rating"
-      role="group"
-      aria-label={
-        stars ? "Star rating" : thumbs ? "Helpfulness" : "Experience rating"
-      }
-      className={cn(
-        feedbackStyles.rating,
-        thumbs && !inline && feedbackStyles.thumbsRating,
-        inline && feedbackStyles.inlineRating,
-        stars &&
-          (inline
-            ? feedbackStyles.inlineStarsRating
-            : feedbackStyles.starsRating),
-        className,
-      )}
-    >
-      {options.map(({ value, label, glyph }) => {
-        const selected = selectedValue === value;
-        const filled = stars && value <= previewValue;
-        // Without a note, the pick itself shows that it is sending.
-        const sending = selected && state === "submitting" && !showFollowUp;
+    <>
+      <div
+        data-slot="feedback-rating"
+        role="group"
+        aria-label={
+          stars ? "Star rating" : thumbs ? "Helpfulness" : "Experience rating"
+        }
+        className={cn(
+          feedbackStyles.rating,
+          thumbs && !inline && feedbackStyles.thumbsRating,
+          inline && feedbackStyles.inlineRating,
+          stars &&
+            (inline
+              ? feedbackStyles.inlineStarsRating
+              : feedbackStyles.starsRating),
+          className,
+        )}
+      >
+        {options.map(({ value, label, glyph }) => {
+          const selected = selectedValue === value;
+          const filled = stars && value <= previewValue;
+          // Without a note, the pick itself shows that it is sending.
+          const sending =
+            selected && state === "submitting" && !showFollowUp && sendsOnPick;
 
-        return (
-          <Button
-            key={value}
-            type="button"
-            variant="ghost"
-            disabled={locked}
-            aria-pressed={selected}
-            aria-label={label}
-            title={label}
-            tabIndex={
-              value === (focusedValue ?? selectedValue ?? options[0]?.value)
-                ? 0
-                : -1
-            }
-            data-slot="feedback-choice"
-            data-state={selected ? "selected" : "idle"}
-            onMouseEnter={
-              stars && !locked ? () => setHoverValue(value) : undefined
-            }
-            onMouseLeave={stars ? () => setHoverValue(null) : undefined}
-            onFocus={() => {
-              setFocusedValue(value);
-              if (stars && !locked) setHoverValue(value);
-            }}
-            onBlur={stars ? () => setHoverValue(null) : undefined}
-            onKeyDown={(event) => {
-              if (!locked) moveFocus(event);
-            }}
-            onClick={() => select(value)}
-            className={cn(
-              feedbackStyles.choice,
-              inline
-                ? [feedbackStyles.inlineChoice, feedbackStyles.focus]
-                : feedbackStyles.segment,
-              thumbs && !inline && feedbackStyles.thumbChoice,
-              !stars &&
-                selected &&
-                (inline
-                  ? feedbackStyles.selected
-                  : feedbackStyles.segmentSelected),
-              filled && feedbackStyles.filledStar,
-              (state === "done" || state === "submitting") &&
-                selected &&
-                feedbackStyles.submittedChoice,
-            )}
-          >
-            {sending ? (
-              <LoaderCircle
-                aria-hidden="true"
-                className={cn(
-                  feedbackStyles.statusIcon,
-                  "animate-spin text-current motion-reduce:animate-none",
-                )}
-              />
-            ) : (
-              <span
-                aria-hidden="true"
-                data-slot="feedback-glyph"
-                className={cn(
-                  feedbackStyles.glyph,
-                  filled && feedbackStyles.filledGlyph,
-                )}
-              >
-                {glyph}
-              </span>
-            )}
-            {thumbs && !inline ? (
-              <span aria-hidden="true" className={feedbackStyles.thumbLabel}>
-                {label}
-              </span>
-            ) : null}
-          </Button>
-        );
-      })}
-    </div>
+          return (
+            <Button
+              key={value}
+              type="button"
+              variant="ghost"
+              disabled={locked}
+              aria-pressed={selected}
+              aria-label={label}
+              title={label}
+              tabIndex={
+                value === (focusedValue ?? selectedValue ?? options[0]?.value)
+                  ? 0
+                  : -1
+              }
+              data-slot="feedback-choice"
+              data-state={selected ? "selected" : "idle"}
+              onMouseEnter={
+                stars && !locked ? () => setHoverValue(value) : undefined
+              }
+              onMouseLeave={stars ? () => setHoverValue(null) : undefined}
+              onFocus={() => {
+                setFocusedValue(value);
+                if (stars && !locked) setHoverValue(value);
+              }}
+              onBlur={stars ? () => setHoverValue(null) : undefined}
+              onKeyDown={(event) => {
+                if (!locked) moveFocus(event);
+              }}
+              onClick={() => select(value)}
+              className={cn(
+                feedbackStyles.choice,
+                inline
+                  ? [feedbackStyles.inlineChoice, feedbackStyles.focus]
+                  : feedbackStyles.segment,
+                thumbs && !inline && feedbackStyles.thumbChoice,
+                !stars &&
+                  selected &&
+                  (inline
+                    ? feedbackStyles.selected
+                    : feedbackStyles.segmentSelected),
+                filled && feedbackStyles.filledStar,
+                (state === "done" || state === "submitting") &&
+                  selected &&
+                  feedbackStyles.submittedChoice,
+              )}
+            >
+              {sending ? (
+                <LoaderCircle
+                  aria-hidden="true"
+                  className={cn(
+                    feedbackStyles.statusIcon,
+                    "animate-spin text-current motion-reduce:animate-none",
+                  )}
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  data-slot="feedback-glyph"
+                  className={cn(
+                    feedbackStyles.glyph,
+                    filled && feedbackStyles.filledGlyph,
+                  )}
+                >
+                  {glyph}
+                </span>
+              )}
+              {thumbs && !inline ? (
+                <span aria-hidden="true" className={feedbackStyles.thumbLabel}>
+                  {label}
+                </span>
+              ) : null}
+            </Button>
+          );
+        })}
+      </div>
+      <InlineConfirm />
+    </>
   );
 }
 
@@ -323,6 +375,7 @@ function NpsScale({
     resets,
     layout,
     showFollowUp,
+    sendsOnPick,
   } = useFeedbackContext();
   // An answer belongs to the reset it was chosen after, so Cancel clears it.
   const [chosen, setChosen] = React.useState<{
@@ -365,118 +418,125 @@ function NpsScale({
     );
 
   return (
-    <div
-      data-slot="feedback-rating"
-      className={cn(
-        inline ? feedbackStyles.inlineNps : feedbackStyles.nps,
-        className,
-      )}
-    >
+    <>
       <div
-        role="group"
-        aria-label="How likely are you to recommend us?"
-        className={
-          inline ? feedbackStyles.inlineNpsRow : feedbackStyles.npsBands
-        }
+        data-slot="feedback-rating"
+        className={cn(
+          inline ? feedbackStyles.inlineNps : feedbackStyles.nps,
+          className,
+        )}
       >
-        {NPS_BANDS.map((candidate, index) => {
-          const selected = band === candidate;
-          return (
-            <Button
-              key={candidate.label}
-              type="button"
-              variant="ghost"
-              disabled={locked}
-              aria-pressed={selected}
-              tabIndex={(band ? selected : index === 0) ? 0 : -1}
-              data-slot="feedback-choice"
-              data-state={selected ? "selected" : "idle"}
-              onKeyDown={(event) => {
-                if (!locked) moveFocus(event);
-              }}
-              onClick={(event) => {
-                if (locked || selected) return;
-                focusScoresRef.current =
-                  document.activeElement === event.currentTarget;
-                // A new answer discards the score and note from the old one.
-                const cleared =
-                  selectedValue !== null && reset({ restoreFocus: false });
-                setChosen({
-                  band: candidate,
-                  resets: cleared ? resets + 1 : resets,
-                });
-              }}
-              className={cn(
-                choiceClass(selected),
-                inline ? feedbackStyles.inlineBand : feedbackStyles.npsBand,
-                selected &&
-                  (inline
-                    ? feedbackStyles.selected
-                    : feedbackStyles.segmentSelected),
-              )}
-            >
-              {candidate.label}
-            </Button>
-          );
-        })}
-      </div>
-      {band ? (
         <div
-          ref={scoresRef}
           role="group"
-          aria-label="Recommendation score"
+          aria-label="How likely are you to recommend us?"
           className={
-            inline ? feedbackStyles.inlineNpsRow : feedbackStyles.npsScores
-          }
-          style={
-            inline
-              ? undefined
-              : { gridTemplateColumns: `repeat(${band.scores.length}, 1fr)` }
+            inline ? feedbackStyles.inlineNpsRow : feedbackStyles.npsBands
           }
         >
-          {band.scores.map((value, index) => {
-            const selected = selectedValue === value;
-            const sending = selected && state === "submitting" && !showFollowUp;
+          {NPS_BANDS.map((candidate, index) => {
+            const selected = band === candidate;
             return (
               <Button
-                key={value}
+                key={candidate.label}
                 type="button"
                 variant="ghost"
                 disabled={locked}
                 aria-pressed={selected}
-                aria-label={`Score ${value} of 10`}
-                title={`Score ${value} of 10`}
-                tabIndex={
-                  (selectedValue === null ? index === 0 : selected) ? 0 : -1
-                }
+                tabIndex={(band ? selected : index === 0) ? 0 : -1}
                 data-slot="feedback-choice"
                 data-state={selected ? "selected" : "idle"}
                 onKeyDown={(event) => {
                   if (!locked) moveFocus(event);
                 }}
-                onClick={() => select(value)}
+                onClick={(event) => {
+                  if (locked || selected) return;
+                  focusScoresRef.current =
+                    document.activeElement === event.currentTarget;
+                  // A new answer discards the score and note from the old one.
+                  const cleared =
+                    selectedValue !== null && reset({ restoreFocus: false });
+                  setChosen({
+                    band: candidate,
+                    resets: cleared ? resets + 1 : resets,
+                  });
+                }}
                 className={cn(
                   choiceClass(selected),
-                  feedbackStyles.npsChoice,
-                  selected && feedbackStyles.npsSelected,
+                  inline ? feedbackStyles.inlineBand : feedbackStyles.npsBand,
+                  selected &&
+                    (inline
+                      ? feedbackStyles.selected
+                      : feedbackStyles.segmentSelected),
                 )}
               >
-                {sending ? (
-                  <LoaderCircle
-                    aria-hidden="true"
-                    className={cn(
-                      feedbackStyles.statusIcon,
-                      "animate-spin text-current motion-reduce:animate-none",
-                    )}
-                  />
-                ) : (
-                  value
-                )}
+                {candidate.label}
               </Button>
             );
           })}
         </div>
-      ) : null}
-    </div>
+        {band ? (
+          <div
+            ref={scoresRef}
+            role="group"
+            aria-label="Recommendation score"
+            className={
+              inline ? feedbackStyles.inlineNpsRow : feedbackStyles.npsScores
+            }
+            style={
+              inline
+                ? undefined
+                : { gridTemplateColumns: `repeat(${band.scores.length}, 1fr)` }
+            }
+          >
+            {band.scores.map((value, index) => {
+              const selected = selectedValue === value;
+              const sending =
+                selected &&
+                state === "submitting" &&
+                !showFollowUp &&
+                sendsOnPick;
+              return (
+                <Button
+                  key={value}
+                  type="button"
+                  variant="ghost"
+                  disabled={locked}
+                  aria-pressed={selected}
+                  aria-label={`Score ${value} of 10`}
+                  title={`Score ${value} of 10`}
+                  tabIndex={
+                    (selectedValue === null ? index === 0 : selected) ? 0 : -1
+                  }
+                  data-slot="feedback-choice"
+                  data-state={selected ? "selected" : "idle"}
+                  onKeyDown={(event) => {
+                    if (!locked) moveFocus(event);
+                  }}
+                  onClick={() => select(value)}
+                  className={cn(
+                    choiceClass(selected),
+                    feedbackStyles.npsChoice,
+                    selected && feedbackStyles.npsSelected,
+                  )}
+                >
+                  {sending ? (
+                    <LoaderCircle
+                      aria-hidden="true"
+                      className={cn(
+                        feedbackStyles.statusIcon,
+                        "animate-spin text-current motion-reduce:animate-none",
+                      )}
+                    />
+                  ) : (
+                    value
+                  )}
+                </Button>
+              );
+            })}
+          </div>
+        ) : null}
+      </div>
+      <InlineConfirm />
+    </>
   );
 }

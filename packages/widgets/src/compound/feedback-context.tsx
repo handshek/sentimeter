@@ -30,6 +30,8 @@ export type FeedbackContextValue = {
   showFollowUp: boolean;
   /** Whether the current pick is a negative one, such as 1–2 stars. */
   negativePick: boolean;
+  /** Whether a pick sends at once (`followUp="never"`) instead of waiting. */
+  sendsOnPick: boolean;
   widgetType: RatingWidgetType;
   /** Whether the last send carried a note, whichever field it came from. */
   sentNote: boolean;
@@ -211,6 +213,7 @@ export function FeedbackProvider({
       layout,
       showFollowUp,
       negativePick,
+      sendsOnPick: followUp === "never",
       widgetType,
       sentNote,
       submitSelected,
@@ -235,6 +238,7 @@ export function FeedbackProvider({
       text,
       showFollowUp,
       negativePick,
+      followUp,
       widgetType,
       sentNote,
       submitSelected,

@@ -103,6 +103,8 @@ export const feedbackStyles = {
   starsRating: "[--feedback-icon-size:1.125rem]",
   inlineStarsRating: "[--feedback-icon-size:1.125rem]",
   inlineRating: "flex w-auto items-center gap-0.5",
+  inlineConfirm:
+    "size-[var(--feedback-target)] shrink-0 rounded-full border-transparent bg-[var(--feedback-primary)] text-[var(--feedback-primary-foreground)] shadow-(--feedback-action-shadow) hover:bg-[var(--feedback-primary)] hover:brightness-95 disabled:opacity-70 [&_svg]:size-4 transition-[transform,opacity] motion-reduce:transition-none",
   nps: "flex w-full min-w-0 flex-col",
   npsBands: "grid w-full grid-cols-3",
   // NPS stacks two rows of segments, so neither can borrow space for its hit
@@ -190,6 +192,7 @@ export const feedbackStyles = {
     "flex items-start gap-1.5 text-[0.8125rem] leading-[1.125rem] text-[var(--feedback-error)] [overflow-wrap:anywhere]",
   stackedError: "-mt-1",
   inlineError: "-mt-0.5 px-2.5 pb-2.5",
+  inlineConfirmFooter: "flex min-w-0 flex-col px-4 pb-2.5",
   errorIcon: "mt-0.5 size-3.5 shrink-0",
   close:
     "absolute top-3 right-3 z-20 size-7 rounded-[var(--feedback-control-radius)] text-[var(--feedback-muted)] after:absolute after:-inset-2 hover:bg-[var(--feedback-hover)] hover:text-[var(--feedback-foreground)] dark:hover:bg-[var(--feedback-hover)] transition-[transform,opacity] motion-reduce:transition-none",
