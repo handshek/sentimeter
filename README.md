@@ -24,28 +24,56 @@ Also available: [Like / Dislike](https://try-sentimeter.vercel.app/components/li
 and [Star Rating](https://try-sentimeter.vercel.app/components/star-rating).
 Docs include Bun, pnpm, npm, and Yarn commands, live previews, and exact files.
 
+Emoji Feedback installs as one file, `components/ui/emoji-feedback.tsx`, next
+to your other shadcn components. You build it from parts, like shadcn's
+Sidebar, and delete the parts you don't need:
+
 ```tsx
 "use client";
 
-import { EmojiFeedback } from "@/components/sentimeter/emoji-feedback";
+import {
+  EmojiFeedback,
+  EmojiFeedbackError,
+  EmojiFeedbackFaces,
+  EmojiFeedbackFooter,
+  EmojiFeedbackNote,
+  EmojiFeedbackSend,
+  EmojiFeedbackSkip,
+  EmojiFeedbackThanks,
+  EmojiFeedbackTitle,
+} from "@/components/ui/emoji-feedback";
 
 export function FeedbackExample() {
-  return <EmojiFeedback />;
+  return (
+    <EmojiFeedback
+      onSubmit={async ({ rating, note }) => save({ rating, note })}
+    >
+      <EmojiFeedbackTitle>How was this page?</EmojiFeedbackTitle>
+      <EmojiFeedbackFaces />
+      <EmojiFeedbackNote placeholder="Tell us more (optional)" />
+      <EmojiFeedbackError />
+      <EmojiFeedbackFooter>
+        <EmojiFeedbackSkip />
+        <EmojiFeedbackSend />
+      </EmojiFeedbackFooter>
+      <EmojiFeedbackThanks />
+    </EmojiFeedback>
+  );
 }
 ```
 
-This completes locally: **nothing is sent or stored**. Pass an async `submit`
-handler to save feedback using your own backend; resolve only after saving
-succeeds and throw on failure. The payload contains `widgetType`, `value`,
-optional `text`, and `location`. Without a handler, submission completes locally.
+`onSubmit` receives `{ rating, note }`; throw to show the error and Try again.
+Without it, **nothing is sent or stored** and the widget finishes locally. The
+faces follow your shadcn icon library, or pass `variant="emoji"`.
 
 ![Stacked and inline feedback flows](.github/assets/demo.gif)
 
 [Watch the demo video](.github/assets/demo.mp4).
 
-Installation adds 1 widget wrapper + 14 shared feedback-system files, using your
-local shadcn Button, Textarea, Label, utilities, and theme tokens plus `lucide-react`.
-You own the installed source; no runtime Sentimeter package or iframe is needed.
+Emoji Feedback uses only your local shadcn Button, Textarea, utilities and theme
+tokens. The other widgets still install a wrapper plus the shared
+feedback-system folder until they are rebuilt as primitives. You own the
+installed source; no runtime Sentimeter package or iframe is needed.
 
 ## Design System
 
@@ -57,17 +85,19 @@ specimens or read [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) for source ownership and
 the contribution contract.
 
 For installed feedback widgets, the host remains in control of its global theme.
-The widget inherits your app’s colors, font, and radius. Pick the stacked card
-or the inline bar, and swap in your own glyphs:
+The widget inherits your app’s colors, font, and radius. Pick the card or the
+inline bar, and swap in your own glyphs:
 
 ```tsx
-<EmojiFeedback layout="inline" followUp="always" />
+<EmojiFeedback variant="inline">…</EmojiFeedback>
 <StarRating glyph={{ glyph: "❤️", label: "heart" }} />
 ```
 
 The widget downloads no fonts and ships no stylesheet.
 
-The installed `feedback-system/design-system.ts` owns the recipes. Use typed
+Emoji Feedback styles itself with your shadcn tokens and exposes `data-state`,
+`data-variant` and `data-note` for your own CSS. For the other widgets, the
+installed `feedback-system/design-system.ts` owns the recipes. Use typed
 `FeedbackStyle` overrides through the `style` prop for local `--feedback-*`
 tokens, or reuse the compound components for a new widget composition. See the
 [widget design reference](https://try-sentimeter.vercel.app/design-system/widgets)

@@ -59,6 +59,11 @@ components/sentimeter/
 └── <widget>.tsx
 ```
 
+`emoji-feedback.tsx` is a `registry:ui` primitive: it installs alone at
+`components/ui/emoji-feedback.tsx` and needs only `button` and `textarea`. Its
+`IconPlaceholder` elements and import are rewritten by `shadcn add` to the
+host's `iconLibrary` (lucide, tabler, hugeicons, phosphor or remixicon).
+
 Registry Items contain host-local imports such as `@/components/ui/button`.
 Preset imports such as `./feedback-system` intentionally remain
 directory-resolved through `feedback-system/index.ts`.

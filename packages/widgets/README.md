@@ -9,8 +9,8 @@ published to npm.
 
 ```text
 src/
-  emoji-feedback.tsx      Widget wrappers, one per registry item
-  like-dislike.tsx
+  emoji-feedback.tsx      One-file parts primitive; installs to components/ui
+  like-dislike.tsx        Widget wrappers on the shared feedback system
   star-rating.tsx
   feedback-system.ts      Shared entry: types, parts, and helpers
   design-system.ts        Widget recipes and FeedbackStyle tokens
