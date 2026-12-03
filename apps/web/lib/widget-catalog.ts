@@ -5,6 +5,17 @@ import type {
   WidgetSize,
 } from "@workspace/widgets";
 import { REGISTRY_URL } from "registry/site.config";
+import {
+  emojiAccessibility,
+  emojiBackendCode,
+  emojiBehavior,
+  emojiExamples,
+  emojiParts,
+  emojiPreviewCode,
+  type PrimitiveExample,
+  type PrimitivePart,
+  type PrimitiveVariant,
+} from "./emoji-feedback-docs";
 
 export {
   SITE_URL,
@@ -92,7 +103,16 @@ function getInstallMetadata(
 ): WidgetInstallMetadata {
   const items = withSentimeterDependencies(widget.registryName);
   const item = items[0]!;
-  const shared = getRegistryItem("feedback-system");
+  // A primitive such as Emoji Feedback is one components/ui file with no
+  // shared folder.
+  const usesShared = items.some((entry) =>
+    entry.registryDependencies.some((dependency) =>
+      dependency.endsWith("/feedback-system.json"),
+    ),
+  );
+  const shared = usesShared
+    ? getRegistryItem("feedback-system")
+    : { files: [], dependencies: [], registryDependencies: [] };
   const widgetFiles = items.flatMap((entry) =>
     entry.files.map((file) => file.target),
   );
@@ -104,16 +124,16 @@ function getInstallMetadata(
     registryName: item.name,
     targetFiles: [...new Set([...widgetFiles, ...sharedFiles])],
     widgetFiles,
-    sharedFolder: commonFolder(sharedFiles),
+    sharedFolder: sharedFiles.length ? commonFolder(sharedFiles) : "",
     packageDependencies: [
       ...new Set([
-        ...(shared.dependencies ?? []),
+        ...((shared.dependencies as readonly string[] | undefined) ?? []),
         ...items.flatMap((entry) => entry.dependencies ?? []),
       ]),
     ],
     shadcnDependencies: [
       ...new Set([
-        ...shared.registryDependencies,
+        ...(shared.registryDependencies as readonly string[]),
         ...items.flatMap((entry) => entry.registryDependencies),
       ]),
     ].filter((dependency) => !dependency.startsWith("http")),
@@ -161,7 +181,18 @@ export type WidgetDocConfig = {
   props: WidgetDocRow[];
   /** Page and Markdown prose for widgets outside the rating, form, and survey families. */
   guide?: WidgetGuide;
+  /** A parts primitive: examples are code, and parts replace the props table. */
+  primitive?: PrimitiveDoc;
   installMetadata: WidgetInstallMetadata;
+};
+
+export type PrimitiveDoc = {
+  previewCode: (variant: PrimitiveVariant) => string;
+  backendCode: (variant: PrimitiveVariant) => string;
+  examples: PrimitiveExample[];
+  parts: PrimitivePart[];
+  behavior: readonly string[];
+  accessibility: string;
 };
 
 export type WidgetGuide = {
@@ -172,7 +203,6 @@ export type WidgetGuide = {
 };
 
 const ratingComponents: readonly WidgetDocConfig["componentName"][] = [
-  "EmojiFeedback",
   "LikeDislike",
   "StarRating",
   "NpsScore",
@@ -184,8 +214,10 @@ export function isRatingWidget(widget: Pick<WidgetDocConfig, "componentName">) {
 }
 
 /** Widgets that stand alone as a card, as the design-system specimens show them. */
-export function isCardWidget(widget: Pick<WidgetDocConfig, "guide">) {
-  return !widget.guide;
+export function isCardWidget(
+  widget: Pick<WidgetDocConfig, "guide" | "primitive">,
+) {
+  return !widget.guide && !widget.primitive;
 }
 
 export const localExampleNote =
@@ -702,75 +734,27 @@ const widgetDefinitions: Record<
     slug: "emoji-feedback",
     name: "Emoji Feedback",
     description:
-      "An emoji rating component for React and shadcn/ui. A sad face asks what went wrong; a happy face says thanks.",
+      "A five-face feedback primitive for React and shadcn/ui, built from parts you place yourself. One file in components/ui.",
     registryName: "emoji-feedback",
     tabLabel: "Emoji",
     icon: "emoji",
     preview: "emoji",
     componentName: "EmojiFeedback",
-    examples: [
-      {
-        id: "inline",
-        title: "Inline",
-        description:
-          "A one-line bar for the end of an article or answer. A sad face opens a note; a happy face shows a check to send.",
-        props: { layout: "inline", title: "Was this helpful?" },
-      },
-      {
-        id: "inline-note",
-        title: "Inline with a note every time",
-        description:
-          "Every face opens the note box, so people can always say why.",
-        props: {
-          layout: "inline",
-          followUp: "always",
-          title: "Was this helpful?",
-        },
-      },
-      {
-        id: "always",
-        title: "Ask for a note after every pick",
-        description: "Happy faces open the note box too.",
-        props: { followUp: "always" },
-      },
-      {
-        id: "never",
-        title: "Send every pick at once",
-        description: "No note box. Each face sends straight away.",
-        props: { followUp: "never" },
-      },
-      {
-        id: "glyphs",
-        title: "Your own faces",
-        description:
-          "Pass five glyphs, worst to best. Emoji, icons, and images all work.",
-        props: { glyphs: ["😡", "🙁", "😐", "🙂", "🤩"] },
-      },
-      {
-        id: "question",
-        title: "Your own question",
-        description: "Set the title, and a description under it.",
-        props: {
-          title: "How was checkout?",
-          description: "Tell us how it went.",
-        },
-      },
-    ],
+    examples: [],
     example: {
       layout: "stacked",
       size: "default",
       followUp: "negative",
     },
-    props: [
-      ...propsForTitle("Rate your experience"),
-      {
-        prop: "glyphs",
-        type: "FaceGlyphs",
-        defaultValue: "-",
-        description:
-          "Five custom glyphs, worst to best (values 1–5), replacing the built-in faces 😖 😕 😐 😊 😍. Pass emoji, icons, images, or { glyph, label } to name each one.",
-      },
-    ],
+    props: [],
+    primitive: {
+      previewCode: emojiPreviewCode,
+      backendCode: emojiBackendCode,
+      examples: emojiExamples,
+      parts: emojiParts,
+      behavior: emojiBehavior,
+      accessibility: emojiAccessibility,
+    },
   },
   "like-dislike": {
     slug: "like-dislike",
@@ -1322,7 +1306,9 @@ export const widgetDocs: WidgetDocConfig[] = Object.values(
   widgetDefinitions,
 ).map((widget) => ({
   ...widget,
-  usageSnippet: getUsageSnippet(widget),
+  usageSnippet: widget.primitive
+    ? widget.primitive.previewCode("card")
+    : getUsageSnippet(widget),
   installMetadata: getInstallMetadata(widget),
 }));
 

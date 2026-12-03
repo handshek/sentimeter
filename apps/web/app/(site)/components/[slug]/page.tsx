@@ -48,7 +48,10 @@ export default async function WidgetDocsPage({
     <DocsPage
       role="main"
       tabIndex={-1}
-      toc={componentToc(widget.examples)}
+      toc={componentToc(
+        widget.primitive?.examples ?? widget.examples,
+        widget.primitive ? "Parts" : "Props",
+      )}
       breadcrumb={{ enabled: false }}
       tableOfContentPopover={{ enabled: false }}
     >

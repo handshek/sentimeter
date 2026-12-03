@@ -33,9 +33,13 @@ export const widgetToc = [
 /** A component page lists its examples between Preview and Installation. */
 export function componentToc(
   examples: readonly { id: string; title: string }[],
+  referenceTitle: "Props" | "Parts" = "Props",
 ) {
-  if (!examples.length) return widgetToc;
-  const [preview, ...rest] = widgetToc;
+  const toc = widgetToc.map((entry) =>
+    entry.url === "#props" ? { ...entry, title: referenceTitle } : entry,
+  );
+  if (!examples.length) return toc;
+  const [preview, ...rest] = toc;
   return [
     preview!,
     { title: "Examples", url: "#examples", depth: 2 },

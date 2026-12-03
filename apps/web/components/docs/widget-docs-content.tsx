@@ -35,6 +35,15 @@ import type { InstallCommands } from "@/lib/install-access";
 import { WidgetDemo } from "./widget-demo";
 import { CodeBlock } from "./code-block";
 import { PropsTable } from "./props-table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@workspace/ui/components/table";
+import type { PrimitiveVariant } from "@/lib/emoji-feedback-docs";
 
 function Segmented<T extends string>({
   label,
@@ -183,7 +192,217 @@ function WidgetExamples({ widget }: { widget: WidgetDocConfig }) {
   );
 }
 
+function PartsTable({ widget }: { widget: WidgetDocConfig }) {
+  return (
+    <div
+      role="region"
+      aria-label={`${widget.name} parts`}
+      tabIndex={0}
+      className="docs-props ds-panel max-w-full overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-52">Part</TableHead>
+            <TableHead className="w-60">Props</TableHead>
+            <TableHead className="min-w-64">Description</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {widget.primitive!.parts.map((row) => (
+            <TableRow key={row.part}>
+              <TableCell className="ds-code">{row.part}</TableCell>
+              <TableCell className="ds-code whitespace-normal break-words text-muted-foreground">
+                {row.props}
+              </TableCell>
+              <TableCell className="ds-body min-w-64 whitespace-normal">
+                {row.description}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
+
+/** A parts primitive: each example is its exact code, and parts replace props. */
+function PrimitiveDocsContent({
+  widget,
+  installCommands,
+}: {
+  widget: WidgetDocConfig;
+  installCommands: InstallCommands | null;
+}) {
+  const primitive = widget.primitive!;
+  const [variant, setVariant] = useState<PrimitiveVariant>("card");
+  const [phone, setPhone] = useState(false);
+  const layout = variant === "inline" ? "inline" : "stacked";
+
+  return (
+    <div className="docs-content">
+      <section id="preview" aria-label="Live Preview" className="min-w-0">
+        <PreviewPanel
+          label="Widget Example"
+          code={primitive.previewCode(variant)}
+          controls={
+            <>
+              <Segmented
+                label="Variant"
+                value={variant}
+                options={[
+                  ["card", "Card"],
+                  ["inline", "Inline"],
+                ]}
+                onChange={setVariant}
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Phone width"
+                aria-pressed={phone}
+                className={cn("max-sm:hidden", phone && "bg-accent")}
+                onClick={() => setPhone((value) => !value)}
+              >
+                <Smartphone aria-hidden="true" className="size-4" />
+              </Button>
+            </>
+          }
+        >
+          {(reset) => (
+            <div
+              className={cn(
+                "mx-auto w-full",
+                phone && "max-w-sm border-x border-border",
+              )}
+            >
+              <WidgetDemo
+                widget={widget}
+                options={{ layout }}
+                reset={reset}
+                framed={false}
+              />
+            </div>
+          )}
+        </PreviewPanel>
+        <p className="ds-caption px-1 pt-3 text-muted-foreground">
+          {localExampleNote}
+        </p>
+      </section>
+      <section aria-labelledby="examples" className="docs-section min-w-0">
+        <h2 id="examples" className="ds-section-title">
+          Examples
+        </h2>
+        {primitive.examples.map((example) => (
+          <div
+            key={example.id}
+            id={`example-${example.id}`}
+            className="min-w-0 space-y-3 scroll-mt-24"
+          >
+            <div className="space-y-1">
+              <h3 className="ds-heading">{example.title}</h3>
+              <p className="ds-body text-muted-foreground">
+                {example.description}
+              </p>
+            </div>
+            <PreviewPanel label={example.title} code={example.code}>
+              {(reset) => (
+                <WidgetDemo
+                  widget={widget}
+                  exampleId={example.id}
+                  reset={reset}
+                  framed={false}
+                />
+              )}
+            </PreviewPanel>
+          </div>
+        ))}
+      </section>
+      <section aria-labelledby="installation" className="docs-section min-w-0">
+        <h2 id="installation" className="ds-section-title">
+          Installation
+        </h2>
+        <WidgetInstallCommand
+          commands={installCommands}
+          metadata={widget.installMetadata}
+        />
+      </section>
+      <section aria-labelledby="usage" className="docs-section min-w-0">
+        <h2 id="usage" className="ds-section-title">
+          Usage
+        </h2>
+        <p className="ds-body text-muted-foreground">
+          Place the parts you want, in the order you want, and delete the rest.
+          Without <code>onSubmit</code>, nothing is sent or stored. To save
+          feedback, open the Your backend tab.
+        </p>
+        <Tabs defaultValue="local">
+          <TabsList aria-label="Submission Example">
+            <TabsTrigger value="local">Local example</TabsTrigger>
+            <TabsTrigger value="custom">Your backend</TabsTrigger>
+          </TabsList>
+          <TabsContent value="local">
+            <CodeBlock
+              code={primitive.previewCode(variant)}
+              label="Local example"
+            />
+          </TabsContent>
+          <TabsContent value="custom" className="docs-section">
+            <p className="ds-body text-muted-foreground">
+              Implement <code>/api/feedback</code> in your app. Validate and
+              store the feedback before returning success. onSubmit receives{" "}
+              <code>{"{ rating, note }"}</code>; throw to show the error and Try
+              again.
+            </p>
+            <CodeBlock
+              code={primitive.backendCode(variant)}
+              label="Your backend"
+            />
+          </TabsContent>
+        </Tabs>
+        <div className="space-y-4">
+          {primitive.behavior.map((paragraph) => (
+            <p key={paragraph} className="ds-body text-muted-foreground">
+              {paragraph}
+            </p>
+          ))}
+          <p className="ds-body text-muted-foreground">
+            {primitive.accessibility}
+          </p>
+        </div>
+      </section>
+      <section aria-labelledby="props" className="docs-section min-w-0">
+        <h2 id="props" className="ds-section-title">
+          Parts
+        </h2>
+        <PartsTable widget={widget} />
+      </section>
+    </div>
+  );
+}
+
 export function WidgetDocsContent({
+  widget,
+  installCommands,
+}: {
+  widget: WidgetDocConfig;
+  installCommands: InstallCommands | null;
+}) {
+  if (widget.primitive) {
+    return (
+      <PrimitiveDocsContent widget={widget} installCommands={installCommands} />
+    );
+  }
+  return (
+    <WidgetDocsContentForProps
+      widget={widget}
+      installCommands={installCommands}
+    />
+  );
+}
+
+function WidgetDocsContentForProps({
   widget,
   installCommands,
 }: {

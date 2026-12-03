@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  EmojiFeedback,
   FeedbackForm,
   LikeDislike,
   NpsScore,
@@ -10,7 +9,6 @@ import {
   SelectionFeedback,
   StarRating,
   Survey,
-  type FaceGlyphs,
   type ThumbGlyphs,
   type WidgetState,
 } from "@workspace/widgets";
@@ -23,6 +21,7 @@ import {
   type WidgetDocConfig,
   type WidgetExampleProps,
 } from "@/lib/widget-catalog";
+import { EmojiFeedbackExample } from "./emoji-feedback-example";
 
 type DemoOptions = WidgetDemoOptions & WidgetExampleProps;
 
@@ -81,10 +80,12 @@ function DemoWidget({
   switch (preview) {
     case "emoji":
       return (
-        <EmojiFeedback
-          {...rating}
-          {...text}
-          glyphs={options.glyphs as FaceGlyphs | undefined}
+        <EmojiFeedbackExample
+          id={exampleId}
+          variant={layout === "inline" ? "inline" : "card"}
+          onStateChange={(state) =>
+            onStateChange(state === "sending" ? "submitting" : "idle")
+          }
         />
       );
     case "thumbs":
@@ -193,7 +194,7 @@ function WidgetDemoInstance({
     if (!focusAfterReset.current) return;
     container.current
       ?.querySelector<HTMLElement>(
-        'button[aria-pressed], [role="radio"], textarea',
+        'button[aria-pressed], [role="radio"], input[type="radio"], textarea',
       )
       ?.focus();
     focusAfterReset.current = false;
