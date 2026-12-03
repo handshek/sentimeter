@@ -19,6 +19,7 @@ import {
   EmojiFeedbackSkip,
   EmojiFeedbackThanks,
   EmojiFeedbackTitle,
+  useEmojiFeedback,
   type EmojiFeedbackProps,
   type EmojiFeedbackSubmission,
 } from "./index";
@@ -294,4 +295,161 @@ test("the faces alone submit with a native form", () => {
   assert.equal((face("Good") as HTMLInputElement).checked, true);
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   assert.equal(submitted?.get("experience"), "4");
+});
+
+test("a disabled widget never sends, not even through Skip", async () => {
+  const sent: EmojiFeedbackSubmission[] = [];
+  const onSubmit = (feedback: EmojiFeedbackSubmission) =>
+    void sent.push(feedback);
+  const view = render(<Widget onSubmit={onSubmit} />);
+  fireEvent.click(face("Bad"));
+  view.rerender(<Widget onSubmit={onSubmit} disabled />);
+
+  const skip = screen.getByRole("button", {
+    name: "Skip",
+  }) as HTMLButtonElement;
+  assert.equal(skip.disabled, true);
+  await act(async () => {
+    fireEvent.click(skip);
+  });
+  assert.deepEqual(sent, []);
+});
+
+test("a note hidden by a later happy pick is not sent", async () => {
+  const sent: EmojiFeedbackSubmission[] = [];
+  render(
+    <Widget
+      note={{ when: "negative" }}
+      onSubmit={(feedback) => void sent.push(feedback)}
+    />,
+  );
+  fireEvent.click(face("Bad"));
+  fireEvent.change(screen.getByRole("textbox"), {
+    target: { value: "Draft I gave up on" },
+  });
+  fireEvent.click(face("Great"));
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: /Send/ }));
+  });
+  assert.deepEqual(sent, [{ rating: 5, note: "" }]);
+});
+
+test("keyboard focus stays on Send while sending, then moves to the thank-you", async () => {
+  let fail!: (error: Error) => void;
+  let finish!: () => void;
+  let attempt = 0;
+  render(
+    <Widget
+      onSubmit={() =>
+        new Promise<void>((resolve, reject) => {
+          attempt += 1;
+          if (attempt === 1) fail = reject;
+          else finish = resolve;
+        })
+      }
+    />,
+  );
+  fireEvent.click(face("Good"));
+  const send = screen.getByRole("button", { name: /Send/ });
+  act(() => send.focus());
+  act(() => {
+    fireEvent.click(send);
+  });
+  assert.equal(send.getAttribute("aria-disabled"), "true");
+  assert.equal(document.activeElement, send);
+
+  await act(async () => fail(new Error("offline")));
+  assert.equal(document.activeElement, send, "focus is ready for Try again");
+
+  act(() => {
+    fireEvent.click(send);
+  });
+  await act(async () => finish());
+  assert.equal(document.activeElement, screen.getByRole("status"));
+});
+
+test("the thank-you leaves focus alone when it moved outside while sending", async () => {
+  let finish!: () => void;
+  render(
+    <>
+      <button type="button">Keep reading</button>
+      <Widget
+        onSubmit={() =>
+          new Promise<void>((resolve) => {
+            finish = resolve;
+          })
+        }
+      />
+    </>,
+  );
+  fireEvent.click(face("Good"));
+  const send = screen.getByRole("button", { name: /Send/ });
+  act(() => send.focus());
+  act(() => {
+    fireEvent.click(send);
+  });
+  const outside = screen.getByRole("button", { name: "Keep reading" });
+  act(() => outside.focus());
+  await act(async () => finish());
+  assert.equal(document.activeElement, outside);
+});
+
+test("a form reset clears a pick made on the faces alone, even after a re-render", () => {
+  const view = render(
+    <form>
+      <EmojiFeedbackFaces name="experience" aria-label="How was Acme?" />
+    </form>,
+  );
+  fireEvent.click(face("Good"));
+  assert.equal((face("Good") as HTMLInputElement).checked, true);
+  act(() => {
+    (document.querySelector("form") as HTMLFormElement).reset();
+  });
+  view.rerender(
+    <form>
+      <EmojiFeedbackFaces
+        name="experience"
+        aria-label="How was Acme overall?"
+      />
+    </form>,
+  );
+  assert.equal((face("Good") as HTMLInputElement).checked, false);
+});
+
+test("a reply that lands after reset does not bring the old send back", async () => {
+  let finish!: () => void;
+  function ResetButton() {
+    const { reset } = useEmojiFeedback();
+    return (
+      <button type="button" onClick={reset}>
+        Start over
+      </button>
+    );
+  }
+  render(
+    <EmojiFeedback
+      onSubmit={() =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        })
+      }
+    >
+      <EmojiFeedbackFaces aria-label="Rate" />
+      <EmojiFeedbackFooter>
+        <EmojiFeedbackSend />
+      </EmojiFeedbackFooter>
+      <EmojiFeedbackThanks />
+      <ResetButton />
+    </EmojiFeedback>,
+  );
+  fireEvent.click(face("Good"));
+  act(() => {
+    fireEvent.click(screen.getByRole("button", { name: /Send/ }));
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Start over" }));
+  await act(async () => finish());
+
+  const root = document.querySelector('[data-slot="emoji-feedback"]');
+  assert.equal(root?.getAttribute("data-state"), "idle");
+  assert.equal(screen.queryByRole("status"), null);
 });

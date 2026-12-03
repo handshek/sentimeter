@@ -38,6 +38,8 @@ type EmojiFeedbackContextValue = {
   send: (options?: { skipNote?: boolean }) => void;
   reset: () => void;
   register: (part: string, config?: NoteConfig) => () => void;
+  /** True once, after a send that began with focus in the widget. */
+  takeThanksFocus: () => boolean;
 };
 
 type NoteConfig = { when: EmojiFeedbackNoteWhen; required: boolean };
@@ -212,9 +214,14 @@ function EmojiFeedback({
   disabled = false,
   className,
   children,
+  ref,
   ...props
 }: EmojiFeedbackProps) {
   const id = React.useId();
+  const rootRef = React.useRef<HTMLDivElement | null>(null);
+  // Each send gets a number; a reset bumps it so a late reply is ignored.
+  const request = React.useRef(0);
+  const thanksFocus = React.useRef(false);
   const [uncontrolledRating, setUncontrolledRating] = React.useState<
     number | null
   >(defaultValue);
@@ -260,8 +267,11 @@ function EmojiFeedback({
 
   const deliver = React.useCallback(
     async (submission: EmojiFeedbackSubmission) => {
-      if (sending.current) return;
+      if (sending.current || disabled) return;
       sending.current = true;
+      const current = ++request.current;
+      const root = rootRef.current;
+      const focusStarted = Boolean(root?.contains(document.activeElement));
       setStatus("sending");
       setError(null);
       try {
@@ -276,23 +286,32 @@ function EmojiFeedback({
             submission,
           );
         }
+        if (current !== request.current) return;
+        // Move focus to the thank-you only if it hasn't gone elsewhere.
+        const active = document.activeElement;
+        thanksFocus.current =
+          focusStarted &&
+          (active === document.body || Boolean(root?.contains(active)));
         setStatus("sent");
       } catch (caught) {
+        if (current !== request.current) return;
         setError(caught);
         setStatus("error");
       } finally {
-        sending.current = false;
+        if (current === request.current) sending.current = false;
       }
     },
-    [onSubmit],
+    [onSubmit, disabled],
   );
 
   const send = React.useCallback(
     (options?: { skipNote?: boolean }) => {
       if (rating === null) return;
-      void deliver({ rating, note: options?.skipNote ? "" : note.trim() });
+      // A note the person can no longer see is never sent.
+      const visibleNote = options?.skipNote || !noteOpen ? "" : note.trim();
+      void deliver({ rating, note: visibleNote });
     },
-    [deliver, rating, note],
+    [deliver, rating, note, noteOpen],
   );
 
   const pick = React.useCallback(
@@ -304,6 +323,8 @@ function EmojiFeedback({
   );
 
   const reset = React.useCallback(() => {
+    request.current += 1;
+    sending.current = false;
     setRating(null);
     setNote("");
     setError(null);
@@ -340,6 +361,11 @@ function EmojiFeedback({
       send,
       reset,
       register,
+      takeThanksFocus: () => {
+        const take = thanksFocus.current;
+        thanksFocus.current = false;
+        return take;
+      },
     }),
     [
       variant,
@@ -377,6 +403,11 @@ function EmojiFeedback({
             : undefined
         }
         aria-busy={state === "sending"}
+        ref={(node) => {
+          rootRef.current = node;
+          if (typeof ref === "function") return ref(node);
+          if (ref) ref.current = node;
+        }}
         className={cn(
           "group/emoji-feedback relative flex w-full max-w-sm bg-card text-sm text-card-foreground shadow-xs ring-1 ring-foreground/10",
           variant === "card" &&
@@ -482,16 +513,29 @@ function EmojiFeedbackFaces({
   // Arrow keys move and check a native radio. With submitOnPick that must not
   // send, so an arrow only moves the pick and Enter or Space sends it.
   const arrowed = React.useRef(false);
+  const group = React.useRef<HTMLDivElement>(null);
+
+  // Alone in a form, the pick lives in state, so a form reset must clear it.
+  React.useEffect(() => {
+    if (root) return;
+    const form = group.current?.closest("form");
+    if (!form) return;
+    const onReset = () => setUncontrolled(defaultValue);
+    form.addEventListener("reset", onReset);
+    return () => form.removeEventListener("reset", onReset);
+  }, [root, defaultValue]);
 
   if (root?.state === "sent") return null;
 
   const current = root?.rating ?? (value !== undefined ? value : uncontrolled);
-  const isDisabled = Boolean(
-    disabled || root?.disabled || root?.state === "sending",
-  );
+  // While sending, faces stay focusable so keyboard focus isn't lost; picks
+  // are ignored instead.
+  const isDisabled = Boolean(disabled || root?.disabled);
+  const isSending = root?.state === "sending";
   const inline = root?.variant === "inline";
 
   const select = (next: number) => {
+    if (isSending) return;
     notify(onValueChange, next);
     if (!root) {
       if (value === undefined) setUncontrolled(next);
@@ -519,13 +563,16 @@ function EmojiFeedbackFaces({
       }}
     >
       <div
+        ref={group}
         data-slot="emoji-feedback-faces"
         role="radiogroup"
         aria-labelledby={
           root?.parts.has("title") ? root.ids.title : props["aria-labelledby"]
         }
         aria-required={required || undefined}
+        aria-disabled={isSending || undefined}
         className={cn(
+          "aria-disabled:opacity-60",
           inline
             ? "flex items-center gap-0.5 py-2 pe-2"
             : "grid auto-cols-fr grid-flow-col rounded-lg border bg-transparent dark:bg-input/30 group-data-[note=open]/emoji-feedback:rounded-b-none group-has-[[data-slot=emoji-feedback-note]:focus-visible]/emoji-feedback:border-ring",
@@ -674,13 +721,14 @@ function EmojiFeedbackNote({
           context.state === "error" ? context.ids.error : undefined
         }
         value={context.note}
-        disabled={context.state === "sending" || context.disabled}
+        readOnly={context.state === "sending"}
+        disabled={context.disabled}
         onChange={(event) => {
           notify(onChange, event);
           context.setNote(event.target.value);
         }}
         className={cn(
-          "h-20 min-h-0 resize-none field-sizing-fixed shadow-none",
+          "h-20 min-h-0 resize-none field-sizing-fixed shadow-none read-only:opacity-60",
           inline
             ? "rounded-lg"
             : "rounded-t-none border-t-0 focus-visible:ring-0",
@@ -799,7 +847,11 @@ function EmojiFeedbackSkip({
       type="button"
       variant="ghost"
       size="sm"
-      disabled={context.state === "sending" || context.rating === null}
+      disabled={
+        context.state === "sending" ||
+        context.rating === null ||
+        context.disabled
+      }
       onClick={(event) => {
         notify(onClick, event);
         if (!event.defaultPrevented) context.send({ skipNote: true });
@@ -843,17 +895,15 @@ function EmojiFeedbackSend({
       data-slot="emoji-feedback-send"
       type="button"
       size="sm"
-      disabled={
-        context.state === "sending" ||
-        context.rating === null ||
-        context.disabled ||
-        noteMissing
-      }
+      disabled={context.rating === null || context.disabled || noteMissing}
+      // Sending keeps the button focusable, so focus stays on it for Try again.
+      aria-disabled={context.state === "sending" || undefined}
       onClick={(event) => {
+        if (context.state === "sending") return;
         notify(onClick, event);
         if (!event.defaultPrevented) context.send();
       }}
-      className={cn("grid", className)}
+      className={cn("grid aria-disabled:opacity-70", className)}
       {...props}
     >
       <span data-active={label === "idle"} className={cellClass}>
@@ -884,15 +934,23 @@ function EmojiFeedbackThanks({
   ...props
 }: React.ComponentProps<"div">) {
   const context = useEmojiFeedbackContext();
-  if (context.state !== "sent") return null;
+  const takeThanksFocus = context.takeThanksFocus;
+  const node = React.useRef<HTMLDivElement>(null);
+  const sent = context.state === "sent";
+  React.useEffect(() => {
+    if (sent && takeThanksFocus()) node.current?.focus();
+  }, [sent, takeThanksFocus]);
+  if (!sent) return null;
   const inline = context.variant === "inline";
 
   return (
     <div
+      ref={node}
       data-slot="emoji-feedback-thanks"
       role="status"
+      tabIndex={-1}
       className={cn(
-        "flex items-center text-sm leading-5 font-medium [overflow-wrap:anywhere]",
+        "flex items-center text-sm leading-5 font-medium outline-none [overflow-wrap:anywhere]",
         enterMotion,
         "slide-in-from-bottom-1 duration-300",
         inline
