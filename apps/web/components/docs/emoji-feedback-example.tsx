@@ -10,7 +10,7 @@ import {
   EmojiFeedbackFooter,
   EmojiFeedbackNote,
   EmojiFeedbackSend,
-  EmojiFeedbackSkip,
+  EmojiFeedbackCancel,
   EmojiFeedbackThanks,
   EmojiFeedbackTitle,
   useEmojiFeedback,
@@ -30,7 +30,7 @@ function Actions() {
     <>
       <EmojiFeedbackError />
       <EmojiFeedbackFooter>
-        <EmojiFeedbackSkip />
+        <EmojiFeedbackCancel />
         <EmojiFeedbackSend />
       </EmojiFeedbackFooter>
       <EmojiFeedbackThanks />
@@ -53,7 +53,13 @@ function StateReporter({
   onStateChange?: (state: EmojiFeedbackState) => void;
 }) {
   const { state } = useEmojiFeedback();
-  useEffect(() => onStateChange?.(state), [state, onStateChange]);
+  // Report only when the state changes: hosts often pass a new callback each
+  // render, and depending on it would loop through their own updates.
+  const latest = useRef(onStateChange);
+  useEffect(() => {
+    latest.current = onStateChange;
+  });
+  useEffect(() => latest.current?.(state), [state]);
   return null;
 }
 
@@ -189,7 +195,7 @@ export function EmojiFeedbackExample({
           <EmojiFeedbackError />
           <EmojiFeedbackFooter>
             <NoteCount />
-            <EmojiFeedbackSkip />
+            <EmojiFeedbackCancel />
             <EmojiFeedbackSend />
           </EmojiFeedbackFooter>
           <EmojiFeedbackThanks />
@@ -219,7 +225,7 @@ export function EmojiFeedbackExample({
             }
           </EmojiFeedbackError>
           <EmojiFeedbackFooter>
-            <EmojiFeedbackSkip />
+            <EmojiFeedbackCancel />
             <EmojiFeedbackSend />
           </EmojiFeedbackFooter>
           <EmojiFeedbackThanks />
@@ -294,7 +300,7 @@ export function ComposedEmojiFeedback({
       />
       <EmojiFeedbackError />
       <EmojiFeedbackFooter>
-        <EmojiFeedbackSkip />
+        <EmojiFeedbackCancel />
         <EmojiFeedbackSend />
       </EmojiFeedbackFooter>
       <EmojiFeedbackThanks>{thanks}</EmojiFeedbackThanks>

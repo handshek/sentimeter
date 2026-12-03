@@ -1,5 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
+import { ComposedEmojiFeedback } from "@/components/docs/emoji-feedback-example";
 import {
   PopoverWidgetDemo,
   type WidgetCommon,
@@ -95,4 +97,24 @@ test("Follow-up negative asks for a note only after a low pick", () => {
   expect(screen.queryByRole("textbox")).toBeNull();
   fireEvent.click(screen.getByRole("radio", { name: "Awful" }));
   expect(screen.getByRole("textbox")).toBeTruthy();
+});
+
+test("a new state callback on every render reports each state once", async () => {
+  const reports: string[] = [];
+  function Host() {
+    const [, setCount] = useState(0);
+    return (
+      <ComposedEmojiFeedback
+        title="Rate"
+        onStateChange={(state) => {
+          reports.push(state);
+          setCount((count) => count + 1);
+        }}
+      />
+    );
+  }
+  render(<Host />);
+  fireEvent.click(screen.getByRole("radio", { name: "Good" }));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(reports).toEqual(["idle", "picked"]);
 });
