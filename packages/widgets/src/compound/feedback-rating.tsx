@@ -44,6 +44,7 @@ function InlineConfirm() {
       size="icon-sm"
       disabled={disabled || sending}
       aria-busy={sending || undefined}
+      data-slot="feedback-confirm"
       aria-label={submitError ? "Try again" : "Send"}
       title={submitError ? "Try again" : "Send"}
       onClick={() => void submitSelected()}

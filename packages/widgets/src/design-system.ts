@@ -75,7 +75,7 @@ export const feedbackStyles = {
   // until its footer opens.
   rootStacked: "@container/feedback",
   rootInline:
-    "w-fit rounded-[calc(var(--feedback-radius)*2)] has-[[data-slot=feedback-footer]]:w-full has-[[data-slot=feedback-footer]]:rounded-[var(--feedback-radius)]",
+    "w-fit rounded-[calc(var(--feedback-radius)*2)] has-[[data-slot=feedback-confirm]]:max-w-[calc(var(--feedback-max-width)+2.5rem)] has-[[data-slot=feedback-footer]]:w-full has-[[data-slot=feedback-footer]]:rounded-[var(--feedback-radius)]",
   contentInline: "flex min-w-0 flex-col",
   // A finished card shows only its thank-you, centred at the idle height.
   content:
