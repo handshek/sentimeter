@@ -467,3 +467,21 @@ test("a reply that lands after reset does not bring the old send back", async ()
   assert.equal(root?.getAttribute("data-state"), "idle");
   assert.equal(screen.queryByRole("status"), null);
 });
+
+test("Cancel and Send placed outside the footer leave once feedback is sent", async () => {
+  render(
+    <EmojiFeedback>
+      <EmojiFeedbackFaces aria-label="Rate" />
+      <EmojiFeedbackCancel />
+      <EmojiFeedbackSend />
+      <EmojiFeedbackThanks />
+    </EmojiFeedback>,
+  );
+  fireEvent.click(face("Good"));
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: /Send/ }));
+  });
+  assert.ok(screen.getByRole("status"));
+  assert.equal(screen.queryByRole("button", { name: "Cancel" }), null);
+  assert.equal(screen.queryByRole("button", { name: /Send/ }), null);
+});

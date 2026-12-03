@@ -325,12 +325,12 @@ function EmojiFeedback({
   // Cancel removes the button that had focus, so focus returns to the faces.
   const focusFaces = React.useRef(false);
   const cancel = React.useCallback(() => {
-    if (sending.current) return;
+    if (sending.current || status === "sent") return;
     focusFaces.current = true;
     setRating(null);
     setError(null);
     setStatus("open");
-  }, [setRating]);
+  }, [setRating, status]);
 
   const reset = React.useCallback(() => {
     request.current += 1;
@@ -863,7 +863,8 @@ function EmojiFeedbackCancel({
   ...props
 }: React.ComponentProps<typeof Button>) {
   const context = useEmojiFeedbackContext();
-  if (context.rating === null) return null;
+  // Also hidden after a send, wherever it is placed.
+  if (context.rating === null || context.state === "sent") return null;
   return (
     <Button
       data-slot="emoji-feedback-cancel"
@@ -897,6 +898,9 @@ function EmojiFeedbackSend({
   ...props
 }: EmojiFeedbackSendProps) {
   const context = useEmojiFeedbackContext();
+  // A sent widget shows only its thank-you, even when Send sits outside the
+  // footer.
+  if (context.state === "sent") return null;
   const noteMissing = context.noteRequired && context.note.trim() === "";
   const label =
     context.state === "sending"
