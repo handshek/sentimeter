@@ -261,3 +261,20 @@ test("Selection Feedback docs wrap content and describe the quoted payload", () 
     url: "/components/selection-feedback",
   });
 });
+
+test("every emoji snippet defines the handlers it uses, so a copy runs", () => {
+  const primitive = getWidgetDoc("emoji-feedback")!.primitive!;
+  const snippets = [
+    primitive.previewCode.card,
+    primitive.previewCode.inline,
+    primitive.backendCode.card,
+    primitive.backendCode.inline,
+    ...primitive.examples.map((example) => example.code),
+  ];
+  for (const code of snippets) {
+    for (const [, handler] of code.matchAll(/(?:onSubmit|action)=\{(\w+)\}/g)) {
+      expect(code).toContain(`function ${handler}(`);
+    }
+  }
+  expect(primitive.previewCode.card).not.toContain("onSubmit");
+});

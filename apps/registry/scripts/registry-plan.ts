@@ -244,7 +244,16 @@ export const SOURCE_MAPPINGS: readonly SourceMapping[] = [
 
 const EMOJI_FEEDBACK_DOCS = `Added components/ui/emoji-feedback.tsx. Compose it, and delete any part you don't need:
 
-<EmojiFeedback onSubmit={async ({ rating, note }) => save({ rating, note })}>
+<EmojiFeedback
+  onSubmit={async (feedback) => {
+    // feedback is { rating, note }. Throw to show the error and Try again.
+    const response = await fetch("/api/feedback", {
+      method: "POST",
+      body: JSON.stringify(feedback),
+    })
+    if (!response.ok) throw new Error("Couldn't save your feedback.")
+  }}
+>
   <EmojiFeedbackTitle>Please leave feedback</EmojiFeedbackTitle>
   <EmojiFeedbackFaces />
   <EmojiFeedbackNote placeholder="Tell us more (optional)" />

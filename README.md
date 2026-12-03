@@ -46,7 +46,13 @@ import {
 export function FeedbackExample() {
   return (
     <EmojiFeedback
-      onSubmit={async ({ rating, note }) => save({ rating, note })}
+      onSubmit={async (feedback) => {
+        const response = await fetch("/api/feedback", {
+          method: "POST",
+          body: JSON.stringify(feedback),
+        });
+        if (!response.ok) throw new Error("Couldn't save your feedback.");
+      }}
     >
       <EmojiFeedbackTitle>How was this page?</EmojiFeedbackTitle>
       <EmojiFeedbackFaces />
