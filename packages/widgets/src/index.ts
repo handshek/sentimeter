@@ -41,7 +41,23 @@ export {
   type WidgetSize,
 } from "./feedback-system";
 
-export { EmojiFeedback } from "./emoji-feedback";
+export {
+  EmojiFeedback,
+  EmojiFeedbackTitle,
+  EmojiFeedbackDescription,
+  EmojiFeedbackFaces,
+  EmojiFeedbackFace,
+  EmojiFeedbackNote,
+  EmojiFeedbackError,
+  EmojiFeedbackFooter,
+  EmojiFeedbackSkip,
+  EmojiFeedbackSend,
+  EmojiFeedbackThanks,
+  useEmojiFeedback,
+  type EmojiFeedbackProps,
+  type EmojiFeedbackSubmission,
+  type EmojiFeedbackState,
+} from "./emoji-feedback";
 export { LikeDislike } from "./like-dislike";
 export { StarRating } from "./star-rating";
 
