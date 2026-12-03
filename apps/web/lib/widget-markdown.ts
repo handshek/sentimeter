@@ -5,7 +5,6 @@ import {
   surveyOptionsDescription,
   surveyCompletionDescription,
   getCompoundSnippet,
-  getInstallCommands,
   getUsageSnippet,
   isRatingWidget,
   namespaceConfig,
@@ -15,14 +14,24 @@ import {
   widgetDocs,
   type WidgetDocConfig,
 } from "./widget-catalog";
+import {
+  INSTALL_COMING_SOON,
+  installCommandsFor,
+  installCommandsLive,
+  namespacedCommandFor,
+  type InstallEnvironment,
+} from "./install-access";
 
 const code = (language: string, source: string) =>
   `\`\`\`${language}\n${source}\n\`\`\``;
 const cell = (value: string) => value.replace(/\|/g, "\\|").replace(/\n/g, " ");
 
-export function getWidgetMarkdown(widget: WidgetDocConfig) {
+export function getWidgetMarkdown(
+  widget: WidgetDocConfig,
+  environment: InstallEnvironment = process.env,
+) {
   const metadata = widget.installMetadata;
-  const commands = getInstallCommands(widget.registryName);
+  const commands = installCommandsFor(widget.registryName, environment);
   const rating = isRatingWidget(widget);
   const { guide } = widget;
   return `# ${widget.name}
@@ -39,7 +48,7 @@ Installed code uses your local shadcn components and theme tokens. No Sentimeter
 
 ## Installation
 
-${packageManagers.map((manager) => `### ${manager}\n\n${code("sh", commands[manager])}`).join("\n\n")}
+${commands ? packageManagers.map((manager) => `### ${manager}\n\n${code("sh", commands[manager])}`).join("\n\n") : INSTALL_COMING_SOON}
 
 Adds ${metadata.widgetFiles.map((path) => `\`${path}\``).join(", ")} and the shared \`${metadata.sharedFolder}\` folder (${metadata.targetFiles.length} files in total).
 shadcn dependencies: ${metadata.shadcnDependencies.join(", ")}.
@@ -116,7 +125,8 @@ Preserve accessible names, ${rating ? "aria-pressed, " : ""}visible keyboard foc
 `;
 }
 
-export function getAgentIndex() {
+export function getAgentIndex(environment: InstallEnvironment = process.env) {
+  const live = installCommandsLive(environment);
   return `# Sentimeter
 
 > Open-source feedback components and blocks for React and shadcn/ui. Install the source with the shadcn CLI and connect your own backend.
@@ -138,7 +148,7 @@ ${widgetDocs.map((widget) => `- [${widget.name}](${SITE_URL}/components/${widget
 
 A block installs a ready-made host file for one spot in your app and pulls in its feedback component. Block source is editable and uses your local shadcn theme. Feedback completes locally unless you pass a custom submit handler; the host owns subscription cancellation.
 
-${blockDocs.map((block) => `- [${block.name}](${SITE_URL}/components/blocks/${block.slug}/markdown): ${block.situationGroup}. ${block.description} Install: \`${block.installCommand}\`.`).join("\n")}
+${blockDocs.map((block) => `- [${block.name}](${SITE_URL}/components/blocks/${block.slug}/markdown): ${block.situationGroup}. ${block.description}${live ? ` Install: \`${installCommandsFor(block.registryName, environment)!.bun}\`.` : ""}`).join("\n")}
 
 ## shadcn Namespace and Agents
 
@@ -146,11 +156,15 @@ Add this entry under registries in your existing components.json:
 
 ${code("json", namespaceConfig)}
 
-Then use bunx shadcn@latest add @sentimeter/emoji-feedback (or ${widgetDocs
-    .slice(1)
-    .map((widget) => `@sentimeter/${widget.registryName}`)
-    .join(", ")}).
-Full-URL commands in each widget document work without namespace configuration.
+${
+  live
+    ? `Then use ${namespacedCommandFor("emoji-feedback", environment)} (or ${widgetDocs
+        .slice(1)
+        .map((widget) => `@sentimeter/${widget.registryName}`)
+        .join(", ")}).
+Full-URL commands in each widget document work without namespace configuration.`
+    : INSTALL_COMING_SOON
+}
 Use shadcn's existing MCP integration: https://ui.shadcn.com/docs/mcp. No custom Sentimeter MCP server is needed.
 `;
 }

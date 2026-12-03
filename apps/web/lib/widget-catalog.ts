@@ -157,7 +157,6 @@ export type WidgetDocConfig = {
   example: WidgetDemoOptions;
   /** Variations shown under the preview, each with its exact code. */
   examples: WidgetExample[];
-  installSnippet: string;
   usageSnippet: string;
   props: WidgetDocRow[];
   /** Page and Markdown prose for widgets outside the rating, form, and survey families. */
@@ -697,7 +696,7 @@ const selectionGuide: WidgetGuide = {
 
 const widgetDefinitions: Record<
   WidgetSlug,
-  Omit<WidgetDocConfig, "installMetadata" | "installSnippet" | "usageSnippet">
+  Omit<WidgetDocConfig, "installMetadata" | "usageSnippet">
 > = {
   "emoji-feedback": {
     slug: "emoji-feedback",
@@ -1323,7 +1322,6 @@ export const widgetDocs: WidgetDocConfig[] = Object.values(
   widgetDefinitions,
 ).map((widget) => ({
   ...widget,
-  installSnippet: getInstallCommands(widget.registryName).bun,
   usageSnippet: getUsageSnippet(widget),
   installMetadata: getInstallMetadata(widget),
 }));

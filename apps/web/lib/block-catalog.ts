@@ -1,5 +1,5 @@
 import registry from "registry/registry.json";
-import { getInstallCommands, type WidgetDocRow } from "./widget-catalog";
+import type { WidgetDocRow } from "./widget-catalog";
 
 export type BlockSlug =
   | "floating-feedback"
@@ -19,8 +19,6 @@ export type BlockDocConfig = {
   kind: "Block";
   situationGroup: BlockSituation;
   registryName: string;
-  installCommand: string;
-  namespacedInstallCommand: string;
   props: WidgetDocRow[];
 };
 
@@ -191,8 +189,6 @@ export const blockDocs: BlockDocConfig[] = blockDefinitions.map((block) => ({
   ...block,
   kind: "Block",
   registryName: block.slug,
-  installCommand: getInstallCommands(block.slug).bun,
-  namespacedInstallCommand: `bunx shadcn@latest add @sentimeter/${block.slug}`,
   props: blockProps[block.slug],
 }));
 
