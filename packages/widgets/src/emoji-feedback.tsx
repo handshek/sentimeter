@@ -45,12 +45,34 @@ type NoteConfig = { when: EmojiFeedbackNoteWhen; required: boolean };
 const EmojiFeedbackContext =
   React.createContext<EmojiFeedbackContextValue | null>(null);
 
+function useEmojiFeedbackContext() {
+  const context = React.useContext(EmojiFeedbackContext);
+  if (!context) {
+    throw new Error("EmojiFeedback parts must be used within <EmojiFeedback>.");
+  }
+  return context;
+}
+
+/** Reads the widget from any child, for parts you write yourself. */
 function useEmojiFeedback() {
   const context = React.useContext(EmojiFeedbackContext);
   if (!context) {
     throw new Error("useEmojiFeedback must be used within <EmojiFeedback>.");
   }
-  return context;
+  const { variant, state, rating, note, error, noteOpen } = context;
+  const { setRating, setNote, send, reset } = context;
+  return {
+    variant,
+    state,
+    rating,
+    note,
+    error,
+    noteOpen,
+    setRating,
+    setNote,
+    send,
+    reset,
+  };
 }
 
 // Host handlers run through this, so one that throws is logged and the widget
@@ -360,7 +382,7 @@ function EmojiFeedback({
           variant === "card" &&
             "flex-col gap-3 rounded-xl p-4 data-[state=sent]:justify-center",
           variant === "inline" &&
-            "w-fit flex-row flex-wrap items-center gap-x-3 rounded-[1.75rem] data-[expanded=true]:w-full data-[expanded=true]:rounded-xl",
+            "w-fit flex-row flex-wrap items-center gap-x-3 rounded-full data-[expanded=true]:w-full data-[expanded=true]:rounded-xl",
           className,
         )}
         {...props}
@@ -506,7 +528,7 @@ function EmojiFeedbackFaces({
         className={cn(
           inline
             ? "flex items-center gap-0.5 py-2 pe-2"
-            : "grid grid-cols-5 rounded-lg border bg-transparent dark:bg-input/30 group-data-[note=open]/emoji-feedback:rounded-b-none group-has-[[data-slot=emoji-feedback-note]:focus-visible]/emoji-feedback:border-ring",
+            : "grid auto-cols-fr grid-flow-col rounded-lg border bg-transparent dark:bg-input/30 group-data-[note=open]/emoji-feedback:rounded-b-none group-has-[[data-slot=emoji-feedback-note]:focus-visible]/emoji-feedback:border-ring",
           className,
         )}
         onKeyDown={(event) => {
@@ -719,13 +741,15 @@ function EmojiFeedbackError({
           : (children ?? "Couldn’t send.")}
       </p>
       {context.submitOnPick ? (
-        <button
+        <Button
           type="button"
+          variant="link"
+          size="xs"
           onClick={() => context.send()}
-          className="relative shrink-0 text-[0.8125rem] leading-[1.125rem] font-medium text-foreground underline underline-offset-4 after:absolute after:-inset-x-2 after:-inset-y-3"
+          className="-my-1 h-auto shrink-0 p-0 text-[0.8125rem] leading-[1.125rem] text-foreground underline after:-inset-x-2 after:-inset-y-3"
         >
           Try again
-        </button>
+        </Button>
       ) : null}
     </div>
   );
@@ -768,7 +792,7 @@ function EmojiFeedbackSkip({
   onClick,
   ...props
 }: React.ComponentProps<typeof Button>) {
-  const context = useEmojiFeedback();
+  const context = useEmojiFeedbackContext();
   if (!context.noteOpen) return null;
   return (
     <Button
@@ -802,7 +826,7 @@ function EmojiFeedbackSend({
   onClick,
   ...props
 }: EmojiFeedbackSendProps) {
-  const context = useEmojiFeedback();
+  const context = useEmojiFeedbackContext();
   const noteMissing = context.noteRequired && context.note.trim() === "";
   const label =
     context.state === "sending"
@@ -860,7 +884,7 @@ function EmojiFeedbackThanks({
   children = "Thanks for the feedback!",
   ...props
 }: React.ComponentProps<"div">) {
-  const context = useEmojiFeedback();
+  const context = useEmojiFeedbackContext();
   if (context.state !== "sent") return null;
   const inline = context.variant === "inline";
 
@@ -871,7 +895,7 @@ function EmojiFeedbackThanks({
       className={cn(
         "flex items-center text-sm leading-5 font-medium [overflow-wrap:anywhere]",
         enterMotion,
-        "zoom-in-95 duration-300",
+        "slide-in-from-bottom-1 duration-300",
         inline
           ? "gap-2.5 py-2.5 ps-3 pe-4.5"
           : "flex-col justify-center gap-2 py-4 text-center",
@@ -882,7 +906,8 @@ function EmojiFeedbackThanks({
       <span
         aria-hidden="true"
         className={cn(
-          "flex shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
+          // Hosts that define --success get their own green.
+          "flex shrink-0 items-center justify-center rounded-full bg-[color-mix(in_oklab,var(--success,oklch(0.55_0.14_155))_14%,transparent)] text-[var(--success,oklch(0.55_0.14_155))] dark:text-[var(--success,oklch(0.77_0.13_155))]",
           inline ? "size-6 [&_svg]:size-3.5" : "size-8 [&_svg]:size-4",
         )}
       >
