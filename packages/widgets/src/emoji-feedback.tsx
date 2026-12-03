@@ -670,7 +670,6 @@ function EmojiFeedbackNote({
         data-slot="emoji-feedback-note"
         aria-label="Note"
         aria-required={required || undefined}
-        aria-invalid={context.state === "error" || undefined}
         aria-describedby={
           context.state === "error" ? context.ids.error : undefined
         }
@@ -684,7 +683,7 @@ function EmojiFeedbackNote({
           "h-20 min-h-0 resize-none field-sizing-fixed shadow-none",
           inline
             ? "rounded-lg"
-            : "rounded-t-none border-t-0 focus-visible:ring-0 aria-invalid:ring-0",
+            : "rounded-t-none border-t-0 focus-visible:ring-0",
           className,
         )}
         {...props}
