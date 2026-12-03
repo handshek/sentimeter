@@ -466,7 +466,7 @@ export function HostExample() {
   EmojiFeedbackFooter,
   EmojiFeedbackNote,
   EmojiFeedbackSend,
-  EmojiFeedbackSkip,
+  EmojiFeedbackCancel,
   EmojiFeedbackThanks,
   EmojiFeedbackTitle,
   useEmojiFeedback,
@@ -491,7 +491,7 @@ export function HostEmojiExample() {
         <EmojiFeedbackError>{(error) => String(error)}</EmojiFeedbackError>
         <EmojiFeedbackFooter>
           <NoteCount />
-          <EmojiFeedbackSkip />
+          <EmojiFeedbackCancel />
           <EmojiFeedbackSend pendingLabel="Saving" />
         </EmojiFeedbackFooter>
         <EmojiFeedbackThanks>Thanks!</EmojiFeedbackThanks>

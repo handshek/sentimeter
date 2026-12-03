@@ -38,7 +38,7 @@ import {
   EmojiFeedbackFooter,
   EmojiFeedbackNote,
   EmojiFeedbackSend,
-  EmojiFeedbackSkip,
+  EmojiFeedbackCancel,
   EmojiFeedbackThanks,
   EmojiFeedbackTitle,
 } from "@/components/ui/emoji-feedback";
@@ -59,7 +59,7 @@ export function FeedbackExample() {
       <EmojiFeedbackNote placeholder="Tell us more (optional)" />
       <EmojiFeedbackError />
       <EmojiFeedbackFooter>
-        <EmojiFeedbackSkip />
+        <EmojiFeedbackCancel />
         <EmojiFeedbackSend />
       </EmojiFeedbackFooter>
       <EmojiFeedbackThanks />

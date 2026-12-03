@@ -50,7 +50,7 @@ export {
   EmojiFeedbackNote,
   EmojiFeedbackError,
   EmojiFeedbackFooter,
-  EmojiFeedbackSkip,
+  EmojiFeedbackCancel,
   EmojiFeedbackSend,
   EmojiFeedbackThanks,
   useEmojiFeedback,

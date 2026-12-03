@@ -43,7 +43,7 @@ function withImports(body: string, extra = "") {
 
 const actions = `  <EmojiFeedbackError />
   <EmojiFeedbackFooter>
-    <EmojiFeedbackSkip />
+    <EmojiFeedbackCancel />
     <EmojiFeedbackSend />
   </EmojiFeedbackFooter>
   <EmojiFeedbackThanks />`;
@@ -141,8 +141,7 @@ ${actions}
   {
     id: "required",
     title: "Require a note",
-    description:
-      "Send waits for text. Skip still sends the face alone, so a rating is never lost.",
+    description: "Send waits for text before it sends the face and the note.",
     code: withImports(`<EmojiFeedback>
   <EmojiFeedbackTitle>How was the export?</EmojiFeedbackTitle>
   <EmojiFeedbackFaces />
@@ -212,7 +211,7 @@ ${actions}
   <EmojiFeedbackError />
   <EmojiFeedbackFooter>
     <NoteCount />
-    <EmojiFeedbackSkip />
+    <EmojiFeedbackCancel />
     <EmojiFeedbackSend />
   </EmojiFeedbackFooter>
   <EmojiFeedbackThanks />
@@ -241,7 +240,7 @@ ${actions}
     {(error) => (error instanceof Error ? error.message : "Couldn’t send.")}
   </EmojiFeedbackError>
   <EmojiFeedbackFooter>
-    <EmojiFeedbackSkip />
+    <EmojiFeedbackCancel />
     <EmojiFeedbackSend />
   </EmojiFeedbackFooter>
   <EmojiFeedbackThanks />
@@ -329,10 +328,10 @@ export const emojiParts: PrimitivePart[] = [
       "The action strip. Appears once a face is picked; put your own parts in it too.",
   },
   {
-    part: "EmojiFeedbackSkip",
+    part: "EmojiFeedbackCancel",
     props: "Button props",
     description:
-      "Sends the face without the note. Shown only while the note is open.",
+      "Undoes the pick and closes the note without sending. What was typed comes back if a face is picked again.",
   },
   {
     part: "EmojiFeedbackSend",
@@ -354,7 +353,7 @@ export const emojiParts: PrimitivePart[] = [
 ];
 
 export const emojiBehavior = [
-  "A pick opens the note. Send delivers the face and the trimmed note; Skip delivers the face with an empty note. The note is optional unless you add required.",
+  "A pick opens the note. Send delivers the face and the trimmed note; the note is optional unless you add required. Cancel undoes the pick and closes the note without sending, and keeps what was typed for the next pick.",
   "While sending, the faces and note lock and Send shows a spinner without changing width. If onSubmit throws, the error appears under the note and Send becomes Try again. After a successful send, the thank-you replaces the widget.",
   "Without onSubmit, nothing is saved: the widget finishes locally and logs the feedback to the console so you can wire it up.",
 ];

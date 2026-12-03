@@ -8,7 +8,7 @@ import {
   EmojiFeedbackNote,
   EmojiFeedbackError,
   EmojiFeedbackSend,
-  EmojiFeedbackSkip,
+  EmojiFeedbackCancel,
   EmojiFeedbackThanks,
   EmojiFeedbackTitle,
   type EmojiFeedbackProps,
@@ -36,7 +36,7 @@ export function AfterTaskRating({
         <EmojiFeedbackNote when="negative" placeholder="What went wrong?" />
         <EmojiFeedbackError />
         <EmojiFeedbackFooter>
-          <EmojiFeedbackSkip />
+          <EmojiFeedbackCancel />
           <EmojiFeedbackSend />
         </EmojiFeedbackFooter>
         <EmojiFeedbackThanks />

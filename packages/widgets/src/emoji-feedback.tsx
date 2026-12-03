@@ -35,7 +35,9 @@ type EmojiFeedbackContextValue = {
   /** Picks a face; with submitOnPick this also sends it. */
   pick: (rating: number) => void;
   setNote: (note: string) => void;
-  send: (options?: { skipNote?: boolean }) => void;
+  send: () => void;
+  /** Undoes the pick; whatever was typed comes back on the next pick. */
+  cancel: () => void;
   reset: () => void;
   register: (part: string, config?: NoteConfig) => () => void;
   /** True once, after a send that began with focus in the widget. */
@@ -62,7 +64,7 @@ function useEmojiFeedback() {
     throw new Error("useEmojiFeedback must be used within <EmojiFeedback>.");
   }
   const { variant, state, rating, note, error, noteOpen } = context;
-  const { setRating, setNote, send, reset } = context;
+  const { setRating, setNote, send, cancel, reset } = context;
   return {
     variant,
     state,
@@ -73,6 +75,7 @@ function useEmojiFeedback() {
     setRating,
     setNote,
     send,
+    cancel,
     reset,
   };
 }
@@ -304,15 +307,12 @@ function EmojiFeedback({
     [onSubmit, disabled],
   );
 
-  const send = React.useCallback(
-    (options?: { skipNote?: boolean }) => {
-      if (rating === null) return;
-      // A note the person can no longer see is never sent.
-      const visibleNote = options?.skipNote || !noteOpen ? "" : note.trim();
-      void deliver({ rating, note: visibleNote });
-    },
-    [deliver, rating, note, noteOpen],
-  );
+  const send = React.useCallback(() => {
+    if (rating === null) return;
+    // A note the person can no longer see is never sent.
+    const visibleNote = noteOpen ? note.trim() : "";
+    void deliver({ rating, note: visibleNote });
+  }, [deliver, rating, note, noteOpen]);
 
   const pick = React.useCallback(
     (next: number) => {
@@ -321,6 +321,16 @@ function EmojiFeedback({
     },
     [setRating, submitOnPick, deliver],
   );
+
+  // Cancel removes the button that had focus, so focus returns to the faces.
+  const focusFaces = React.useRef(false);
+  const cancel = React.useCallback(() => {
+    if (sending.current) return;
+    focusFaces.current = true;
+    setRating(null);
+    setError(null);
+    setStatus("open");
+  }, [setRating]);
 
   const reset = React.useCallback(() => {
     request.current += 1;
@@ -333,6 +343,14 @@ function EmojiFeedback({
 
   const state: EmojiFeedbackState =
     status === "open" ? (rating === null ? "idle" : "picked") : status;
+
+  React.useEffect(() => {
+    if (state !== "idle" || !focusFaces.current) return;
+    focusFaces.current = false;
+    rootRef.current
+      ?.querySelector<HTMLInputElement>('input[type="radio"]:not(:disabled)')
+      ?.focus();
+  }, [state]);
   const expanded =
     noteOpen ||
     (!submitOnPick && rating !== null && status !== "sent") ||
@@ -359,6 +377,7 @@ function EmojiFeedback({
       pick,
       setNote,
       send,
+      cancel,
       reset,
       register,
       takeThanksFocus: () => {
@@ -382,6 +401,7 @@ function EmojiFeedback({
       setRating,
       pick,
       send,
+      cancel,
       reset,
       register,
     ],
@@ -409,11 +429,11 @@ function EmojiFeedback({
           if (ref) ref.current = node;
         }}
         className={cn(
-          "group/emoji-feedback relative flex w-full max-w-sm bg-card text-sm text-card-foreground shadow-xs ring-1 ring-foreground/10",
+          "group/emoji-feedback relative flex w-full bg-card text-sm text-card-foreground shadow-xs ring-1 ring-foreground/10",
           variant === "card" &&
-            "flex-col gap-3 rounded-xl p-4 data-[state=sent]:justify-center",
+            "max-w-72 flex-col gap-3 rounded-xl p-4 data-[state=sent]:justify-center",
           variant === "inline" &&
-            "w-fit flex-row flex-wrap items-center gap-x-3 rounded-full data-[expanded=true]:w-full data-[expanded=true]:rounded-xl",
+            "w-fit max-w-sm flex-row flex-wrap items-center gap-x-3 rounded-full data-[expanded=true]:w-full data-[expanded=true]:rounded-xl",
           className,
         )}
         {...props}
@@ -688,7 +708,7 @@ function EmojiFeedbackFace({
 type EmojiFeedbackNoteProps = React.ComponentProps<"textarea"> & {
   /** `picked` (default) opens after any pick, `negative` after 1 or 2, `always` from the start. */
   when?: EmojiFeedbackNoteWhen;
-  /** Send waits for text. Skip still sends the face alone. */
+  /** Send waits for text. */
   required?: boolean;
 };
 
@@ -709,7 +729,7 @@ function EmojiFeedbackNote({
       className={cn(
         "flex min-w-0 flex-col",
         enterMotion,
-        "slide-in-from-top-1 duration-200",
+        "duration-150",
         inline ? "basis-full px-2 pb-2.5" : "-mt-3",
       )}
     >
@@ -832,29 +852,28 @@ function EmojiFeedbackFooter({
   );
 }
 
-/** Sends the face without the note. Shown only while the note is open. */
-function EmojiFeedbackSkip({
-  children = "Skip",
+/**
+ * Undoes the pick and closes the note. Nothing is sent, and whatever was typed
+ * comes back if a face is picked again, in case Cancel was a slip.
+ */
+function EmojiFeedbackCancel({
+  children = "Cancel",
   className,
   onClick,
   ...props
 }: React.ComponentProps<typeof Button>) {
   const context = useEmojiFeedbackContext();
-  if (!context.noteOpen) return null;
+  if (context.rating === null) return null;
   return (
     <Button
-      data-slot="emoji-feedback-skip"
+      data-slot="emoji-feedback-cancel"
       type="button"
       variant="ghost"
       size="sm"
-      disabled={
-        context.state === "sending" ||
-        context.rating === null ||
-        context.disabled
-      }
+      disabled={context.state === "sending" || context.disabled}
       onClick={(event) => {
         notify(onClick, event);
-        if (!event.defaultPrevented) context.send({ skipNote: true });
+        if (!event.defaultPrevented) context.cancel();
       }}
       className={cn("text-muted-foreground", className)}
       {...props}
@@ -990,7 +1009,7 @@ export {
   EmojiFeedbackNote,
   EmojiFeedbackError,
   EmojiFeedbackFooter,
-  EmojiFeedbackSkip,
+  EmojiFeedbackCancel,
   EmojiFeedbackSend,
   EmojiFeedbackThanks,
   useEmojiFeedback,

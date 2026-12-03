@@ -110,7 +110,7 @@ function LayoutSpecimen() {
         <figcaption className="ds-body-sm text-muted-foreground">
           <span className="ds-label text-foreground">Stacked</span> · the
           default. A card with a heading, one recessed well for the faces and
-          note, and a ghost Skip beside Send.
+          note, and a ghost Cancel beside Send.
         </figcaption>
       </figure>
       <figure className="min-w-0 space-y-3">
@@ -332,7 +332,7 @@ export function WidgetSpecimens() {
               tabIndex={0}
               aria-label="Widget usage example"
             >
-              <code>{`<EmojiFeedback onSubmit={saveFeedback}>\n  <EmojiFeedbackTitle>How was your experience?</EmojiFeedbackTitle>\n  <EmojiFeedbackFaces />\n  <EmojiFeedbackNote />\n  <EmojiFeedbackFooter>\n    <EmojiFeedbackSkip />\n    <EmojiFeedbackSend />\n  </EmojiFeedbackFooter>\n  <EmojiFeedbackThanks />\n</EmojiFeedback>`}</code>
+              <code>{`<EmojiFeedback onSubmit={saveFeedback}>\n  <EmojiFeedbackTitle>How was your experience?</EmojiFeedbackTitle>\n  <EmojiFeedbackFaces />\n  <EmojiFeedbackNote />\n  <EmojiFeedbackFooter>\n    <EmojiFeedbackCancel />\n    <EmojiFeedbackSend />\n  </EmojiFeedbackFooter>\n  <EmojiFeedbackThanks />\n</EmojiFeedback>`}</code>
             </pre>
             <p className="ds-body-sm text-muted-foreground">
               Use the wrappers for a quick start, or compose the header,

@@ -381,7 +381,7 @@ Emoji Feedback is the first widget rebuilt as a one-file parts primitive
 it styles itself with the host's shadcn tokens, follows the host icon library
 through `IconPlaceholder`, and exposes `data-state`, `data-variant` and
 `data-note` for overrides. It keeps the same look: outlined faces with the note
-attached underneath, a neutral accent pick, a tinted footer with a ghost Skip
+attached underneath, a neutral accent pick, a tinted footer with a ghost Cancel
 beside Send, the error right under the note, and the green check thank-you.
 
 The workspace import above is for Sentimeter's own app. In an installed project,

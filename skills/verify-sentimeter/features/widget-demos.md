@@ -40,9 +40,9 @@ Preconditions:
 - Set `P=(--within-role region --within-name "Live Preview")` for the main preview and `E=(--within-role region --within-name "Examples")` for the examples.
 
 - **Open.** `$SV open /components/emoji-feedback`, then `$SV snapshot "${P[@]}" --out emoji/01-idle.aria.txt`. It shows the Card/Inline switch and `group "Emoji Feedback example"` with `radiogroup "How was this page?"` and five unchecked radios.
-- **Pick.** `$SV click --role radio --name "Bad" "${P[@]}"`. The snapshot shows `radio "Bad" [checked]`, `textbox "Note"`, `button "Skip"` and the Send button.
+- **Pick.** `$SV click --role radio --name "Bad" "${P[@]}"`. The snapshot shows `radio "Bad" [checked]`, `textbox "Note"`, `button "Cancel"` and the Send button.
 - **Note and Send.** `$SV type --role textbox --name "Note" --text "Checkout froze twice" "${P[@]}"`, click Send, and `$SV wait --text "Thanks for the feedback!"`. During the short pretend save, Send shows a spinner and "Sending" at the same width. Take `$SV screenshot --role region --name "Live Preview" --out emoji/03-done.png`.
-- **Skip.** After Reset, pick "Good" and click "Skip". The thank-you appears; Skip sends the face without the note.
+- **Cancel.** Pick "Bad", type a note, then click "Cancel". The pick and the note close and nothing is sent; pick "Bad" again and the typed note is back.
 - **Inline.** Click `radio "Inline"` in the toolbar. The preview becomes a one-line pill; a pick opens the note and footer below it, with no description.
 - **Keyboard.** After Reset, Tab into the faces, `$SV press ArrowRight` moves and checks the next face, and Space checks the focused one.
 - **An example.** In "Ask why only after a low pick", `radio "Great"` shows only Send; `radio "Awful"` opens the note. In "Show why a send failed", the first Send shows the error under the note and Send becomes "Try again"; the second succeeds.

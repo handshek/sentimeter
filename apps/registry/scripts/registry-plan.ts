@@ -259,7 +259,7 @@ const EMOJI_FEEDBACK_DOCS = `Added components/ui/emoji-feedback.tsx. Compose it,
   <EmojiFeedbackNote placeholder="Tell us more (optional)" />
   <EmojiFeedbackError />
   <EmojiFeedbackFooter>
-    <EmojiFeedbackSkip />
+    <EmojiFeedbackCancel />
     <EmojiFeedbackSend />
   </EmojiFeedbackFooter>
   <EmojiFeedbackThanks />
@@ -335,7 +335,7 @@ export function createExpectedRegistry(
         type: "registry:ui",
         title: "Emoji Feedback",
         description:
-          "A five-face feedback primitive in one file (components/ui/emoji-feedback.tsx). Compose EmojiFeedback with Title, Description, Faces, Note, Error, Footer, Skip, Send and Thanks, and pass onSubmit({ rating, note }). Faces follow the project's icon library (lucide, tabler, hugeicons, phosphor or remixicon) or use emoji.",
+          "A five-face feedback primitive in one file (components/ui/emoji-feedback.tsx). Compose EmojiFeedback with Title, Description, Faces, Note, Error, Footer, Cancel, Send and Thanks, and pass onSubmit({ rating, note }). Faces follow the project's icon library (lucide, tabler, hugeicons, phosphor or remixicon) or use emoji.",
         registryDependencies: ["button", "textarea"],
         docs: EMOJI_FEEDBACK_DOCS,
         files: filesFor("emoji-feedback"),

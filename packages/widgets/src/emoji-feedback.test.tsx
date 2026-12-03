@@ -16,7 +16,7 @@ import {
   EmojiFeedbackFooter,
   EmojiFeedbackNote,
   EmojiFeedbackSend,
-  EmojiFeedbackSkip,
+  EmojiFeedbackCancel,
   EmojiFeedbackThanks,
   EmojiFeedbackTitle,
   useEmojiFeedback,
@@ -42,7 +42,7 @@ function Widget({
       )}
       <EmojiFeedbackError />
       <EmojiFeedbackFooter>
-        <EmojiFeedbackSkip />
+        <EmojiFeedbackCancel />
         <EmojiFeedbackSend />
       </EmojiFeedbackFooter>
       <EmojiFeedbackThanks />
@@ -81,30 +81,45 @@ test("a pick opens the note, and Send delivers the face and the note", async () 
   assert.equal(screen.queryByRole("radiogroup"), null);
 });
 
-test("Skip sends the face without the note", async () => {
+test("Cancel undoes the pick without sending, and keeps the draft for the next pick", async () => {
   const sent: EmojiFeedbackSubmission[] = [];
   render(<Widget onSubmit={(feedback) => void sent.push(feedback)} />);
 
-  fireEvent.click(face("Good"));
-  fireEvent.change(screen.getByRole("textbox"), { target: { value: "Draft" } });
+  fireEvent.click(face("Bad"));
+  fireEvent.change(screen.getByRole("textbox"), {
+    target: { value: "Checkout froze" },
+  });
   await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Skip" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   });
 
-  assert.deepEqual(sent, [{ rating: 4, note: "" }]);
+  assert.deepEqual(sent, []);
+  assert.equal((face("Bad") as HTMLInputElement).checked, false);
+  assert.equal(screen.queryByRole("textbox"), null);
+  assert.equal(screen.queryByRole("button", { name: "Cancel" }), null);
+  assert.equal(
+    document.activeElement,
+    face("Awful"),
+    "focus returns to the faces",
+  );
+
+  fireEvent.click(face("Bad"));
+  assert.equal(
+    (screen.getByRole("textbox") as HTMLTextAreaElement).value,
+    "Checkout froze",
+  );
 });
 
-test('when="negative" opens the note only after a low pick, and hides Skip otherwise', () => {
+test('when="negative" opens the note only after a low pick', () => {
   render(<Widget note={{ when: "negative" }} />);
 
   fireEvent.click(face("Great"));
   assert.equal(screen.queryByRole("textbox"), null);
-  assert.equal(screen.queryByRole("button", { name: "Skip" }), null);
+  assert.ok(screen.getByRole("button", { name: "Cancel" }));
   assert.ok(screen.getByRole("button", { name: /Send/ }));
 
   fireEvent.click(face("Awful"));
   assert.ok(screen.getByRole("textbox"));
-  assert.ok(screen.getByRole("button", { name: "Skip" }));
 });
 
 test('when="always" shows the note before any pick', () => {
@@ -112,7 +127,7 @@ test('when="always" shows the note before any pick', () => {
   assert.ok(screen.getByRole("textbox"));
 });
 
-test("a required note keeps Send disabled until there is text, but Skip still works", () => {
+test("a required note keeps Send disabled until there is text", () => {
   render(<Widget note={{ required: true }} />);
   fireEvent.click(face("Bad"));
 
@@ -120,11 +135,6 @@ test("a required note keeps Send disabled until there is text, but Skip still wo
     name: /Send/,
   }) as HTMLButtonElement;
   assert.equal(send.disabled, true);
-  assert.equal(
-    (screen.getByRole("button", { name: "Skip" }) as HTMLButtonElement)
-      .disabled,
-    false,
-  );
 
   fireEvent.change(screen.getByRole("textbox"), { target: { value: "Slow" } });
   assert.equal(send.disabled, false);
@@ -297,7 +307,7 @@ test("the faces alone submit with a native form", () => {
   assert.equal(submitted?.get("experience"), "4");
 });
 
-test("a disabled widget never sends, not even through Skip", async () => {
+test("a disabled widget locks Send and Cancel and never sends", async () => {
   const sent: EmojiFeedbackSubmission[] = [];
   const onSubmit = (feedback: EmojiFeedbackSubmission) =>
     void sent.push(feedback);
@@ -305,12 +315,16 @@ test("a disabled widget never sends, not even through Skip", async () => {
   fireEvent.click(face("Bad"));
   view.rerender(<Widget onSubmit={onSubmit} disabled />);
 
-  const skip = screen.getByRole("button", {
-    name: "Skip",
+  const cancel = screen.getByRole("button", {
+    name: "Cancel",
   }) as HTMLButtonElement;
-  assert.equal(skip.disabled, true);
+  const send = screen.getByRole("button", {
+    name: /Send/,
+  }) as HTMLButtonElement;
+  assert.equal(cancel.disabled, true);
+  assert.equal(send.disabled, true);
   await act(async () => {
-    fireEvent.click(skip);
+    fireEvent.click(send);
   });
   assert.deepEqual(sent, []);
 });

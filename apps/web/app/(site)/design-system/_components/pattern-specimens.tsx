@@ -136,7 +136,7 @@ function DocumentationPattern() {
             <CodeBlock
               label="feedback.tsx"
               code={
-                "<EmojiFeedback onSubmit={saveFeedback}>\n  <EmojiFeedbackTitle>How was getting started?</EmojiFeedbackTitle>\n  <EmojiFeedbackFaces />\n  <EmojiFeedbackNote />\n  <EmojiFeedbackFooter>\n    <EmojiFeedbackSkip />\n    <EmojiFeedbackSend />\n  </EmojiFeedbackFooter>\n  <EmojiFeedbackThanks />\n</EmojiFeedback>"
+                "<EmojiFeedback onSubmit={saveFeedback}>\n  <EmojiFeedbackTitle>How was getting started?</EmojiFeedbackTitle>\n  <EmojiFeedbackFaces />\n  <EmojiFeedbackNote />\n  <EmojiFeedbackFooter>\n    <EmojiFeedbackCancel />\n    <EmojiFeedbackSend />\n  </EmojiFeedbackFooter>\n  <EmojiFeedbackThanks />\n</EmojiFeedback>"
               }
             />
           </div>
