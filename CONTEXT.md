@@ -45,8 +45,10 @@ the sole canonical source for Widget behavior; workspace imports and Registry
 Items are two forms of that behavior.
 
 Negative picks open an optional comment before submission: emoji and stars 1–2,
-thumbs down (0), and NPS 0–6. Other picks submit immediately. Hosts can set
-`followUp` to `always` or `never` to change when the comment appears. Successful
+thumbs down (0), and NPS 0–6. Other picks wait for Send: a round check in the
+inline bar, a Cancel and Send strip in the card. Hosts can set `followUp` to
+`always` to ask for a comment after every pick, or `never` to send every pick
+at once. Successful
 confirmation stays on screen. NPS is a recommendation score from 0–10.
 
 ### Feedback Form

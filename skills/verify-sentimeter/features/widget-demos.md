@@ -3,13 +3,13 @@
 Each component page at `/components/<slug>` opens with a live preview of the
 real widget, followed by an Examples section that repeats it in other setups.
 A user picks a reaction. A negative pick opens an optional note with Cancel and
-Send; other picks send at once. Sending shows a thank-you `status`, with no
+Send; other picks wait for Send (a round check inline, a Cancel and Send strip in the card). Sending shows a thank-you `status`, with no
 account and no network request. Each preview has its own Reset button.
 
 ## Sub-features
 
 - `demo-select`: a negative pick (emoji "Angry" or "Sad", thumbs "No", 1–2 stars, an NPS score of 0–6) is marked pressed and shows `textbox "Additional feedback"`, Cancel and Send.
-- `demo-instant`: any other pick ("Neutral (3 of 5)" and up, "Yes", 3 stars and up, "Maybe" or "Very likely" then a score) sends at once, without a note.
+- `demo-confirm`: any other pick ("Neutral (3 of 5)" and up, "Yes", 3 stars and up, "Maybe" or "Very likely" then a score) opens no note and waits for `button "Send"`. Only an example with `followUp="never"` ("Send every pick at once") sends on the pick.
 - `demo-send`: Send replaces the stacked card with a focused `status` whose copy fits the outcome: "Thanks, we'll look into it." and "Your note went straight to the team." after a negative pick with a note, "Thanks for the feedback!" after other picks, "Glad it worked!" after thumbs "Yes". The inline bar shows the first line only.
 - `demo-cancel`: Cancel clears an unsent choice and focuses the first reaction.
 - `demo-reset`: Reset gives a fresh widget and focuses the first reaction.
@@ -44,12 +44,12 @@ Preconditions:
 - **Comment.** `$SV type --role textbox --name "Additional feedback" --text "Checkout froze twice" "${P[@]}"`. The snapshot shows `textbox "Additional feedback" value="Checkout froze twice" [focused]`.
 - **Send.** `$SV click --role button --name "Send" "${P[@]}"`, then `$SV wait --text "Thanks, we'll look into it."`. The snapshot shows the card replaced by `status [focused]` with "Thanks, we'll look into it." and "Your note went straight to the team.". Take `$SV screenshot --role region --name "Live Preview" --out emoji/03-done.png`.
 - **Reset.** `$SV click --role button --name "Reset" "${P[@]}"`. The snapshot shows the idle faces with `"Angry (1 of 5)" [focused]`.
-- **Instant send.** `$SV click --role button --name "Happy (4 of 5)" "${P[@]}"`, then `$SV wait --text "Thanks for the feedback!"`. No note appears first, and the second line reads "Glad it went well.". Reset again.
+- **Confirm.** `$SV click --role button --name "Happy (4 of 5)" "${P[@]}"`. No note appears; the card shows Cancel and Send. `$SV click --role button --name "Send" "${P[@]}"`, then `$SV wait --text "Thanks for the feedback!"`; the second line reads "Glad it went well.". Reset again.
 - **Cancel.** `$SV click --role button --name "Sad (2 of 5)" "${P[@]}"`, then `$SV click --role button --name "Cancel" "${P[@]}"`. No face is pressed, the textbox, Cancel and Send are gone, and focus is on `"Angry (1 of 5)" [focused]`.
 - **Keyboard.** `$SV click --role button --name "Reset" "${P[@]}"` focuses "Angry (1 of 5)". `$SV press ArrowRight` moves focus to "Sad (2 of 5)", then `$SV press Space`. The snapshot shows `button "Sad (2 of 5)" [pressed, focused]`, then `Cancel` and `Send`.
 - **An example.** `$SV open /components/emoji-feedback`, then `$SV click --role button --name "Sad (2 of 5)" "${E[@]}" --nth 3`. That is the fourth match, under the heading "Send every pick at once". `$SV wait --text "We'll use it to make things better."`, and `$SV snapshot "${E[@]}"` shows `status [focused]` under that heading while the other examples stay idle. `$SV click --role button --name "Reset" "${E[@]}" --nth 3` brings it back.
-- **Thumbs.** `$SV open /components/like-dislike`. The main preview opens in the inline layout. `$SV click --role button --name "No" "${P[@]}"` shows the note, Cancel and Send; after Cancel, `$SV click --role button --name "Yes" "${P[@]}"` and `$SV wait --text "Glad it worked!"` send at once.
-- **NPS.** `$SV open /components/nps`, then `$SV click --role button --name "Not likely" "${P[@]}"`. The snapshot shows `button "Not likely" [pressed]` and `group "Recommendation score"` with "Score 0 of 10" … "Score 6 of 10", the first one `[focused]`. `$SV click --role button --name "Score 3 of 10" "${P[@]}"` shows the note and Send; Send with the note empty leads to "Thanks for the feedback!", and with a note to "Thanks, we'll look into it.". After Reset, "Maybe" shows "Score 7 of 10" and "Score 8 of 10", and "Very likely" shows "Score 9 of 10" and "Score 10 of 10"; any of these sends at once.
+- **Thumbs.** `$SV open /components/like-dislike`. The main preview opens in the inline layout. `$SV click --role button --name "No" "${P[@]}"` shows the note, Cancel and Send; after Cancel, `$SV click --role button --name "Yes" "${P[@]}"` shows the round `button "Send"` in the bar; click it, then `$SV wait --text "Glad it worked!"`.
+- **NPS.** `$SV open /components/nps`, then `$SV click --role button --name "Not likely" "${P[@]}"`. The snapshot shows `button "Not likely" [pressed]` and `group "Recommendation score"` with "Score 0 of 10" … "Score 6 of 10", the first one `[focused]`. `$SV click --role button --name "Score 3 of 10" "${P[@]}"` shows the note and Send; Send with the note empty leads to "Thanks for the feedback!", and with a note to "Thanks, we'll look into it.". After Reset, "Maybe" shows "Score 7 of 10" and "Score 8 of 10", and "Very likely" shows "Score 9 of 10" and "Score 10 of 10"; any of these shows Cancel and Send without a note.
 - **Feedback Form.** `$SV open /components/feedback-form`. `button "Send"` is `[disabled]`. `$SV type --role textbox --name "What happened?" --text "Export button does nothing" "${P[@]}"` enables it. `$SV click --role button --name "Send" "${P[@]}"`, then `$SV wait --text "Got it. Sorry about that."`.
 - **Survey.** `$SV open /components/survey`, then `$SV click --role radio --name "Too expensive" "${P[@]}"`. The snapshot shows `radio "Too expensive" [checked, focused]`, `textbox "What would make it worth the price? (optional)"` and an enabled `Send`. Send, then `$SV wait --text "Thanks for telling us."`.
 - **Proof.** Finish with `$SV net-check`. It must report no requests leaving `127.0.0.1`.
