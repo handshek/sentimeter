@@ -81,7 +81,6 @@ export function LikeDislike({
       showCancel={showCancel}
       thankYouMessage={thankYouMessage}
       thankYouDescription={thankYouDescription}
-      hint={inline ? "Optional" : undefined}
     />
   );
 

@@ -87,7 +87,6 @@ export function NpsScore({
       showCancel={showCancel}
       thankYouMessage={thankYouMessage}
       thankYouDescription={thankYouDescription}
-      hint={inline ? "Optional" : undefined}
     />
   );
 

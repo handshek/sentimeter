@@ -4,7 +4,7 @@ import * as React from "react";
 import { Button } from "@workspace/ui/components/button";
 import { cn } from "@workspace/ui/lib/utils";
 import { useFeedbackContext } from "./feedback-context";
-import { Check, CheckCircle2, CircleAlert, LoaderCircle } from "lucide-react";
+import { Check, CircleAlert, LoaderCircle } from "lucide-react";
 import { feedbackStyles } from "../design-system";
 import type { WidgetState, RatingWidgetType } from "../types";
 
@@ -112,7 +112,7 @@ export type FeedbackFooterProps = {
   thankYouMessage?: React.ReactNode;
   /** A quieter line under the thank-you in the stacked card. */
   thankYouDescription?: React.ReactNode;
-  /** A short note at the start of the inline footer, such as "Optional". */
+  /** A short note at the start of the inline action strip. */
   hint?: React.ReactNode;
   className?: string;
 };
@@ -210,11 +210,16 @@ export function FeedbackFooter({
           className,
         )}
       >
-        <CheckCircle2
-          className={feedbackStyles.statusIcon}
+        <span
           aria-hidden="true"
-        />
-        <span>
+          className={cn(
+            feedbackStyles.successBadge,
+            feedbackStyles.inlineSuccessBadge,
+          )}
+        >
+          <Check />
+        </span>
+        <span className={feedbackStyles.successTitle}>
           {thankYouMessage === undefined ? copy.message : thankYouMessage}
         </span>
       </div>
@@ -243,15 +248,12 @@ export function FeedbackFooter({
       role="status"
       aria-live="polite"
       aria-atomic="true"
-      className={cn(feedbackStyles.error, inline && feedbackStyles.inlineError)}
+      className={cn(
+        feedbackStyles.error,
+        inline ? feedbackStyles.inlineError : feedbackStyles.stackedError,
+      )}
     >
-      <CircleAlert
-        className={cn(
-          feedbackStyles.errorIcon,
-          inline && feedbackStyles.inlineErrorIcon,
-        )}
-        aria-hidden="true"
-      />
+      <CircleAlert className={feedbackStyles.errorIcon} aria-hidden="true" />
       <span>{submitError.message}</span>
     </p>
   ) : null;
@@ -274,89 +276,82 @@ export function FeedbackFooter({
           Sending feedback
         </p>
       ) : null}
-      {inline
-        ? (error ??
-          (sending ? (
-            <p aria-hidden="true" className={feedbackStyles.hint}>
-              Sending…
-            </p>
-          ) : hint ? (
-            <p className={feedbackStyles.hint}>{hint}</p>
-          ) : null))
-        : null}
+      {/* The error sits right under the note it is about. */}
+      {error}
       <div
-        ref={actionsRef}
-        className={
-          inline ? feedbackStyles.inlineActions : feedbackStyles.actions
-        }
-        style={actionStyle}
+        className={inline ? feedbackStyles.inlineStrip : feedbackStyles.strip}
       >
-        {/* Inline keeps one action while sending or retrying. */}
-        {showCancel && !(inline && (sending || submitError)) ? (
+        {inline && hint ? <p className={feedbackStyles.hint}>{hint}</p> : null}
+        <div
+          ref={actionsRef}
+          className={
+            inline ? feedbackStyles.inlineActions : feedbackStyles.actions
+          }
+          style={actionStyle}
+        >
+          {showCancel ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={pending}
+              onClick={() => {
+                setRetryValue(null);
+                reset();
+              }}
+              className={cn(
+                feedbackStyles.action,
+                inline && feedbackStyles.compactAction,
+                feedbackStyles.cancel,
+                feedbackStyles.focus,
+              )}
+            >
+              {cancelLabel}
+            </Button>
+          ) : null}
           <Button
+            ref={submitButtonRef}
             type="button"
-            variant="outline"
             disabled={pending}
+            aria-busy={state === "submitting" || undefined}
             onClick={() => {
-              setRetryValue(null);
-              reset();
+              const height = actionsRef.current?.offsetHeight ?? 0;
+              setActionHeight((previousHeight) =>
+                Math.max(previousHeight, height),
+              );
+              shouldFocusSuccessRef.current =
+                document.activeElement === submitButtonRef.current;
+              setRetryValue(submitError ? selectedValue : null);
+              void submitSelected(text);
+            }}
+            onBlur={(event) => {
+              if (event.relatedTarget) shouldFocusSuccessRef.current = false;
             }}
             className={cn(
               feedbackStyles.action,
               inline && feedbackStyles.compactAction,
-              inline ? feedbackStyles.ghostCancel : feedbackStyles.cancel,
+              feedbackStyles.submit,
               feedbackStyles.focus,
             )}
           >
-            {cancelLabel}
+            {state === "submitting" ? (
+              <>
+                <LoaderCircle
+                  className={cn(
+                    feedbackStyles.statusIcon,
+                    "animate-spin text-current motion-reduce:animate-none",
+                  )}
+                  aria-hidden="true"
+                />
+                Sending…
+              </>
+            ) : submitError ? (
+              "Try again"
+            ) : (
+              submitLabel
+            )}
           </Button>
-        ) : null}
-        <Button
-          ref={submitButtonRef}
-          type="button"
-          disabled={pending}
-          aria-busy={state === "submitting" || undefined}
-          onClick={() => {
-            const height = actionsRef.current?.offsetHeight ?? 0;
-            setActionHeight((previousHeight) =>
-              Math.max(previousHeight, height),
-            );
-            shouldFocusSuccessRef.current =
-              document.activeElement === submitButtonRef.current;
-            setRetryValue(submitError ? selectedValue : null);
-            void submitSelected(text);
-          }}
-          onBlur={(event) => {
-            if (event.relatedTarget) shouldFocusSuccessRef.current = false;
-          }}
-          className={cn(
-            feedbackStyles.action,
-            inline && feedbackStyles.compactAction,
-            feedbackStyles.submit,
-            feedbackStyles.focus,
-          )}
-        >
-          {state === "submitting" && inline ? (
-            submitLabel
-          ) : state === "submitting" ? (
-            <>
-              <LoaderCircle
-                className={cn(
-                  feedbackStyles.statusIcon,
-                  "animate-spin text-current motion-reduce:animate-none",
-                )}
-                aria-hidden="true"
-              />
-              Sending…
-            </>
-          ) : submitError ? (
-            "Try again"
-          ) : (
-            submitLabel
-          )}
-        </Button>
+        </div>
       </div>
-      {inline ? null : error}
     </div>
   );
 }

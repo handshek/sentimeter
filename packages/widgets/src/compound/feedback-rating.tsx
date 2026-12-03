@@ -20,13 +20,13 @@ import { useFeedbackContext } from "./feedback-context";
 
 type Choice = { value: number; label: string; glyph: React.ReactNode };
 
-// The stacked card shows colour emoji; the inline bar shows line faces.
+// Both layouts show the same line faces.
 const FACES = [
-  { value: 1, label: "Angry", emoji: "😖", Icon: Angry },
-  { value: 2, label: "Sad", emoji: "😕", Icon: Frown },
-  { value: 3, label: "Neutral", emoji: "😐", Icon: Meh },
-  { value: 4, label: "Happy", emoji: "😊", Icon: Smile },
-  { value: 5, label: "Delighted", emoji: "😍", Icon: Laugh },
+  { value: 1, label: "Angry", Icon: Angry },
+  { value: 2, label: "Sad", Icon: Frown },
+  { value: 3, label: "Neutral", Icon: Meh },
+  { value: 4, label: "Happy", Icon: Smile },
+  { value: 5, label: "Delighted", Icon: Laugh },
 ] as const;
 
 // Display order: the positive response first.
@@ -111,7 +111,7 @@ function readGlyph(glyph: FeedbackGlyph) {
 
 type GlyphVariant = Exclude<FeedbackRatingProps["variant"], "nps">;
 
-function builtInChoices(variant: GlyphVariant, inline: boolean): Choice[] {
+function builtInChoices(variant: GlyphVariant): Choice[] {
   if (variant === "stars") {
     return FACES.map(({ value }) => ({
       value,
@@ -126,10 +126,10 @@ function builtInChoices(variant: GlyphVariant, inline: boolean): Choice[] {
       glyph: <Icon aria-hidden="true" />,
     }));
   }
-  return FACES.map(({ value, label, emoji, Icon }) => ({
+  return FACES.map(({ value, label, Icon }) => ({
     value,
     label: `${label} (${value} of 5)`,
-    glyph: inline ? <Icon aria-hidden="true" /> : emoji,
+    glyph: <Icon aria-hidden="true" />,
   }));
 }
 
@@ -202,7 +202,7 @@ function GlyphRating({
 
   const options = validGlyphs
     ? customChoices(variant, validGlyphs)
-    : builtInChoices(variant, inline);
+    : builtInChoices(variant);
   const previewValue = (!locked ? hoverValue : null) ?? selectedValue ?? 0;
 
   return (
