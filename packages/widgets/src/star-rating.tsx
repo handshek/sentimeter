@@ -77,6 +77,7 @@ export function StarRating({
     <FeedbackRating
       variant="stars"
       glyphs={glyph === undefined ? undefined : [glyph]}
+      confirmLabel={submitLabel ?? DEFAULTS.submitLabel}
     />
   );
   const footer = (
@@ -86,7 +87,6 @@ export function StarRating({
       showCancel={showCancel}
       thankYouMessage={thankYouMessage}
       thankYouDescription={thankYouDescription}
-      hint={inline ? "Optional" : undefined}
     />
   );
 

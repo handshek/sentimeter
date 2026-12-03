@@ -9,7 +9,7 @@ export type FeedbackResponseProps = {
   children: React.ReactNode;
 };
 
-/** The recessed well that groups the rating with its optional comment. */
+/** One outline that groups the rating with its optional comment. */
 export function FeedbackResponse({
   className,
   children,
@@ -17,7 +17,11 @@ export function FeedbackResponse({
   return (
     <div
       data-slot="feedback-response"
-      className={cn(feedbackStyles.response, className)}
+      className={cn(
+        feedbackStyles.response,
+        feedbackStyles.responseCorners,
+        className,
+      )}
     >
       {children}
     </div>

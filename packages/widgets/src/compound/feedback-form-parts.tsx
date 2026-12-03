@@ -171,57 +171,12 @@ export function FeedbackFormActions({
           Sending feedback
         </p>
       ) : null}
-      <div className={feedbackStyles.actions}>
-        {onSkip ? (
-          <Button
-            type="button"
-            variant="outline"
-            disabled={pending}
-            onClick={() => notify(onSkip)}
-            className={cn(
-              feedbackStyles.action,
-              feedbackStyles.cancel,
-              feedbackStyles.focus,
-            )}
-          >
-            {skipLabel}
-          </Button>
-        ) : null}
-        <Button
-          type="button"
-          disabled={pending || !canSubmit}
-          aria-busy={state === "submitting" || undefined}
-          className={cn(
-            feedbackStyles.action,
-            feedbackStyles.submit,
-            feedbackStyles.focus,
-          )}
-          onClick={(event) => {
-            hadFocusRef.current =
-              document.activeElement === event.currentTarget;
-            notify(onSubmit);
-          }}
-        >
-          {state === "submitting" ? (
-            <>
-              <LoaderCircle
-                className={cn(
-                  feedbackStyles.statusIcon,
-                  "animate-spin text-current motion-reduce:animate-none",
-                )}
-                aria-hidden="true"
-              />
-              Sending…
-            </>
-          ) : submitError ? (
-            "Try again"
-          ) : (
-            submitLabel
-          )}
-        </Button>
-      </div>
       {submitError ? (
-        <p id={errorId} role="status" className={feedbackStyles.error}>
+        <p
+          id={errorId}
+          role="status"
+          className={cn(feedbackStyles.error, feedbackStyles.stackedError)}
+        >
           <CircleAlert
             className={feedbackStyles.errorIcon}
             aria-hidden="true"
@@ -229,6 +184,57 @@ export function FeedbackFormActions({
           <span>{submitError.message}</span>
         </p>
       ) : null}
+      <div className={feedbackStyles.strip}>
+        <div className={feedbackStyles.actions}>
+          {onSkip ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={pending}
+              onClick={() => notify(onSkip)}
+              className={cn(
+                feedbackStyles.action,
+                feedbackStyles.cancel,
+                feedbackStyles.focus,
+              )}
+            >
+              {skipLabel}
+            </Button>
+          ) : null}
+          <Button
+            type="button"
+            disabled={pending || !canSubmit}
+            aria-busy={state === "submitting" || undefined}
+            className={cn(
+              feedbackStyles.action,
+              feedbackStyles.submit,
+              feedbackStyles.focus,
+            )}
+            onClick={(event) => {
+              hadFocusRef.current =
+                document.activeElement === event.currentTarget;
+              notify(onSubmit);
+            }}
+          >
+            {state === "submitting" ? (
+              <>
+                <LoaderCircle
+                  className={cn(
+                    feedbackStyles.statusIcon,
+                    "animate-spin text-current motion-reduce:animate-none",
+                  )}
+                  aria-hidden="true"
+                />
+                Sending…
+              </>
+            ) : submitError ? (
+              "Try again"
+            ) : (
+              submitLabel
+            )}
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }

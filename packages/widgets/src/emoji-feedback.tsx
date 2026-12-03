@@ -73,7 +73,13 @@ export function EmojiFeedback({
   ...callbacks
 }: EmojiFeedbackProps) {
   const inline = layout === "inline";
-  const rating = <FeedbackRating variant="emoji" glyphs={glyphs} />;
+  const rating = (
+    <FeedbackRating
+      variant="emoji"
+      glyphs={glyphs}
+      confirmLabel={submitLabel ?? DEFAULTS.submitLabel}
+    />
+  );
   const footer = (
     <FeedbackFooter
       submitLabel={submitLabel ?? DEFAULTS.submitLabel}
@@ -81,7 +87,6 @@ export function EmojiFeedback({
       showCancel={showCancel}
       thankYouMessage={thankYouMessage}
       thankYouDescription={thankYouDescription}
-      hint={inline ? "Optional" : undefined}
     />
   );
 

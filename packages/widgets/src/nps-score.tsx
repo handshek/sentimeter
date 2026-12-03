@@ -78,7 +78,13 @@ export function NpsScore({
 }: NpsScoreProps) {
   const inline = layout === "inline";
   const [answer, setAnswer] = React.useState<NpsAnswer | null>(null);
-  const rating = <FeedbackRating variant="nps" onAnswerChange={setAnswer} />;
+  const rating = (
+    <FeedbackRating
+      variant="nps"
+      onAnswerChange={setAnswer}
+      confirmLabel={submitLabel ?? DEFAULTS.submitLabel}
+    />
+  );
   const shownDescription = description ?? (answer ? NPS_HINTS[answer] : null);
   const footer = (
     <FeedbackFooter
@@ -87,7 +93,6 @@ export function NpsScore({
       showCancel={showCancel}
       thankYouMessage={thankYouMessage}
       thankYouDescription={thankYouDescription}
-      hint={inline ? "Optional" : undefined}
     />
   );
 

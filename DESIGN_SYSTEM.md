@@ -255,7 +255,7 @@ TabsList in a wrapper with `overflow-x-auto py-2 -my-2` so it scrolls in one
 row without clipping the triggers' hit areas. Links without a
 visible box keep `min-h-11` as their target.
 Decorative icons have `aria-hidden`; icon-only actions have an accessible name.
-Emoji faces are the built-in Emoji glyphs; their rendering belongs to the platform.
+The built-in faces are Lucide line icons in both widget layouts.
 
 Motion communicates a state change. Animate only transform, opacity, and
 clip-path; never animate layout-driven text. Use one strong ease-out through
@@ -284,28 +284,33 @@ remain authoritative.
 
 Two layouts share every part and state:
 
-- **Stacked** (default) is a card: a heading, one recessed response well that
-  holds the rating and, after a choice, the comment, then a paired Cancel and
-  Send row during follow-up.
-- **Inline** (`layout="inline"`) is a one-line bar: a muted question beside
-  compact choices. A negative choice opens it into a card with the comment and a footer
-  strip; Cancel or a sent response collapses it back to a bar of the same
-  height. The description is not shown inline.
+- **Stacked** (default) is a card: a question, one outlined response group
+  that holds the rating and, after a choice, the comment, then a tinted action
+  strip with an equal Cancel and Send pair.
+- **Inline** (`layout="inline"`) is a one-line bar: the question beside
+  compact choices. A negative choice opens it into a card with the comment and
+  the same action strip, with compact buttons on the right; Cancel or a sent
+  response collapses it back to a bar. The description is not shown inline.
 
-The stacked rhythm is 6 / 16 / 20 px: 6 between question and description, 16
-between groups, and a 20 px card inset (16 px below a 320 px container). The
-well has a 4 px inset and 4 px between its rating and comment.
+A pick that asks for no note waits for Send: the inline bar shows a round
+check after the choices, the card opens its action strip. Only
+`followUp="never"` sends on the pick itself.
 
-| Part          | Contract                                                                                                         |
-| ------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Surface       | One card, one hairline edge drawn as a ring, soft two-layer depth. Host semantic colors by default.              |
-| Header        | A 16 px semibold question first, an optional muted description second.                                           |
-| Response well | `FeedbackResponse`: a muted/50 recessed group, radius `--radius`, holding the rating and the comment.            |
-| Rating        | Evenly spaced 44 px tiles. Glyphs stay grayscale until hovered or chosen; the choice lifts onto a tile in color. |
-| Stars         | Bare tiles with cumulative fill in the primary color; selection and keyboard focus remain distinct.              |
-| Comment       | Opens inside the well after a choice. A visually hidden label names it; the placeholder is a hint.               |
-| Actions       | Cancel and Send as an equal 40 px pair. Cancel clears an unsent choice; `closeButton` dismisses the widget.      |
-| Confirmation  | A status line replaces the action row at the same height; the comment closes and the thank-you persists.         |
+The stacked rhythm is 6 / 12 / 16 px: 6 between question and description, 12
+between groups, and a 16 px card inset. The action strip is full bleed, with a
+hairline above it.
+
+| Part           | Contract                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------- |
+| Surface        | One surface, one hairline edge drawn as a ring, a low contact shadow. Host semantic colors by default.        |
+| Question       | 14 px medium in the foreground color in both layouts; an optional muted description below it in the card.     |
+| Response group | `FeedbackResponse`: one outline, radius `--radius`, holding the rating and the comment, split by hairlines.   |
+| Rating         | 36 px outlined segments (32 px circles inline) with 44 px hit areas. A pick gets a 4 % foreground tint.       |
+| Stars          | Segments with cumulative fill in the primary color; selection and keyboard focus remain distinct.             |
+| Comment        | Opens inside the outline after a choice. Focus rings the whole group 2 px outside it, never with a glow.      |
+| Error          | Directly under the comment, above the actions.                                                                |
+| Actions        | A tinted strip with a hairline above. Cancel clears an unsent choice; `closeButton` dismisses the widget.     |
+| Confirmation   | The card is replaced by a centred green check, a bold line and a muted line; inline shows the check and line. |
 
 The parent owns section gaps. Parts own internal gaps and do not add competing
 outer margins. Omit an optional part entirely when it is not needed; do not leave
@@ -327,15 +332,15 @@ and add behavior only for a new response type.
 ```
 
 Compositions written before `FeedbackResponse` still render; they simply have no
-well. Rating tiles are 44 px at every size (48 px at `lg`); inline choices are
-32 px circles with a 44 px tall hit area. Glyphs are 28 px boxes: emoji at 24 px
-and icons at 20 px. Existing `sm`, `default`, `md`, and `lg` options set the
-card's maximum width.
+outline. Segments are 36 px (44 px at `lg`) and NPS rows stay 44 px because two
+stacked rows cannot borrow space for a hit area; inline choices are 32 px
+circles. Every choice keeps a 44 px tall hit area. Icons are 16 px. Existing
+`sm`, `default`, `md`, and `lg` options set the card's maximum width.
 
 ### Glyphs
 
-Each rating ships one built-in set: colour emoji faces in the stacked card and
-Lucide line faces in the inline bar, Lucide thumbs, and Lucide stars. `glyphs`
+Each rating ships one built-in set, the same in both layouts: Lucide line
+faces, Lucide thumbs, and Lucide stars. `glyphs`
 (faces, thumbs) and `glyph` (stars) replace the set in both layouts with
 anything renderable: an emoji string, an icon element, an `<img>`, or
 `{ glyph, label }` for an accessible name. The scale never changes: faces take
@@ -394,7 +399,7 @@ colors. Do not reach into a widget's DOM with page-specific selectors.
 | Variable group                                                                                                                              | Purpose                 |
 | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
 | `--feedback-surface`, `--feedback-foreground`, `--feedback-muted`, `--feedback-border`, `--feedback-edge`                                   | Card and readable text  |
-| `--feedback-shadow`, `--feedback-shadow-color`                                                                                              | Card depth              |
+| `--feedback-shadow`, `--feedback-shadow-raised`, `--feedback-shadow-color`                                                                  | Card and floating depth |
 | `--feedback-well`, `--feedback-hover`                                                                                                       | Response well and hover |
 | `--feedback-selected`, `--feedback-selected-foreground`, `--feedback-selected-shadow`, `--feedback-star`                                    | Selected rating         |
 | `--feedback-input`, `--feedback-input-height`, `--feedback-input-shadow`, `--feedback-field-ring`, `--feedback-field-glow`                  | Comment field           |
@@ -466,8 +471,9 @@ cues without requiring animation.
 
 Convenience ratings default to `followUp="negative"`. Emoji and stars 1–2,
 thumbs down (0), and NPS 0–6 open the optional comment with Cancel and Send.
-Other choices submit immediately. `followUp="always"` opens the comment after
-every choice; `followUp="never"` submits every choice immediately. The compound
+Other choices open no comment and wait for Send. `followUp="always"` opens the
+comment after every choice; `followUp="never"` submits every choice on the
+pick. The compound
 `FeedbackWidget` keeps manual submission when `followUp` is omitted, so custom
 compositions choose their own disclosure policy.
 

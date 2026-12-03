@@ -91,7 +91,7 @@ for (const rating of ratings) {
     assert.equal(screen.queryByRole("textbox"), null);
   });
 
-  test(`${rating.name} submits a nonnegative pick immediately`, async () => {
+  test(`${rating.name} waits for Send after a pick that needs no note`, async () => {
     const payloads: WidgetPayload[] = [];
     render(
       <rating.Widget
@@ -102,11 +102,8 @@ for (const rating of ratings) {
     );
     fireEvent.click(screen.getByRole("button", { name: rating.positive }));
     assert.equal(screen.queryByRole("textbox"), null);
-    assert.equal(
-      screen.queryByRole("button", { name: "Cancel" }),
-      null,
-      "a pick without a note sends without showing the action row",
-    );
+    assert.deepEqual(payloads, [], "the pick alone sends nothing");
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
     await screen.findByText(THANKS);
     assert.deepEqual(payloads, [
       {
@@ -118,6 +115,26 @@ for (const rating of ratings) {
     assert.equal(screen.queryByRole("button", { name: "Send" }), null);
   });
 }
+
+test("the card confirms a pick that needs no note with Cancel and Send", () => {
+  const payloads: WidgetPayload[] = [];
+  render(
+    <EmojiFeedback
+      submit={async (payload) => {
+        payloads.push(payload);
+      }}
+    />,
+  );
+  const happy = screen.getByRole("button", { name: "Happy (4 of 5)" });
+  act(() => happy.focus());
+  fireEvent.click(happy);
+  assert.equal(happy.getAttribute("aria-pressed"), "true");
+  assert.equal(screen.queryByRole("textbox"), null);
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  assert.equal(happy.getAttribute("aria-pressed"), "false");
+  assert.equal(screen.queryByRole("button", { name: "Send" }), null);
+  assert.deepEqual(payloads, []);
+});
 
 test("never follows up even after a negative pick", async () => {
   const payloads: WidgetPayload[] = [];
@@ -151,13 +168,15 @@ test("changing a negative draft to a positive pick omits its unsent comment", as
     target: { value: "An abandoned explanation" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Yes" }));
+  assert.equal(screen.queryByRole("textbox"), null);
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
   await screen.findByText(THANKS);
   assert.deepEqual(payloads, [
     { location: "/", widgetType: "thumbs", value: 1 },
   ]);
 });
 
-test("repeated immediate picks in one tick send only the first payload", async () => {
+test("repeated picks that send at once in one tick send only the first payload", async () => {
   const payloads: WidgetPayload[] = [];
   let complete!: () => void;
   const pending = new Promise<void>((resolve) => {
@@ -165,6 +184,7 @@ test("repeated immediate picks in one tick send only the first payload", async (
   });
   render(
     <EmojiFeedback
+      followUp="never"
       submit={(payload) => {
         payloads.push(payload);
         return pending;
@@ -187,7 +207,7 @@ test("repeated immediate picks in one tick send only the first payload", async (
   );
 });
 
-test("an immediate submission can retry its retained rating after failure", async () => {
+test("a confirmed pick can retry its retained rating after failure", async () => {
   const payloads: WidgetPayload[] = [];
   let finishRetry!: () => void;
   const retried = new Promise<void>((resolve) => {
@@ -205,6 +225,7 @@ test("an immediate submission can retry its retained rating after failure", asyn
   fireEvent.click(screen.getByRole("button", { name: "Maybe" }));
   const score = screen.getByRole("button", { name: "Score 7 of 10" });
   fireEvent.click(score);
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
   const retry = await screen.findByRole("button", { name: "Try again" });
   assert.equal(score.getAttribute("aria-pressed"), "true");
   assert.equal(screen.queryByRole("textbox"), null);
@@ -223,16 +244,44 @@ test("an immediate submission can retry its retained rating after failure", asyn
   ]);
 });
 
-test("an immediate inline submission focuses its confirmation", async () => {
+test("an inline pick is confirmed with its check and focuses the thank-you", async () => {
   render(<LikeDislike layout="inline" />);
+  assert.equal(screen.queryByRole("button", { name: "Send" }), null);
   const like = screen.getByRole("button", { name: "Yes" });
   act(() => like.focus());
   fireEvent.click(like);
+  const send = screen.getByRole("button", { name: "Send" });
+  assert.equal(
+    screen.queryByRole("button", { name: "Cancel" }),
+    null,
+    "the bar confirms with one check, not an action strip",
+  );
+  act(() => send.focus());
+  fireEvent.click(send);
   await screen.findByText(THANKS);
   assert.equal(document.activeElement, screen.getByRole("status"));
 });
 
-test("immediate completion preserves focus moved outside while pending", async () => {
+for (const [name, Widget, pick] of [
+  ["emoji", EmojiFeedback, "Happy (4 of 5)"],
+  ["thumbs", LikeDislike, "Yes"],
+  ["stars", StarRating, "Rate 4 stars"],
+] as const) {
+  test(`the inline ${name} check uses the host's submit label`, () => {
+    render(<Widget layout="inline" submitLabel="Enviar" />);
+    fireEvent.click(screen.getByRole("button", { name: pick }));
+    assert.ok(screen.getByRole("button", { name: "Enviar" }));
+  });
+}
+
+test("the inline NPS check uses the host's submit label", () => {
+  render(<NpsScore layout="inline" submitLabel="Enviar" />);
+  fireEvent.click(screen.getByRole("button", { name: "Very likely" }));
+  fireEvent.click(screen.getByRole("button", { name: "Score 9 of 10" }));
+  assert.ok(screen.getByRole("button", { name: "Enviar" }));
+});
+
+test("completion preserves focus moved outside while pending", async () => {
   let complete!: () => void;
   const pending = new Promise<void>((resolve) => {
     complete = resolve;
@@ -246,6 +295,7 @@ test("immediate completion preserves focus moved outside while pending", async (
   const like = screen.getByRole("button", { name: "Yes" });
   act(() => like.focus());
   fireEvent.click(like);
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
   const outside = screen.getByRole("button", { name: "Continue browsing" });
   act(() => outside.focus());
   await act(async () => complete());
@@ -272,6 +322,8 @@ test("emoji arrows focus an adjacent rating without submitting before activation
   fireEvent.keyDown(second, { key: "End" });
   assert.equal(document.activeElement, last);
   fireEvent.click(last);
+  assert.deepEqual(payloads, []);
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
   await screen.findByText(THANKS);
   assert.deepEqual(payloads, [
     { location: "/", widgetType: "emoji", value: 5 },
@@ -359,7 +411,7 @@ for (const [band, score] of [
   ["Maybe", 7],
   ["Very likely", 10],
 ] as const) {
-  test(`NPS ${score} submits immediately`, async () => {
+  test(`NPS ${score} sends on Send without a note`, async () => {
     const payloads: WidgetPayload[] = [];
     render(
       <NpsScore
@@ -372,6 +424,8 @@ for (const [band, score] of [
     fireEvent.click(
       screen.getByRole("button", { name: `Score ${score} of 10` }),
     );
+    assert.equal(screen.queryByRole("textbox"), null);
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
     await screen.findByText(THANKS);
     assert.equal(screen.queryByRole("textbox"), null);
     assert.deepEqual(payloads, [
@@ -408,6 +462,7 @@ test("NPS keyboard answers in words, then moves to that band's scores", async ()
     "navigation does not submit before activation",
   );
   fireEvent.click(eight);
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
   await screen.findByText(THANKS);
   assert.deepEqual(payloads, [{ location: "/", widgetType: "nps", value: 8 }]);
 });
@@ -473,8 +528,9 @@ test("a rating submit handler reads the score straight from its payload", async 
     />,
   );
   fireEvent.click(screen.getByRole("button", { name: "Very likely" }));
+  fireEvent.click(screen.getByRole("button", { name: "Score 9 of 10" }));
   await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Score 9 of 10" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
   });
   assert.deepEqual(scores, [9]);
 });
@@ -507,6 +563,7 @@ test("an NPS promoter is glad they'd recommend us", async () => {
   render(<NpsScore />);
   fireEvent.click(screen.getByRole("button", { name: "Very likely" }));
   fireEvent.click(screen.getByRole("button", { name: "Score 9 of 10" }));
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
   await screen.findByText("Glad you'd recommend us.");
   assert.equal(
     screen.getByRole("status").textContent,
@@ -517,6 +574,7 @@ test("an NPS promoter is glad they'd recommend us", async () => {
 test("a host's own thank-you replaces the outcome copy", async () => {
   render(<LikeDislike thankYouMessage="Cheers" thankYouDescription="Noted." />);
   fireEvent.click(screen.getByRole("button", { name: "Yes" }));
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
   await screen.findByText("Noted.");
   assert.equal(screen.getByRole("status").textContent, "CheersNoted.");
 });
@@ -537,6 +595,7 @@ test("NPS names the chosen answer's scores under the question", () => {
 test("a host can hide a thank-you line with null", async () => {
   render(<LikeDislike thankYouDescription={null} />);
   fireEvent.click(screen.getByRole("button", { name: "Yes" }));
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
   await screen.findByText("Glad it worked!");
   assert.equal(screen.getByRole("status").textContent, "Glad it worked!");
 });

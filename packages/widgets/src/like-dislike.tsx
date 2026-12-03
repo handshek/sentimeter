@@ -73,7 +73,13 @@ export function LikeDislike({
   ...callbacks
 }: LikeDislikeProps) {
   const inline = layout === "inline";
-  const rating = <FeedbackRating variant="thumbs" glyphs={glyphs} />;
+  const rating = (
+    <FeedbackRating
+      variant="thumbs"
+      glyphs={glyphs}
+      confirmLabel={submitLabel ?? DEFAULTS.submitLabel}
+    />
+  );
   const footer = (
     <FeedbackFooter
       submitLabel={submitLabel ?? DEFAULTS.submitLabel}
@@ -81,7 +87,6 @@ export function LikeDislike({
       showCancel={showCancel}
       thankYouMessage={thankYouMessage}
       thankYouDescription={thankYouDescription}
-      hint={inline ? "Optional" : undefined}
     />
   );
 

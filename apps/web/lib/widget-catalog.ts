@@ -496,7 +496,7 @@ const sharedProps: WidgetDocRow[] = [
     type: '"negative" | "always" | "never"',
     defaultValue: '"negative"',
     description:
-      '"negative" asks for optional text after a negative pick; "always" asks after every pick; "never" submits every pick immediately.',
+      '"negative" asks for optional text after a negative pick; "always" asks after every pick; "never" sends every pick at once. Otherwise a pick without a note waits for Send.',
   },
   {
     prop: "submitLabel",
@@ -713,7 +713,7 @@ const widgetDefinitions: Record<
         id: "inline",
         title: "Inline",
         description:
-          "A one-line bar for the end of an article or answer. A sad face opens a note; a happy face sends at once.",
+          "A one-line bar for the end of an article or answer. A sad face opens a note; a happy face shows a check to send.",
         props: { layout: "inline", title: "Was this helpful?" },
       },
       {
@@ -845,7 +845,7 @@ const widgetDefinitions: Record<
         id: "inline",
         title: "Inline",
         description:
-          "A one-line bar. One or two stars open a note; three to five send at once.",
+          "A one-line bar. One or two stars open a note; three to five show a check to send.",
         props: { layout: "inline", title: "Rate this page" },
       },
       {

@@ -868,9 +868,10 @@ describe("cancel, custom glyphs, and inline layout", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Happy (4 of 5)" }));
     assert.ok(screen.getByRole("textbox"));
-    assert.ok(
-      screen.getByText("Optional"),
-      "the inline footer hints that the comment is optional",
+    assert.equal(
+      screen.queryByText("Optional"),
+      null,
+      "the note's placeholder already says it is optional",
     );
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     assert.equal(screen.queryByRole("textbox"), null);
@@ -896,20 +897,16 @@ describe("cancel, custom glyphs, and inline layout", () => {
     );
   });
 
-  test("inline faces are line icons while the stacked card keeps emoji", () => {
-    render(<EmojiFeedback layout="inline" />);
-    const inlineFace = screen.getByRole("button", { name: "Sad (2 of 5)" });
-    assert.ok(inlineFace.querySelector("svg"));
-    assert.equal(inlineFace.textContent, "");
-    cleanup();
-    render(<EmojiFeedback />);
-    assert.equal(
-      screen.getByRole("button", { name: "Sad (2 of 5)" }).textContent,
-      "😕",
-    );
-  });
+  for (const layout of ["inline", "stacked"] as const) {
+    test(`${layout} faces are the shared line icons`, () => {
+      render(<EmojiFeedback layout={layout} />);
+      const face = screen.getByRole("button", { name: "Sad (2 of 5)" });
+      assert.ok(face.querySelector("svg"));
+      assert.equal(face.textContent, "");
+    });
+  }
 
-  test("inline keeps one action while sending and after an error", async () => {
+  test("inline keeps Cancel beside Send and shows the error under the note", async () => {
     let fail: (error: Error) => void = () => {};
     render(
       <LikeDislike
@@ -924,12 +921,29 @@ describe("cancel, custom glyphs, and inline layout", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "No" }));
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    assert.ok(screen.getByText("Sending…"));
-    assert.equal(screen.queryByRole("button", { name: "Cancel" }), null);
+    assert.ok(screen.getByRole("button", { name: "Sending…" }));
+    assert.equal(
+      (screen.getByRole("button", { name: "Cancel" }) as HTMLButtonElement)
+        .disabled,
+      true,
+    );
 
     await act(async () => fail(new Error("offline")));
-    assert.ok(screen.getByRole("button", { name: "Try again" }));
-    assert.equal(screen.queryByRole("button", { name: "Cancel" }), null);
+    const retry = screen.getByRole("button", { name: "Try again" });
+    assert.equal(
+      (screen.getByRole("button", { name: "Cancel" }) as HTMLButtonElement)
+        .disabled,
+      false,
+    );
+    const error = screen.getByText(
+      "We couldn't send your feedback. Try again.",
+    );
+    const note = screen.getByRole("textbox");
+    assert.ok(
+      note.compareDocumentPosition(error) & Node.DOCUMENT_POSITION_FOLLOWING &&
+        error.compareDocumentPosition(retry) & Node.DOCUMENT_POSITION_FOLLOWING,
+      "the error sits between the note and its actions",
+    );
   });
 
   test("stacked widgets group the rating and comment in one response well", () => {
