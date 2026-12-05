@@ -429,11 +429,11 @@ function EmojiFeedback({
           if (ref) ref.current = node;
         }}
         className={cn(
-          "group/emoji-feedback relative flex w-full bg-card text-sm text-card-foreground shadow-xs ring-1 ring-foreground/10",
+          "group/emoji-feedback relative flex w-full bg-card text-sm text-card-foreground ring-1 ring-foreground/8",
           variant === "card" &&
-            "max-w-72 flex-col gap-3 rounded-xl p-4 data-[state=sent]:justify-center",
+            "max-w-72 flex-col gap-4 rounded-xl p-4 shadow-lg shadow-black/5 data-[state=sent]:justify-center dark:shadow-black/40",
           variant === "inline" &&
-            "w-fit max-w-sm flex-row flex-wrap items-center gap-x-3 rounded-full data-[expanded=true]:grid data-[expanded=true]:min-w-72 data-[expanded=true]:grid-cols-[minmax(0,1fr)_auto] data-[expanded=true]:rounded-xl",
+            "w-fit max-w-sm flex-row flex-wrap items-center gap-x-3 rounded-full shadow-sm shadow-black/5 dark:shadow-black/40 data-[expanded=true]:grid data-[expanded=true]:min-w-72 data-[expanded=true]:grid-cols-[minmax(0,1fr)_auto] data-[expanded=true]:rounded-xl",
           className,
         )}
         {...props}
@@ -455,8 +455,10 @@ function EmojiFeedbackTitle({
       data-slot="emoji-feedback-title"
       id={context?.ids.title}
       className={cn(
-        "text-sm leading-5 font-medium [overflow-wrap:anywhere]",
-        context?.variant === "inline" && "min-w-0 flex-1 py-2 ps-4",
+        "[overflow-wrap:anywhere]",
+        context?.variant === "inline"
+          ? "min-w-0 flex-1 py-2 ps-4 text-sm leading-5 font-medium"
+          : "text-base leading-6 font-semibold tracking-[-0.01em]",
         className,
       )}
       {...props}
@@ -595,7 +597,7 @@ function EmojiFeedbackFaces({
           "aria-disabled:opacity-60",
           inline
             ? "flex items-center gap-0.5 py-2 pe-2"
-            : "grid auto-cols-fr grid-flow-col rounded-lg border bg-transparent dark:bg-input/30 group-data-[note=open]/emoji-feedback:rounded-b-none group-has-[[data-slot=emoji-feedback-note]:focus-visible]/emoji-feedback:border-ring",
+            : "grid auto-cols-fr grid-flow-col rounded-lg border border-input bg-card dark:bg-background group-data-[note=open]/emoji-feedback:rounded-b-none group-has-[[data-slot=emoji-feedback-note]:focus-visible]/emoji-feedback:ring-2 group-has-[[data-slot=emoji-feedback-note]:focus-visible]/emoji-feedback:ring-ring group-has-[[data-slot=emoji-feedback-note]:focus-visible]/emoji-feedback:ring-offset-2 group-has-[[data-slot=emoji-feedback-note]:focus-visible]/emoji-feedback:ring-offset-card group-has-[[data-slot=emoji-feedback-note]:focus-visible]/emoji-feedback:[clip-path:inset(-4px_-4px_0_-4px)]",
           className,
         )}
         onKeyDown={(event) => {
@@ -660,10 +662,10 @@ function EmojiFeedbackFace({
       data-slot="emoji-feedback-face"
       data-checked={checked}
       className={cn(
-        "group/face relative flex cursor-pointer items-center justify-center text-muted-foreground select-none hover:text-foreground not-has-checked:hover:bg-foreground/5 has-checked:bg-foreground/10 has-checked:text-foreground has-disabled:cursor-default has-focus-visible:z-10 has-focus-visible:ring-2 has-focus-visible:ring-ring [&_svg]:size-4 [&_svg]:shrink-0",
+        "group/face relative flex cursor-pointer items-center justify-center text-muted-foreground select-none hover:text-foreground not-has-checked:hover:bg-foreground/5 has-checked:bg-foreground/10 has-checked:text-foreground has-disabled:cursor-default has-focus-visible:z-10 has-focus-visible:ring-2 has-focus-visible:ring-ring [&_svg]:shrink-0 [&_svg]:stroke-[1.75]",
         faces.inline
-          ? "size-8 rounded-full after:absolute after:-inset-1.5 after:rounded-full"
-          : "h-9 border-s first:rounded-s-[inherit] first:border-s-0 last:rounded-e-[inherit] has-focus-visible:ring-inset after:absolute after:inset-x-0 after:-top-2 after:bottom-0",
+          ? "size-8 rounded-full after:absolute after:-inset-1.5 after:rounded-full [&_svg]:size-4"
+          : "h-11 border-s border-input first:rounded-s-[inherit] first:border-s-0 last:rounded-e-[inherit] has-focus-visible:ring-inset [&_svg]:size-5",
         className,
       )}
       {...props}
@@ -695,7 +697,9 @@ function EmojiFeedbackFace({
           className={cn(
             "pointer-events-none flex items-center justify-center",
             typeof glyph === "string" &&
-              "text-lg leading-none grayscale group-hover/face:grayscale-0 group-has-checked/face:grayscale-0",
+              "leading-none grayscale group-hover/face:grayscale-0 group-has-checked/face:grayscale-0",
+            typeof glyph === "string" &&
+              (faces.inline ? "text-lg" : "text-2xl"),
           )}
         >
           {glyph}
@@ -730,7 +734,7 @@ function EmojiFeedbackNote({
         "flex min-w-0 flex-col",
         enterMotion,
         "duration-150",
-        inline ? "col-span-2 w-0 min-w-full px-2 pb-2.5" : "-mt-3",
+        inline ? "col-span-2 w-0 min-w-full px-2 pb-2.5" : "-mt-4",
       )}
     >
       <Textarea
@@ -748,10 +752,10 @@ function EmojiFeedbackNote({
           context.setNote(event.target.value);
         }}
         className={cn(
-          "h-20 min-h-0 resize-none field-sizing-fixed shadow-none read-only:opacity-60",
+          "h-24 min-h-0 resize-none field-sizing-fixed bg-card shadow-none read-only:opacity-60 dark:bg-background",
           inline
             ? "rounded-lg"
-            : "rounded-t-none border-t-0 focus-visible:ring-0",
+            : "rounded-t-none border-t-0 focus-visible:border-input focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:[clip-path:inset(0_-4px_-4px_-4px)]",
           className,
         )}
         {...props}
@@ -782,7 +786,7 @@ function EmojiFeedbackError({
         "flex min-w-0 items-start gap-1.5",
         enterMotion,
         "duration-150",
-        inline ? "col-span-2 w-0 min-w-full px-3 pb-2.5" : "-mt-1",
+        inline ? "col-span-2 w-0 min-w-full px-3 pb-2.5" : "-mt-2",
       )}
     >
       <IconPlaceholder
@@ -841,10 +845,12 @@ function EmojiFeedbackFooter({
     <div
       data-slot="emoji-feedback-footer"
       className={cn(
-        "flex min-w-0 items-center justify-end gap-2 rounded-b-[inherit] border-t bg-muted/50 px-3 py-2",
+        "flex min-w-0 items-center justify-end gap-2 rounded-b-[inherit] border-t bg-muted/50",
         enterMotion,
         "duration-200",
-        inline ? "col-span-2 w-0 min-w-full" : "-mx-4 -mb-4 mt-1",
+        inline
+          ? "col-span-2 w-0 min-w-full px-2.5 py-2.5"
+          : "-mx-4 -mb-4 px-4 py-3",
         className,
       )}
       {...props}
@@ -870,13 +876,13 @@ function EmojiFeedbackCancel({
       data-slot="emoji-feedback-cancel"
       type="button"
       variant="ghost"
-      size="sm"
+      size={context.variant === "inline" ? "sm" : "default"}
       disabled={context.state === "sending" || context.disabled}
       onClick={(event) => {
         notify(onClick, event);
         if (!event.defaultPrevented) context.cancel();
       }}
-      className={cn("text-muted-foreground", className)}
+      className={cn("text-muted-foreground hover:text-foreground", className)}
       {...props}
     >
       {children}
@@ -917,7 +923,7 @@ function EmojiFeedbackSend({
     <Button
       data-slot="emoji-feedback-send"
       type="button"
-      size="sm"
+      size={context.variant === "inline" ? "sm" : "default"}
       disabled={context.rating === null || context.disabled || noteMissing}
       // Sending keeps the button focusable, so focus stays on it for Try again.
       aria-disabled={context.state === "sending" || undefined}
@@ -926,7 +932,7 @@ function EmojiFeedbackSend({
         notify(onClick, event);
         if (!event.defaultPrevented) context.send();
       }}
-      className={cn("grid aria-disabled:opacity-70", className)}
+      className={cn("grid shadow-xs aria-disabled:opacity-70", className)}
       {...props}
     >
       <span data-active={label === "idle"} className={cellClass}>
