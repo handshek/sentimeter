@@ -99,7 +99,12 @@ const blockProps: Record<BlockSlug, WidgetDocRow[]> = {
     ),
   ],
   "after-task-rating": [
-    submitRow("RatingPayload"),
+    row(
+      "onSubmit",
+      "(feedback: { rating: number; note: string }) => void | Promise<void>",
+      "-",
+      "Saves the rating (1 to 5) and the optional note. Throw to show the error and Try again. Without it, the rating finishes locally.",
+    ),
     row(
       "done",
       "string",
@@ -107,12 +112,6 @@ const blockProps: Record<BlockSlug, WidgetDocRow[]> = {
       "The success line above the rating.",
     ),
     row("question", "string", '"How was checkout?"', "The rating question."),
-    row(
-      "location",
-      "string",
-      '"after-task"',
-      "Identifier sent with every rating.",
-    ),
   ],
   "cancel-flow-survey": [
     row(

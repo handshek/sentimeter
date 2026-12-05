@@ -9,7 +9,6 @@ import {
   within,
 } from "@testing-library/react";
 import {
-  EmojiFeedback,
   FeedbackFooter,
   FeedbackRating,
   FeedbackWidget,
@@ -27,16 +26,6 @@ const THANKS =
 afterEach(cleanup);
 
 const ratings = [
-  {
-    name: "emoji",
-    Widget: EmojiFeedback,
-    negative: "Sad (2 of 5)",
-    positive: "Neutral (3 of 5)",
-    value: 2,
-    positiveValue: 3,
-    widgetType: "emoji",
-    layout: "stacked",
-  },
   {
     name: "thumbs",
     Widget: LikeDislike,
@@ -119,13 +108,13 @@ for (const rating of ratings) {
 test("the card confirms a pick that needs no note with Cancel and Send", () => {
   const payloads: WidgetPayload[] = [];
   render(
-    <EmojiFeedback
+    <StarRating
       submit={async (payload) => {
         payloads.push(payload);
       }}
     />,
   );
-  const happy = screen.getByRole("button", { name: "Happy (4 of 5)" });
+  const happy = screen.getByRole("button", { name: "Rate 4 stars" });
   act(() => happy.focus());
   fireEvent.click(happy);
   assert.equal(happy.getAttribute("aria-pressed"), "true");
@@ -183,7 +172,7 @@ test("repeated picks that send at once in one tick send only the first payload",
     complete = resolve;
   });
   render(
-    <EmojiFeedback
+    <StarRating
       followUp="never"
       submit={(payload) => {
         payloads.push(payload);
@@ -191,15 +180,13 @@ test("repeated picks that send at once in one tick send only the first payload",
       }}
     />,
   );
-  const first = screen.getByRole("button", { name: "Delighted (5 of 5)" });
-  const second = screen.getByRole("button", { name: "Happy (4 of 5)" });
+  const first = screen.getByRole("button", { name: "Rate 5 stars" });
+  const second = screen.getByRole("button", { name: "Rate 4 stars" });
   act(() => {
     fireEvent.click(first);
     fireEvent.click(second);
   });
-  assert.deepEqual(payloads, [
-    { location: "/", widgetType: "emoji", value: 5 },
-  ]);
+  assert.deepEqual(payloads, [{ location: "/", widgetType: "star", value: 5 }]);
   await act(async () => complete());
   assert.equal(
     screen.getByRole("status").textContent,
@@ -263,7 +250,6 @@ test("an inline pick is confirmed with its check and focuses the thank-you", asy
 });
 
 for (const [name, Widget, pick] of [
-  ["emoji", EmojiFeedback, "Happy (4 of 5)"],
   ["thumbs", LikeDislike, "Yes"],
   ["stars", StarRating, "Rate 4 stars"],
 ] as const) {
@@ -303,18 +289,18 @@ test("completion preserves focus moved outside while pending", async () => {
   assert.equal(document.activeElement, outside);
 });
 
-test("emoji arrows focus an adjacent rating without submitting before activation", async () => {
+test("star arrows focus an adjacent rating without submitting before activation", async () => {
   const payloads: WidgetPayload[] = [];
   render(
-    <EmojiFeedback
+    <StarRating
       submit={async (payload) => {
         payloads.push(payload);
       }}
     />,
   );
-  const first = screen.getByRole("button", { name: "Angry (1 of 5)" });
-  const second = screen.getByRole("button", { name: "Sad (2 of 5)" });
-  const last = screen.getByRole("button", { name: "Delighted (5 of 5)" });
+  const first = screen.getByRole("button", { name: "Rate 1 star" });
+  const second = screen.getByRole("button", { name: "Rate 2 stars" });
+  const last = screen.getByRole("button", { name: "Rate 5 stars" });
   act(() => first.focus());
   fireEvent.keyDown(first, { key: "ArrowRight" });
   assert.equal(document.activeElement, second);
@@ -325,9 +311,7 @@ test("emoji arrows focus an adjacent rating without submitting before activation
   assert.deepEqual(payloads, []);
   fireEvent.click(screen.getByRole("button", { name: "Send" }));
   await screen.findByText(THANKS);
-  assert.deepEqual(payloads, [
-    { location: "/", widgetType: "emoji", value: 5 },
-  ]);
+  assert.deepEqual(payloads, [{ location: "/", widgetType: "star", value: 5 }]);
 });
 
 test("the default thank-you remains visible beyond the former dismissal delay", async () => {
@@ -536,8 +520,8 @@ test("a rating submit handler reads the score straight from its payload", async 
 });
 
 test("a negative pick sent with a note thanks the user for the note", async () => {
-  render(<EmojiFeedback />);
-  fireEvent.click(screen.getByRole("button", { name: "Sad (2 of 5)" }));
+  render(<StarRating />);
+  fireEvent.click(screen.getByRole("button", { name: "Rate 2 stars" }));
   fireEvent.change(screen.getByRole("textbox"), {
     target: { value: "Card got declined twice" },
   });
@@ -550,8 +534,8 @@ test("a negative pick sent with a note thanks the user for the note", async () =
 });
 
 test("a negative pick sent without a note says it will be used", async () => {
-  render(<EmojiFeedback followUp="never" />);
-  fireEvent.click(screen.getByRole("button", { name: "Sad (2 of 5)" }));
+  render(<StarRating followUp="never" />);
+  fireEvent.click(screen.getByRole("button", { name: "Rate 2 stars" }));
   await screen.findByText("We'll use it to make things better.");
   assert.equal(
     screen.getByRole("status").textContent,

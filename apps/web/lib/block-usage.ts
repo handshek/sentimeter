@@ -67,14 +67,21 @@ export default function DocPage() {
     </article>
   );
 }`,
-  "after-task-rating": `${actions}
+  "after-task-rating": `// app/actions.ts
+"use server";
+
+import type { EmojiFeedbackSubmission } from "@/components/ui/emoji-feedback";
+
+export async function saveRating({ rating, note }: EmojiFeedbackSubmission) {
+  // Save the rating (1 to 5) and the optional note with the order.
+}
 
 // app/checkout/success/page.tsx
-import { sendFeedback } from "@/app/actions";
+import { saveRating } from "@/app/actions";
 import { AfterTaskRating } from "@/components/sentimeter/blocks/after-task-rating";
 
 export default function CheckoutSuccess() {
-  return <AfterTaskRating submit={sendFeedback} />;
+  return <AfterTaskRating onSubmit={saveRating} />;
 }`,
   "cancel-flow-survey": `// app/actions.ts
 "use server";

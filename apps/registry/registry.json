@@ -100,17 +100,16 @@
     },
     {
       "name": "emoji-feedback",
-      "type": "registry:block",
+      "type": "registry:ui",
       "title": "Emoji Feedback",
-      "description": "Emoji-based feedback widget with a 5-point scale.",
-      "registryDependencies": [
-        "https://registry.handshek.workers.dev/r/feedback-system.json"
-      ],
+      "description": "A five-face feedback primitive in one file (components/ui/emoji-feedback.tsx). Compose EmojiFeedback with Title, Description, Faces, Note, Error, Footer, Cancel, Send and Thanks, and pass onSubmit({ rating, note }). Faces follow the project's icon library (lucide, tabler, hugeicons, phosphor or remixicon) or use emoji.",
+      "registryDependencies": ["button", "textarea"],
+      "docs": "Added components/ui/emoji-feedback.tsx. Compose it, and delete any part you don't need:\n\n<EmojiFeedback\n  onSubmit={async (feedback) => {\n    // feedback is { rating, note }. Throw to show the error and Try again.\n    const response = await fetch(\"/api/feedback\", {\n      method: \"POST\",\n      body: JSON.stringify(feedback),\n    })\n    if (!response.ok) throw new Error(\"Couldn't save your feedback.\")\n  }}\n>\n  <EmojiFeedbackTitle>Please leave feedback</EmojiFeedbackTitle>\n  <EmojiFeedbackFaces />\n  <EmojiFeedbackNote placeholder=\"Tell us more (optional)\" />\n  <EmojiFeedbackError />\n  <EmojiFeedbackFooter>\n    <EmojiFeedbackCancel />\n    <EmojiFeedbackSend />\n  </EmojiFeedbackFooter>\n  <EmojiFeedbackThanks />\n</EmojiFeedback>\n\nDocs: https://try-sentimeter.vercel.app/components/emoji-feedback",
       "files": [
         {
           "path": ".generated/sentimeter/emoji-feedback.tsx",
-          "type": "registry:component",
-          "target": "components/sentimeter/emoji-feedback.tsx"
+          "type": "registry:ui",
+          "target": "components/ui/emoji-feedback.tsx"
         }
       ]
     },
@@ -150,7 +149,7 @@
       "name": "nps",
       "type": "registry:block",
       "title": "NPS",
-      "description": "A 0\u201310 recommendation scale with optional follow-up.",
+      "description": "A 0–10 recommendation scale with optional follow-up.",
       "registryDependencies": [
         "https://registry.handshek.workers.dev/r/feedback-system.json"
       ],

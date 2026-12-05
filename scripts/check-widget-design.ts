@@ -33,7 +33,34 @@ const primitiveControls: Record<string, string> = {
 };
 
 function usesSemanticVariable(value: string) {
-  return /^(?:[a-z-]+:)?(?:var\(--[\w-]+\)|--[\w-]+)$/.test(value);
+  return (
+    value === "inherit" ||
+    /^(?:[a-z-]+:)?(?:var\(--[\w-]+\)|--[\w-]+)$/.test(value)
+  );
+}
+
+// A native radio and the label that holds it have no shadcn primitive that
+// works on every base, so the emoji faces use them directly.
+function isNativeRadio(node: ts.JsxOpeningLikeElement) {
+  return node.attributes.properties.some(
+    (attribute) =>
+      ts.isJsxAttribute(attribute) &&
+      attribute.name.getText() === "type" &&
+      attribute.initializer !== undefined &&
+      ts.isStringLiteral(attribute.initializer) &&
+      attribute.initializer.text === "radio",
+  );
+}
+
+function labelsNativeRadio(node: ts.JsxOpeningLikeElement) {
+  const element = node.parent;
+  if (!ts.isJsxElement(element)) return false;
+  return element.children.some(
+    (child) =>
+      ts.isJsxSelfClosingElement(child) &&
+      child.tagName.getText() === "input" &&
+      isNativeRadio(child),
+  );
 }
 
 function isTestFile(file: string) {
@@ -180,7 +207,13 @@ export function inspectWidgetDesign(
       inspectMotion(node, values.join(" "));
     }
     if (recipe) return;
-    if (rawColor.test(value)) {
+    // A literal is fine as the fallback of a host variable shadcn doesn't
+    // define, such as var(--success, oklch(...)).
+    const withoutFallbacks = value.replace(
+      /var\(--[\w-]+,(?:[^()]|\([^()]*\))*\)/g,
+      "",
+    );
+    if (rawColor.test(withoutFallbacks)) {
       report(
         node,
         "widget/raw-color",
@@ -213,7 +246,10 @@ export function inspectWidgetDesign(
       const primitive = Object.hasOwn(primitiveControls, tag)
         ? primitiveControls[tag]
         : undefined;
-      if (primitive && !recipe) {
+      const nativeRadio =
+        (tag === "input" && isNativeRadio(node)) ||
+        (tag === "label" && labelsNativeRadio(node));
+      if (primitive && !recipe && !nativeRadio) {
         report(
           node,
           "widget/raw-control",

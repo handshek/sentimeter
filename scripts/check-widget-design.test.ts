@@ -121,6 +121,28 @@ describe("widget design guard", () => {
     ).toEqual([]);
   });
 
+  test("accepts a native radio inside its label, which no primitive covers on every base", () => {
+    expect(
+      rules(
+        '<label className="relative"><input type="radio" name="face" className="sr-only" />{glyph}</label>',
+      ),
+    ).toEqual([]);
+    expect(rules('<input type="checkbox" aria-label="Agree" />')).toEqual([
+      "widget/raw-control",
+    ]);
+  });
+
+  test("accepts inherited corners and a literal only as a host variable's fallback", () => {
+    expect(
+      rules(
+        '<div className="first:rounded-s-[inherit] text-[var(--success,oklch(0.55_0.14_155))]" />',
+      ),
+    ).toEqual([]);
+    expect(rules('<div className="text-[oklch(0.55_0.14_155)]" />')).toEqual([
+      "widget/raw-color",
+    ]);
+  });
+
   test("ignores comments and JSX prose rather than treating examples as controls", () => {
     expect(
       rules(`

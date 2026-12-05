@@ -9,8 +9,8 @@ import {
   within,
 } from "@testing-library/react";
 import {
-  EmojiFeedback,
   FeedbackFooter,
+  FeedbackInput,
   FeedbackRating,
   FeedbackWidget,
   LikeDislike,
@@ -44,13 +44,6 @@ function captureConsoleErrors() {
 
 describe("feedback widget lifecycle and theme", () => {
   const widgets = [
-    {
-      name: "faces",
-      Component: EmojiFeedback,
-      selectedControl: "Happy (4 of 5)",
-      widgetType: "emoji",
-      value: 4,
-    },
     {
       name: "stars",
       Component: StarRating,
@@ -259,7 +252,7 @@ describe("rendered feedback widget", () => {
       unobserve() {}
     } as unknown as typeof ResizeObserver;
     try {
-      const { container } = render(<EmojiFeedback followUp="never" />);
+      const { container } = render(<StarRating followUp="never" />);
       const content = container.querySelector<HTMLElement>(
         '[data-slot="feedback-widget"] > div',
       );
@@ -268,7 +261,7 @@ describe("rendered feedback widget", () => {
       act(() => observed.forEach((callback) => callback()));
       assert.equal(content.style.minHeight, "");
 
-      fireEvent.click(screen.getByRole("button", { name: "Happy (4 of 5)" }));
+      fireEvent.click(screen.getByRole("button", { name: "Rate 4 stars" }));
       assert.ok(await screen.findByText("Glad it went well."));
       assert.equal(content.style.minHeight, "180px");
     } finally {
@@ -277,11 +270,6 @@ describe("rendered feedback widget", () => {
   });
 
   for (const [name, widget, controlCount] of [
-    [
-      "emoji icons",
-      <EmojiFeedback followUp="always" key="emoji" disabled />,
-      5,
-    ],
     ["thumb icons", <LikeDislike followUp="always" key="thumbs" disabled />, 2],
     ["star icons", <StarRating followUp="always" key="stars" disabled />, 5],
   ] as const) {
@@ -737,7 +725,7 @@ describe("cancel, custom glyphs, and inline layout", () => {
     let resets = 0;
     let dismissed = false;
     render(
-      <EmojiFeedback
+      <StarRating
         followUp="always"
         onStateChange={(state) => states.push(state)}
         onReset={() => (resets += 1)}
@@ -745,7 +733,7 @@ describe("cancel, custom glyphs, and inline layout", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Happy (4 of 5)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Rate 4 stars" }));
     fireEvent.change(screen.getByRole("textbox"), {
       target: { value: "Draft" },
     });
@@ -761,7 +749,7 @@ describe("cancel, custom glyphs, and inline layout", () => {
     const choices = screen.getAllByRole("button", { pressed: false });
     assert.equal(document.activeElement, choices[0]);
 
-    fireEvent.click(screen.getByRole("button", { name: "Happy (4 of 5)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Rate 4 stars" }));
     assert.equal(
       (screen.getByRole("textbox") as HTMLTextAreaElement).value,
       "",
@@ -779,19 +767,26 @@ describe("cancel, custom glyphs, and inline layout", () => {
   test("renders custom face glyphs with their own names and values", async () => {
     const payloads: WidgetPayload[] = [];
     render(
-      <EmojiFeedback
+      <FeedbackWidget
+        widgetType="emoji"
         followUp="always"
-        glyphs={[
-          "🥶",
-          { glyph: "😐", label: "Meh" },
-          "🙂",
-          "😀",
-          { glyph: <img alt="" src="/fire.png" />, label: "On fire" },
-        ]}
         submit={async (payload) => {
           payloads.push(payload);
         }}
-      />,
+      >
+        <FeedbackRating
+          variant="emoji"
+          glyphs={[
+            "🥶",
+            { glyph: "😐", label: "Meh" },
+            "🙂",
+            "😀",
+            { glyph: <img alt="" src="/fire.png" />, label: "On fire" },
+          ]}
+        />
+        <FeedbackInput />
+        <FeedbackFooter submitLabel="Send" />
+      </FeedbackWidget>,
     );
 
     assert.ok(screen.getByRole("button", { name: "Rating 1 of 5" }));
@@ -854,7 +849,7 @@ describe("cancel, custom glyphs, and inline layout", () => {
 
   test("inline layout opens after a choice, resets with Cancel, and hides the field when done", async () => {
     render(
-      <EmojiFeedback
+      <StarRating
         layout="inline"
         title="Was this helpful?"
         description="Not shown inline"
@@ -866,7 +861,7 @@ describe("cancel, custom glyphs, and inline layout", () => {
     assert.ok(screen.getByText("Was this helpful?"));
     assert.equal(screen.queryByText("Not shown inline"), null);
 
-    fireEvent.click(screen.getByRole("button", { name: "Happy (4 of 5)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Rate 4 stars" }));
     assert.ok(screen.getByRole("textbox"));
     assert.equal(
       screen.queryByText("Optional"),
@@ -877,7 +872,7 @@ describe("cancel, custom glyphs, and inline layout", () => {
     assert.equal(screen.queryByRole("textbox"), null);
     assert.equal(root?.getAttribute("data-state"), "idle");
 
-    fireEvent.click(screen.getByRole("button", { name: "Happy (4 of 5)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Rate 4 stars" }));
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     assert.ok(await screen.findByText(THANKS));
     assert.equal(root?.getAttribute("data-state"), "done");
@@ -899,7 +894,11 @@ describe("cancel, custom glyphs, and inline layout", () => {
 
   for (const layout of ["inline", "stacked"] as const) {
     test(`${layout} faces are the shared line icons`, () => {
-      render(<EmojiFeedback layout={layout} />);
+      render(
+        <FeedbackWidget widgetType="emoji" layout={layout}>
+          <FeedbackRating variant="emoji" />
+        </FeedbackWidget>,
+      );
       const face = screen.getByRole("button", { name: "Sad (2 of 5)" });
       assert.ok(face.querySelector("svg"));
       assert.equal(face.textContent, "");

@@ -11,7 +11,6 @@ import {
   X,
 } from "lucide-react";
 import {
-  EmojiFeedback,
   FeedbackForm,
   LikeDislike,
   NpsScore,
@@ -21,6 +20,7 @@ import {
 } from "@workspace/widgets";
 import { cn } from "@workspace/ui/lib/utils";
 import type { PreviewId } from "@/lib/directory";
+import { ComposedEmojiFeedback } from "@/components/docs/emoji-feedback-example";
 
 const twoReasons = [
   { label: "Too expensive", value: "too-expensive" },
@@ -63,7 +63,7 @@ const previews: Record<PreviewId, { scale: string; node: ReactNode }> = {
   form: { scale: "scale-[0.64]", node: <FeedbackForm /> },
   emoji: {
     scale: "scale-[0.7]",
-    node: <EmojiFeedback title="How was checkout?" />,
+    node: <ComposedEmojiFeedback title="How was checkout?" />,
   },
   thumbs: {
     scale: "scale-[0.85]",
@@ -220,7 +220,7 @@ const previews: Record<PreviewId, { scale: string; node: ReactNode }> = {
           <CircleCheck aria-hidden="true" className="size-4 text-primary" />
           Order placed
         </p>
-        <EmojiFeedback title="How was checkout?" />
+        <ComposedEmojiFeedback title="How was checkout?" />
       </div>
     ),
   },

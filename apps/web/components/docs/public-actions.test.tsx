@@ -27,6 +27,9 @@ const originalClipboard = Object.getOwnPropertyDescriptor(
   "clipboard",
 );
 
+const starDoc = widgetDocs.find((doc) => doc.slug === "star-rating")!;
+const emojiDoc = widgetDocs.find((doc) => doc.slug === "emoji-feedback")!;
+
 afterEach(() => {
   cleanup();
   if (originalClipboard) {
@@ -48,7 +51,7 @@ test("local demo submits without a request and resets selection with keyboard fo
   );
 
   try {
-    const view = render(<WidgetDemo widget={widgetDocs[0]!} />);
+    const view = render(<WidgetDemo widget={starDoc} />);
     const reaction = screen
       .getAllByRole("button")
       .find((button) => button.hasAttribute("aria-pressed"))!;
@@ -63,9 +66,7 @@ test("local demo submits without a request and resets selection with keyboard fo
     expect(firstReaction.getAttribute("aria-pressed")).toBe("false");
     expect(document.activeElement).toBe(firstReaction);
     fireEvent.click(firstReaction);
-    view.rerender(
-      <WidgetDemo widget={widgetDocs[0]!} options={{ size: "lg" }} />,
-    );
+    view.rerender(<WidgetDemo widget={starDoc} options={{ size: "lg" }} />);
     expect(
       screen
         .getAllByRole("button")
@@ -77,7 +78,7 @@ test("local demo submits without a request and resets selection with keyboard fo
     fireEvent.click(resizedReaction);
     view.rerender(
       <WidgetDemo
-        widget={widgetDocs[0]!}
+        widget={starDoc}
         options={{ size: "lg", layout: "inline" }}
       />,
     );
@@ -228,53 +229,72 @@ test("Survey preview resets its reason and restores keyboard focus", async () =>
   ).toBe(true);
 });
 
-test("layout switch moves with arrow keys and keeps one tab stop", () => {
-  const widget = widgetDocs.find((doc) => doc.slug === "emoji-feedback")!;
-  render(<WidgetDocsContent widget={widget} installCommands={null} />);
-  const stacked = screen.getByRole("radio", { name: "Stacked" });
+test("variant switch moves with arrow keys, keeps one tab stop, and changes the code", () => {
+  render(<WidgetDocsContent widget={emojiDoc} installCommands={null} />);
+  const card = screen.getByRole("radio", { name: "Card" });
   expect(screen.getByRole("radio", { name: "Inline" }).tabIndex).toBe(-1);
-  fireEvent.keyDown(stacked, { key: "ArrowRight" });
+  fireEvent.keyDown(card, { key: "ArrowRight" });
   const inline = screen.getByRole("radio", { name: "Inline" });
   expect(inline.getAttribute("aria-checked")).toBe("true");
   expect(document.activeElement).toBe(inline);
+  const preview = document.getElementById("preview")!;
+  fireEvent.mouseDown(within(preview).getByRole("tab", { name: "Code" }), {
+    button: 0,
+  });
+  expect(preview.textContent).toContain('variant="inline"');
 });
 
 test("toolbar Reset clears the preview and brings it back from the Code tab", () => {
-  const widget = widgetDocs.find((doc) => doc.slug === "emoji-feedback")!;
-  render(<WidgetDocsContent widget={widget} installCommands={null} />);
+  render(<WidgetDocsContent widget={emojiDoc} installCommands={null} />);
   const [preview] = screen.getAllByRole("group", {
     name: "Emoji Feedback example",
   });
-  const sad = within(preview!).getByRole("button", { name: "Sad (2 of 5)" });
-  fireEvent.click(sad);
-  expect(sad.getAttribute("aria-pressed")).toBe("true");
+  const bad = within(preview!).getByRole("radio", { name: "Bad" });
+  fireEvent.click(bad);
+  expect((bad as HTMLInputElement).checked).toBe(true);
   const [mainCode] = screen.getAllByRole("tab", { name: "Code" });
   fireEvent.mouseDown(mainCode!, { button: 0 });
   const [mainReset] = screen.getAllByRole("button", { name: "Reset" });
   fireEvent.click(mainReset!);
   const [mainPreview] = screen.getAllByRole("tab", { name: "Preview" });
   expect(mainPreview!.getAttribute("aria-selected")).toBe("true");
-  expect(
-    within(screen.getAllByRole("group", { name: "Emoji Feedback example" })[0]!)
-      .getByRole("button", { name: "Sad (2 of 5)" })
-      .getAttribute("aria-pressed"),
-  ).toBe("false");
-  expect(screen.queryByRole("button", { name: "Replay" })).toBeNull();
+  const fresh = within(
+    screen.getAllByRole("group", { name: "Emoji Feedback example" })[0]!,
+  ).getByRole("radio", { name: "Bad" }) as HTMLInputElement;
+  expect(fresh.checked).toBe(false);
 });
 
-test("an example renders its variation live and prints the same props", () => {
-  const widget = widgetDocs.find((doc) => doc.slug === "emoji-feedback")!;
-  render(<WidgetDocsContent widget={widget} installCommands={null} />);
-  const example = document.getElementById("example-inline-note")!;
-  fireEvent.click(
-    within(example).getByRole("button", { name: "Delighted (5 of 5)" }),
-  );
+test("an example renders its code live and prints the same code", () => {
+  render(<WidgetDocsContent widget={emojiDoc} installCommands={null} />);
+  const example = document.getElementById("example-negative")!;
+  fireEvent.click(within(example).getByRole("radio", { name: "Great" }));
+  expect(within(example).queryByRole("textbox")).toBeNull();
+  fireEvent.click(within(example).getByRole("radio", { name: "Awful" }));
   expect(within(example).getByRole("textbox")).toBeTruthy();
   fireEvent.mouseDown(within(example).getByRole("tab", { name: "Code" }), {
     button: 0,
   });
-  expect(example.textContent).toContain('followUp="always"');
-  expect(example.textContent).toContain('layout="inline"');
+  expect(example.textContent).toContain(
+    '<EmojiFeedbackNote when="negative" placeholder="What went wrong?" />',
+  );
+});
+
+test("every emoji example has a live preview", () => {
+  for (const example of emojiDoc.primitive!.examples) {
+    const view = render(
+      <WidgetDemo widget={emojiDoc} exampleId={example.id} framed={false} />,
+    );
+    expect(
+      view.container.querySelector(
+        '[data-slot="emoji-feedback"], [data-slot="emoji-feedback-faces"]',
+      ),
+    ).toBeTruthy();
+    const title = example.code.match(
+      /<EmojiFeedbackTitle>(.+)<\/EmojiFeedbackTitle>/,
+    )?.[1];
+    if (title) expect(view.container.textContent).toContain(title);
+    view.unmount();
+  }
 });
 
 test("a copy result for the previous text clears when the text changes", async () => {

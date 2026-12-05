@@ -164,41 +164,60 @@ export function WidgetInstallCommand({
                   {file}
                 </code>
               </React.Fragment>
-            ))}{" "}
-            and the shared{" "}
-            <code className="ds-code text-foreground" translate="no">
-              {metadata.sharedFolder}
-            </code>{" "}
-            folder.
+            ))}
+            {metadata.sharedFolder ? (
+              <>
+                {" "}
+                and the shared{" "}
+                <code className="ds-code text-foreground" translate="no">
+                  {metadata.sharedFolder}
+                </code>{" "}
+                folder.
+              </>
+            ) : (
+              <>
+                . That is the whole component: one file you own, beside your
+                other shadcn components.
+              </>
+            )}
           </p>
 
-          <Accordion type="single" collapsible className="mt-1">
-            <AccordionItem value="installed-files" className="border-0">
-              <AccordionTrigger className="min-h-11 py-2 text-sm">
-                View all {metadata.targetFiles.length} files
-              </AccordionTrigger>
-              <AccordionContent className="pb-2">
-                <ul className="space-y-1.5">
-                  {metadata.targetFiles.map((targetFile) => (
-                    <li key={targetFile}>
-                      <code
-                        className="ds-code block break-all rounded-md bg-muted px-2 py-1.5"
-                        translate="no"
-                      >
-                        {targetFile}
-                      </code>
-                    </li>
-                  ))}
-                </ul>
-              </AccordionContent>
-            </AccordionItem>
-          </Accordion>
+          {metadata.targetFiles.length > 1 ? (
+            <Accordion type="single" collapsible className="mt-1">
+              <AccordionItem value="installed-files" className="border-0">
+                <AccordionTrigger className="min-h-11 py-2 text-sm">
+                  View all {metadata.targetFiles.length} files
+                </AccordionTrigger>
+                <AccordionContent className="pb-2">
+                  <ul className="space-y-1.5">
+                    {metadata.targetFiles.map((targetFile) => (
+                      <li key={targetFile}>
+                        <code
+                          className="ds-code block break-all rounded-md bg-muted px-2 py-1.5"
+                          translate="no"
+                        >
+                          {targetFile}
+                        </code>
+                      </li>
+                    ))}
+                  </ul>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+          ) : null}
 
           <p className="border-t border-border pt-3 ds-caption text-muted-foreground">
             Adds or reuses the shadcn{" "}
             {metadata.shadcnDependencies.map(formatDependency).join(" and ")}{" "}
-            components, plus the {metadata.packageDependencies.join(", ")}{" "}
-            {metadata.packageDependencies.length === 1 ? "package" : "packages"}
+            components
+            {metadata.packageDependencies.length ? (
+              <>
+                , plus the {metadata.packageDependencies.join(", ")}{" "}
+                {metadata.packageDependencies.length === 1
+                  ? "package"
+                  : "packages"}
+              </>
+            ) : null}
             .
           </p>
         </div>

@@ -7,12 +7,7 @@ import {
   render,
   screen,
 } from "@testing-library/react";
-import {
-  EmojiFeedback,
-  LikeDislike,
-  StarRating,
-  type WidgetPayload,
-} from "./index";
+import { LikeDislike, StarRating, type WidgetPayload } from "./index";
 
 // Any thank-you a rating can finish with.
 const THANKS =
@@ -21,15 +16,6 @@ const THANKS =
 afterEach(cleanup);
 
 const widgetCases = [
-  {
-    name: "emoji",
-    Widget: EmojiFeedback,
-    ratingName: "Delighted (5 of 5)",
-    alternateName: "Angry (1 of 5)",
-    widgetType: "emoji",
-    value: 5,
-    alternateValue: 1,
-  },
   {
     name: "thumbs",
     Widget: LikeDislike,
