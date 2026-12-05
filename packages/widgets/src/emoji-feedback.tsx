@@ -433,7 +433,7 @@ function EmojiFeedback({
           variant === "card" &&
             "max-w-72 flex-col gap-3 rounded-xl p-4 data-[state=sent]:justify-center",
           variant === "inline" &&
-            "w-fit max-w-sm flex-row flex-wrap items-center gap-x-3 rounded-full data-[expanded=true]:w-full data-[expanded=true]:rounded-xl",
+            "w-fit max-w-sm flex-row flex-wrap items-center gap-x-3 rounded-full data-[expanded=true]:grid data-[expanded=true]:min-w-72 data-[expanded=true]:grid-cols-[minmax(0,1fr)_auto] data-[expanded=true]:rounded-xl",
           className,
         )}
         {...props}
@@ -660,7 +660,7 @@ function EmojiFeedbackFace({
       data-slot="emoji-feedback-face"
       data-checked={checked}
       className={cn(
-        "group/face relative flex cursor-pointer items-center justify-center text-muted-foreground select-none hover:bg-muted hover:text-foreground has-checked:bg-accent has-checked:text-foreground has-disabled:cursor-default has-focus-visible:z-10 has-focus-visible:ring-2 has-focus-visible:ring-ring [&_svg]:size-4 [&_svg]:shrink-0",
+        "group/face relative flex cursor-pointer items-center justify-center text-muted-foreground select-none hover:text-foreground not-has-checked:hover:bg-foreground/5 has-checked:bg-foreground/10 has-checked:text-foreground has-disabled:cursor-default has-focus-visible:z-10 has-focus-visible:ring-2 has-focus-visible:ring-ring [&_svg]:size-4 [&_svg]:shrink-0",
         faces.inline
           ? "size-8 rounded-full after:absolute after:-inset-1.5 after:rounded-full"
           : "h-9 border-s first:rounded-s-[inherit] first:border-s-0 last:rounded-e-[inherit] has-focus-visible:ring-inset after:absolute after:inset-x-0 after:-top-2 after:bottom-0",
@@ -730,7 +730,7 @@ function EmojiFeedbackNote({
         "flex min-w-0 flex-col",
         enterMotion,
         "duration-150",
-        inline ? "basis-full px-2 pb-2.5" : "-mt-3",
+        inline ? "col-span-2 w-0 min-w-full px-2 pb-2.5" : "-mt-3",
       )}
     >
       <Textarea
@@ -782,7 +782,7 @@ function EmojiFeedbackError({
         "flex min-w-0 items-start gap-1.5",
         enterMotion,
         "duration-150",
-        inline ? "basis-full px-3 pb-2.5" : "-mt-1",
+        inline ? "col-span-2 w-0 min-w-full px-3 pb-2.5" : "-mt-1",
       )}
     >
       <IconPlaceholder
@@ -844,7 +844,7 @@ function EmojiFeedbackFooter({
         "flex min-w-0 items-center justify-end gap-2 rounded-b-[inherit] border-t bg-muted/50 px-3 py-2",
         enterMotion,
         "duration-200",
-        inline ? "basis-full" : "-mx-4 -mb-4 mt-1",
+        inline ? "col-span-2 w-0 min-w-full" : "-mx-4 -mb-4 mt-1",
         className,
       )}
       {...props}
