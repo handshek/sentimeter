@@ -34,6 +34,7 @@ import { WidgetInstallCommand } from "./widget-install-command";
 import type { InstallCommands } from "@/lib/install-access";
 import { WidgetDemo } from "./widget-demo";
 import { CodeBlock } from "./code-block";
+import { EmojiCardPrototype } from "./emoji-card-prototype";
 import { PropsTable } from "./props-table";
 import {
   Table,
@@ -241,6 +242,7 @@ function PrimitiveDocsContent({
 
   return (
     <div className="docs-content">
+      <EmojiCardPrototype />
       <section id="preview" aria-label="Live Preview" className="min-w-0">
         <PreviewPanel
           label="Widget Example"
