@@ -121,6 +121,42 @@ const VARIANTS: Variant[] = [
     },
   },
   {
+    key: "D2",
+    name: "Roomy, balanced",
+    changes: [
+      "Roomy, with the padding evened out",
+      "16px above the title: its line height adds 4px, so it reads as 20px like the sides",
+      "Title 12px above the faces, so it reads as their label",
+      "Footer band 16px above and below the buttons, closer to the card's 20px",
+    ],
+    slots: {
+      root: "max-w-92 rounded-2xl px-5 pt-4 pb-5 shadow-md",
+      title: "-mb-1",
+      faces: "[&>label]:h-12",
+      footer: "-mx-5 -mb-5 px-5 py-4",
+      cancel: "h-8.5 px-3.5",
+      send: "h-8.5 px-4",
+    },
+  },
+  {
+    key: "D3",
+    name: "Roomy, 16px",
+    changes: [
+      "Roomy's width and faces, with 16px padding all round",
+      "Title 12px above the faces",
+      "Footer band 12px above and below, 16px at the sides",
+      "Wider faces, since the padding gives back 8px",
+    ],
+    slots: {
+      root: "max-w-92 rounded-2xl p-4 shadow-md",
+      title: "-mb-1",
+      faces: "[&>label]:h-12",
+      footer: "-mx-4 -mb-4 px-4 py-3",
+      cancel: "h-8.5 px-3.5",
+      send: "h-8.5 px-4",
+    },
+  },
+  {
     key: "E",
     name: "Fewer lines",
     changes: [
