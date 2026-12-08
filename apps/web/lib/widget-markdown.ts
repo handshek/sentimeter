@@ -69,7 +69,7 @@ Without onSubmit, nothing is sent or stored: the widget finishes locally and log
 
 ${code("tsx", primitive.backendCode.card)}
 
-onSubmit receives { rating: number, note: string }. rating is 1 (worst) to 5 (best), or the value of your own EmojiFeedbackFace; note is trimmed and empty when skipped. Implement /api/feedback in your own app: validate untrusted input, enforce authentication and abuse protection, and store the feedback before returning. Throw to show the error and Try again.
+onSubmit receives { rating: number, note: string }. rating is 1 (worst) to 5 (best), or the value of your own EmojiFeedbackFace; note is trimmed and empty when skipped. Implement /api/feedback in your own app: validate untrusted input, enforce authentication and abuse protection, and store the feedback before returning. Throw to show the error and Retry.
 
 ## Behavior
 

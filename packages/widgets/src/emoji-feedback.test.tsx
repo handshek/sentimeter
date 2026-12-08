@@ -140,7 +140,7 @@ test("a required note keeps Send disabled until there is text", () => {
   assert.equal(send.disabled, false);
 });
 
-test("a failed send shows the error under the note and retries with Try again", async () => {
+test("a failed send shows the error under the note and retries with Retry", async () => {
   let attempts = 0;
   let finish!: () => void;
   render(
@@ -169,10 +169,10 @@ test("a failed send shows the error under the note and retries with Try again", 
     "emoji-feedback-error",
     "the error sits right under the note",
   );
-  assert.equal(activeLabel(), "Try again");
+  assert.equal(activeLabel(), "Retry");
 
   act(() => {
-    fireEvent.click(screen.getByRole("button", { name: /Try again/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Retry/ }));
   });
   assert.equal(activeLabel(), "Sending");
   assert.equal(screen.queryByRole("alert"), null);
@@ -191,7 +191,7 @@ test("Send keeps every label mounted so its width never changes", () => {
   assert.deepEqual(labels, [
     ["Send", "true"],
     ["Sending", "false"],
-    ["Try again", "false"],
+    ["Retry", "false"],
   ]);
 });
 
@@ -373,7 +373,7 @@ test("keyboard focus stays on Send while sending, then moves to the thank-you", 
   assert.equal(document.activeElement, send);
 
   await act(async () => fail(new Error("offline")));
-  assert.equal(document.activeElement, send, "focus is ready for Try again");
+  assert.equal(document.activeElement, send, "focus is ready for Retry");
 
   act(() => {
     fireEvent.click(send);

@@ -197,7 +197,7 @@ type EmojiFeedbackProps = Omit<
 > & {
   /** `card` (default) is a stacked card; `inline` is a one-line bar. */
   variant?: EmojiFeedbackVariant;
-  /** Saves the feedback. Throw or reject to show the error and Try again. */
+  /** Saves the feedback. Throw or reject to show the error and Retry. */
   onSubmit?: (feedback: EmojiFeedbackSubmission) => void | Promise<void>;
   /** Sends as soon as a face is picked, with no note or footer. */
   submitOnPick?: boolean;
@@ -821,7 +821,7 @@ function EmojiFeedbackError({
           onClick={() => context.send()}
           className="-my-1 h-auto shrink-0 p-0 text-[0.8125rem] leading-[1.125rem] text-foreground underline after:-inset-x-2 after:-inset-y-3"
         >
-          Try again
+          Retry
         </Button>
       ) : null}
     </div>
@@ -878,7 +878,7 @@ function EmojiFeedbackCancel({
       data-slot="emoji-feedback-cancel"
       type="button"
       variant="ghost"
-      size={context.variant === "inline" ? "sm" : "default"}
+      size="sm"
       disabled={context.state === "sending" || context.disabled}
       onClick={(event) => {
         notify(onClick, event);
@@ -899,8 +899,9 @@ type EmojiFeedbackSendProps = React.ComponentProps<typeof Button> & {
 
 function EmojiFeedbackSend({
   children = "Send",
-  pendingLabel = "Sending",
-  retryLabel = "Try again",
+  // Short labels keep Send snug, since it is as wide as its widest label.
+  pendingLabel = <span className="sr-only">Sending</span>,
+  retryLabel = "Retry",
   className,
   onClick,
   ...props
@@ -917,7 +918,7 @@ function EmojiFeedbackSend({
         ? "retry"
         : "idle";
   // Every label shares one grid cell, so the widest sets the width and the
-  // button never resizes between Send, Sending and Try again.
+  // button never resizes between Send, the spinner and Retry.
   const cellClass =
     "col-start-1 row-start-1 inline-flex items-center justify-center gap-1.5 data-[active=false]:invisible";
 
@@ -925,16 +926,20 @@ function EmojiFeedbackSend({
     <Button
       data-slot="emoji-feedback-send"
       type="button"
-      size={context.variant === "inline" ? "sm" : "default"}
+      size="sm"
       disabled={context.rating === null || context.disabled || noteMissing}
-      // Sending keeps the button focusable, so focus stays on it for Try again.
+      // Sending keeps the button focusable, so focus stays on it for Retry.
       aria-disabled={context.state === "sending" || undefined}
       onClick={(event) => {
         if (context.state === "sending") return;
         notify(onClick, event);
         if (!event.defaultPrevented) context.send();
       }}
-      className={cn("grid shadow-xs aria-disabled:opacity-70", className)}
+      className={cn(
+        "grid shadow-xs aria-disabled:opacity-70",
+        context.variant === "card" && "px-3.5",
+        className,
+      )}
       {...props}
     >
       <span data-active={label === "idle"} className={cellClass}>
