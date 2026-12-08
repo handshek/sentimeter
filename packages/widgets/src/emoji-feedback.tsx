@@ -751,11 +751,13 @@ function EmojiFeedbackNote({
           notify(onChange, event);
           context.setNote(event.target.value);
         }}
+        // On the card the focus ring spans the faces and the note, so both
+        // halves must appear at once rather than one fading in.
         className={cn(
           "h-24 min-h-0 resize-none field-sizing-fixed bg-card shadow-none read-only:opacity-60 dark:bg-background",
           inline
             ? "rounded-lg"
-            : "rounded-t-none border-t-0 focus-visible:border-input focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:[clip-path:inset(0_-4px_-4px_-4px)]",
+            : "rounded-t-none border-t-0 transition-none focus-visible:border-input focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:[clip-path:inset(0_-4px_-4px_-4px)]",
           className,
         )}
         {...props}
