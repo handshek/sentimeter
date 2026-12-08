@@ -46,7 +46,7 @@ type Variant = {
   slots: Slots;
 };
 
-const SEND = "h-8 px-4";
+const SEND = "h-8 px-3.5";
 
 const VARIANTS: Variant[] = [
   {
@@ -68,7 +68,7 @@ const VARIANTS: Variant[] = [
       "Dark mode: faces and note sit on the card colour, no black well",
       "Footer band like the expanded inline bar",
       "Focus: inline's soft ring around faces and note",
-      "Send 32px tall, a little wider than inline's",
+      "Send 32px tall, snug: spinner-only while sending, Retry on failure",
     ],
     slots: {
       root: "max-w-80 gap-3 rounded-2xl p-3 shadow-sm [&>[data-slot=emoji-feedback-note-field]]:-mt-3",
@@ -89,7 +89,7 @@ const VARIANTS: Variant[] = [
       "Lighter face borders and dividers",
       "No footer band: Cancel and Send sit in the card under the note",
       "Focus: today's offset ring, now in one piece",
-      "Send 32px tall, a little wider",
+      "Send 32px tall, snug: spinner-only while sending, Retry on failure",
     ],
     slots: {
       root: "max-w-84 gap-3 shadow-sm [&>[data-slot=emoji-feedback-note-field]]:-mt-3",
@@ -110,14 +110,14 @@ const VARIANTS: Variant[] = [
       "48px faces",
       "16px semibold title, medium shadow",
       "Footer band",
-      "Send 34px tall and wider",
+      "Send 34px tall, snug: spinner-only while sending, Retry on failure",
     ],
     slots: {
       root: "max-w-92 rounded-2xl p-5 shadow-md",
       faces: "[&>label]:h-12",
       footer: "-mx-5 -mb-5 px-5 py-3",
       cancel: "h-8.5 px-3.5",
-      send: "h-8.5 px-5",
+      send: "h-8.5 px-4",
     },
   },
   {
@@ -129,7 +129,7 @@ const VARIANTS: Variant[] = [
       "Footer is a soft fill with no top border",
       "15px semibold title",
       "Focus: inline's soft ring around faces and note",
-      "Send 32px tall, a little wider",
+      "Send 32px tall, snug: spinner-only while sending, Retry on failure",
     ],
     slots: {
       root: "max-w-80 shadow-xs",
@@ -174,7 +174,15 @@ function Card({ variant, width }: { variant: Variant; width: string }) {
       <EmojiFeedbackError />
       <EmojiFeedbackFooter className={slots.footer}>
         <EmojiFeedbackCancel className={slots.cancel} />
-        <EmojiFeedbackSend className={slots.send} />
+        <EmojiFeedbackSend
+          className={slots.send}
+          {...(variant.key === "A"
+            ? {}
+            : {
+                pendingLabel: <span className="sr-only">Sending</span>,
+                retryLabel: "Retry",
+              })}
+        />
       </EmojiFeedbackFooter>
       <EmojiFeedbackThanks />
     </EmojiFeedback>
