@@ -431,7 +431,7 @@ function EmojiFeedback({
         className={cn(
           "group/emoji-feedback relative flex w-full bg-card text-sm text-card-foreground ring-1 ring-foreground/8",
           variant === "card" &&
-            "max-w-72 flex-col gap-4 rounded-xl p-4 shadow-lg shadow-black/5 data-[state=sent]:justify-center dark:shadow-black/40",
+            "max-w-80 flex-col gap-4 rounded-xl p-4 shadow-xs data-[state=sent]:justify-center",
           variant === "inline" &&
             "w-fit max-w-sm flex-row flex-wrap items-center gap-x-3 rounded-full shadow-sm shadow-black/5 dark:shadow-black/40 data-[expanded=true]:grid data-[expanded=true]:min-w-72 data-[expanded=true]:grid-cols-[minmax(0,1fr)_auto] data-[expanded=true]:rounded-xl",
           className,
@@ -458,7 +458,7 @@ function EmojiFeedbackTitle({
         "[overflow-wrap:anywhere]",
         context?.variant === "inline"
           ? "min-w-0 flex-1 py-2 ps-4 text-sm leading-5 font-medium"
-          : "text-base leading-6 font-semibold tracking-[-0.01em]",
+          : "text-[0.9375rem] leading-5 font-semibold tracking-[-0.01em]",
         className,
       )}
       {...props}
@@ -597,7 +597,7 @@ function EmojiFeedbackFaces({
           "aria-disabled:opacity-60",
           inline
             ? "flex items-center gap-0.5 py-2 pe-2"
-            : "grid auto-cols-fr grid-flow-col rounded-lg border border-input bg-card dark:bg-background group-data-[note=open]/emoji-feedback:rounded-b-none group-has-[[data-slot=emoji-feedback-note]:focus-visible]/emoji-feedback:ring-2 group-has-[[data-slot=emoji-feedback-note]:focus-visible]/emoji-feedback:ring-ring group-has-[[data-slot=emoji-feedback-note]:focus-visible]/emoji-feedback:ring-offset-2 group-has-[[data-slot=emoji-feedback-note]:focus-visible]/emoji-feedback:ring-offset-card group-has-[[data-slot=emoji-feedback-note]:focus-visible]/emoji-feedback:[clip-path:inset(-4px_-4px_0_-4px)]",
+            : "grid auto-cols-fr grid-flow-col rounded-lg border border-input bg-card dark:bg-background group-data-[note=open]/emoji-feedback:rounded-b-none group-has-[[data-slot=emoji-feedback-note]:focus-visible]/emoji-feedback:border-ring group-has-[[data-slot=emoji-feedback-note]:focus-visible]/emoji-feedback:border-b-input group-has-[[data-slot=emoji-feedback-note]:focus-visible]/emoji-feedback:ring-3 group-has-[[data-slot=emoji-feedback-note]:focus-visible]/emoji-feedback:ring-ring/50 group-has-[[data-slot=emoji-feedback-note]:focus-visible]/emoji-feedback:[clip-path:inset(-3px_-3px_0_-3px)]",
           className,
         )}
         onKeyDown={(event) => {
@@ -665,7 +665,7 @@ function EmojiFeedbackFace({
         "group/face relative flex cursor-pointer items-center justify-center text-muted-foreground select-none hover:text-foreground not-has-checked:hover:bg-foreground/5 has-checked:bg-foreground/10 has-checked:text-foreground has-disabled:cursor-default has-focus-visible:z-10 has-focus-visible:ring-2 has-focus-visible:ring-ring [&_svg]:shrink-0 [&_svg]:stroke-[1.75]",
         faces.inline
           ? "size-8 rounded-full after:absolute after:-inset-1.5 after:rounded-full [&_svg]:size-4"
-          : "h-11 border-s border-input first:rounded-s-[inherit] first:border-s-0 last:rounded-e-[inherit] has-focus-visible:ring-inset [&_svg]:size-5",
+          : "h-11 border-s border-border first:rounded-s-[inherit] first:border-s-0 last:rounded-e-[inherit] has-focus-visible:ring-inset [&_svg]:size-5",
         className,
       )}
       {...props}
@@ -757,7 +757,7 @@ function EmojiFeedbackNote({
           "h-24 min-h-0 resize-none field-sizing-fixed bg-card shadow-none read-only:opacity-60 dark:bg-background",
           inline
             ? "rounded-lg"
-            : "rounded-t-none border-t-0 transition-none focus-visible:border-input focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:[clip-path:inset(0_-4px_-4px_-4px)]",
+            : "rounded-t-none border-t-0 transition-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:[clip-path:inset(0_-3px_-3px_-3px)]",
           className,
         )}
         {...props}
@@ -847,12 +847,12 @@ function EmojiFeedbackFooter({
     <div
       data-slot="emoji-feedback-footer"
       className={cn(
-        "flex min-w-0 items-center justify-end gap-2 rounded-b-[inherit] border-t bg-muted/50",
+        "flex min-w-0 items-center justify-end gap-2 rounded-b-[inherit]",
         enterMotion,
         "duration-200",
         inline
-          ? "col-span-2 w-0 min-w-full px-2.5 py-2.5"
-          : "-mx-4 -mb-4 px-4 py-3",
+          ? "col-span-2 w-0 min-w-full border-t bg-muted/50 px-2.5 py-2.5"
+          : "-mx-4 -mb-4 bg-muted/60 px-4 py-3",
         className,
       )}
       {...props}
