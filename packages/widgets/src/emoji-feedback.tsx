@@ -428,10 +428,11 @@ function EmojiFeedback({
           if (typeof ref === "function") return ref(node);
           if (ref) ref.current = node;
         }}
+        // Both variants inset controls 8px from the edge and text 16px.
         className={cn(
           "group/emoji-feedback relative flex w-full bg-card text-sm text-card-foreground ring-1 ring-foreground/8",
           variant === "card" &&
-            "max-w-80 flex-col gap-4 rounded-xl p-4 shadow-xs data-[state=sent]:justify-center",
+            "max-w-80 flex-col gap-3 rounded-xl p-2 shadow-xs data-[state=sent]:justify-center",
           variant === "inline" &&
             "w-fit max-w-sm flex-row flex-wrap items-center gap-x-3 rounded-full shadow-sm shadow-black/5 dark:shadow-black/40 data-[expanded=true]:grid data-[expanded=true]:min-w-72 data-[expanded=true]:grid-cols-[minmax(0,1fr)_auto] data-[expanded=true]:rounded-xl",
           className,
@@ -458,7 +459,7 @@ function EmojiFeedbackTitle({
         "[overflow-wrap:anywhere]",
         context?.variant === "inline"
           ? "min-w-0 flex-1 py-2 ps-4 text-sm leading-5 font-medium"
-          : "text-[0.9375rem] leading-5 font-semibold tracking-[-0.01em]",
+          : "px-2 pt-2 text-[0.9375rem] leading-5 font-semibold tracking-[-0.01em]",
         className,
       )}
       {...props}
@@ -478,7 +479,7 @@ function EmojiFeedbackDescription({
       data-slot="emoji-feedback-description"
       id={context?.ids.description}
       className={cn(
-        "-mt-2.5 text-[0.8125rem] leading-[1.125rem] text-muted-foreground [overflow-wrap:anywhere]",
+        "-mt-1.5 px-2 text-[0.8125rem] leading-[1.125rem] text-muted-foreground [overflow-wrap:anywhere]",
         className,
       )}
       {...props}
@@ -734,7 +735,7 @@ function EmojiFeedbackNote({
         "flex min-w-0 flex-col",
         enterMotion,
         "duration-150",
-        inline ? "col-span-2 w-0 min-w-full px-2 pb-2.5" : "-mt-4",
+        inline ? "col-span-2 w-0 min-w-full px-2 pb-2.5" : "-mt-3",
       )}
     >
       <Textarea
@@ -788,7 +789,7 @@ function EmojiFeedbackError({
         "flex min-w-0 items-start gap-1.5",
         enterMotion,
         "duration-150",
-        inline ? "col-span-2 w-0 min-w-full px-3 pb-2.5" : "-mt-2",
+        inline ? "col-span-2 w-0 min-w-full px-3 pb-2.5" : "-mt-1 px-1",
       )}
     >
       <IconPlaceholder
@@ -852,7 +853,7 @@ function EmojiFeedbackFooter({
         "duration-200",
         inline
           ? "col-span-2 w-0 min-w-full border-t bg-muted/50 px-2.5 py-2.5"
-          : "-mx-4 -mb-4 bg-muted/60 px-4 py-3",
+          : "-mx-2 -mt-0.5 -mb-2 bg-muted/60 px-2.5 py-2.5",
         className,
       )}
       {...props}
