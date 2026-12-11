@@ -454,7 +454,7 @@ function EmojiFeedback({
         className={cn(
           "group/emoji-feedback relative flex w-full bg-card text-sm text-card-foreground ring-1 ring-foreground/8",
           variant === "card" &&
-            "max-w-80 flex-col gap-2 rounded-xl px-2 pt-2 pb-3 shadow-xs data-[state=sent]:justify-center",
+            "max-w-88 flex-col gap-2 rounded-xl px-2 pt-2 pb-3 shadow-xs data-[state=sent]:justify-center",
           variant === "inline" &&
             "w-fit max-w-sm flex-row flex-wrap items-center gap-x-3 rounded-4xl shadow-sm shadow-black/5 dark:shadow-black/40 data-[expanded=true]:grid data-[expanded=true]:min-w-72 data-[expanded=true]:grid-cols-[minmax(0,1fr)_auto] data-[expanded=true]:rounded-xl",
           className,
@@ -688,10 +688,10 @@ function EmojiFeedbackFace({
       data-slot="emoji-feedback-face"
       data-checked={checked}
       className={cn(
-        "group/face relative flex cursor-pointer items-center justify-center text-muted-foreground select-none [-webkit-tap-highlight-color:transparent] hover:text-foreground not-has-checked:hover:bg-foreground/5 has-checked:bg-foreground/10 has-checked:text-foreground has-disabled:cursor-default has-focus-visible:z-10 has-focus-visible:ring-2 has-focus-visible:ring-ring [&_svg]:shrink-0 [&_svg]:stroke-[1.75]",
+        "group/face relative flex cursor-pointer items-center justify-center text-muted-foreground select-none [-webkit-tap-highlight-color:transparent] hover:text-foreground not-has-checked:hover:bg-foreground/5 has-checked:bg-foreground/10 has-checked:text-foreground has-disabled:cursor-default has-focus-visible:z-10 has-focus-visible:ring-2 has-focus-visible:ring-ring [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.75]",
         faces.inline
-          ? "size-8 rounded-full after:absolute after:-inset-1.5 after:rounded-full [&_svg]:size-4"
-          : "h-11 border-s border-border first:rounded-s-[inherit] first:border-s-0 last:rounded-e-[inherit] has-focus-visible:ring-inset [&_svg]:size-5",
+          ? "size-8 rounded-full after:absolute after:-inset-1.5 after:rounded-full"
+          : "h-10 border-s border-border after:absolute after:inset-x-0 after:-top-1 after:bottom-0 first:rounded-s-[inherit] first:border-s-0 last:rounded-e-[inherit] has-focus-visible:ring-inset",
         className,
       )}
       {...props}
@@ -726,9 +726,7 @@ function EmojiFeedbackFace({
             "pointer-events-none flex items-center justify-center transition-transform duration-120 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
             faces.pressable && "group-active/face:scale-90",
             typeof glyph === "string" &&
-              "leading-none grayscale group-hover/face:grayscale-0 group-has-checked/face:grayscale-0",
-            typeof glyph === "string" &&
-              (faces.inline ? "text-lg" : "text-2xl"),
+              "text-lg leading-none grayscale group-hover/face:grayscale-0 group-has-checked/face:grayscale-0",
           )}
         >
           {glyph}
