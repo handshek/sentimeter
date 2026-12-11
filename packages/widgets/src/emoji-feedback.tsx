@@ -881,13 +881,17 @@ function EmojiFeedbackCancel({
       type="button"
       variant="ghost"
       size="sm"
-      disabled={context.state === "sending" || context.disabled}
+      disabled={context.disabled}
+      // A send can't be called back, so Cancel does nothing while sending. It
+      // stays clickable so the click doesn't fall through and pull focus out.
+      aria-disabled={context.state === "sending" || undefined}
       onClick={(event) => {
+        if (context.state === "sending") return;
         notify(onClick, event);
         if (!event.defaultPrevented) context.cancel();
       }}
       className={cn(
-        "text-muted-foreground transition-opacity hover:text-foreground",
+        "text-muted-foreground transition-opacity hover:text-foreground aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-disabled:hover:text-muted-foreground dark:aria-disabled:hover:bg-transparent",
         className,
       )}
       {...props}

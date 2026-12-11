@@ -396,6 +396,39 @@ test("keyboard focus stays on Send while sending, then moves to the thank-you", 
   assert.equal(document.activeElement, screen.getByRole("status"));
 });
 
+test("Cancel pressed while sending changes nothing and keeps focus for the thank-you", async () => {
+  const sent: EmojiFeedbackSubmission[] = [];
+  let finish!: () => void;
+  render(
+    <Widget
+      onSubmit={(feedback) =>
+        new Promise<void>((resolve) => {
+          sent.push(feedback);
+          finish = resolve;
+        })
+      }
+    />,
+  );
+  fireEvent.click(face("Good"));
+  const send = screen.getByRole("button", { name: /Send/ });
+  act(() => send.focus());
+  act(() => {
+    fireEvent.click(send);
+  });
+  const cancel = screen.getByRole("button", { name: "Cancel" });
+  assert.equal(cancel.getAttribute("aria-disabled"), "true");
+  act(() => cancel.focus());
+  assert.equal(document.activeElement, cancel);
+  act(() => {
+    fireEvent.click(cancel);
+  });
+  assert.equal((face("Good") as HTMLInputElement).checked, true);
+
+  await act(async () => finish());
+  assert.deepEqual(sent, [{ rating: 4, note: "" }]);
+  assert.equal(document.activeElement, screen.getByRole("status"));
+});
+
 test("the thank-you leaves focus alone when it moved outside while sending", async () => {
   let finish!: () => void;
   render(
