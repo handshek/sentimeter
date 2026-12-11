@@ -454,7 +454,7 @@ function EmojiFeedback({
         className={cn(
           "group/emoji-feedback relative flex w-full bg-card text-sm text-card-foreground ring-1 ring-foreground/8",
           variant === "card" &&
-            "max-w-88 flex-col gap-2 rounded-xl px-2 pt-2 pb-3 shadow-xs data-[state=sent]:justify-center",
+            "max-w-84 flex-col gap-2 rounded-xl px-2 pt-2 pb-3 shadow-xs data-[state=sent]:justify-center",
           variant === "inline" &&
             "w-fit max-w-sm flex-row flex-wrap items-center gap-x-3 rounded-4xl shadow-sm shadow-black/5 dark:shadow-black/40 data-[expanded=true]:grid data-[expanded=true]:min-w-72 data-[expanded=true]:grid-cols-[minmax(0,1fr)_auto] data-[expanded=true]:rounded-xl",
           className,
