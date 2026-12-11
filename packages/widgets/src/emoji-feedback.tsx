@@ -220,6 +220,7 @@ function EmojiFeedback({
   onValueChange,
   disabled = false,
   className,
+  style,
   children,
   ref,
   ...props
@@ -238,6 +239,9 @@ function EmojiFeedback({
     "open" | "sending" | "error" | "sent"
   >("open");
   const [error, setError] = React.useState<unknown>(null);
+  // The card keeps its height when the thank-you replaces it, so the page
+  // around it does not jump up.
+  const [sentHeight, setSentHeight] = React.useState<number | null>(null);
   const [parts, setParts] = React.useState<ReadonlySet<string>>(new Set());
   const [noteConfig, setNoteConfig] = React.useState<NoteConfig | null>(null);
   const sending = React.useRef(false);
@@ -299,6 +303,11 @@ function EmojiFeedback({
         thanksFocus.current =
           focusStarted &&
           (active === document.body || Boolean(root?.contains(active)));
+        setSentHeight(
+          variant === "card" && root
+            ? root.getBoundingClientRect().height
+            : null,
+        );
         setStatus("sent");
       } catch (caught) {
         if (current !== request.current) return;
@@ -308,7 +317,7 @@ function EmojiFeedback({
         if (current === request.current) sending.current = false;
       }
     },
-    [onSubmit, disabled],
+    [onSubmit, disabled, variant],
   );
 
   const send = React.useCallback(() => {
@@ -427,6 +436,11 @@ function EmojiFeedback({
             : undefined
         }
         aria-busy={state === "sending"}
+        style={
+          state === "sent" && sentHeight
+            ? { minHeight: sentHeight, ...style }
+            : style
+        }
         ref={(node) => {
           rootRef.current = node;
           if (typeof ref === "function") return ref(node);

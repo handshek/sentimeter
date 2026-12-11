@@ -544,3 +544,23 @@ test("Cancel and Send placed outside the footer leave once feedback is sent", as
   assert.equal(screen.queryByRole("button", { name: "Cancel" }), null);
   assert.equal(screen.queryByRole("button", { name: /Send/ }), null);
 });
+
+test("the sent card keeps the height it had, so the page does not jump", async () => {
+  const measure = HTMLElement.prototype.getBoundingClientRect;
+  HTMLElement.prototype.getBoundingClientRect = function () {
+    return { ...measure.call(this), height: 240 };
+  };
+  try {
+    render(<Widget onSubmit={() => {}} />);
+    fireEvent.click(face("Bad"));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /Send/ }));
+    });
+  } finally {
+    HTMLElement.prototype.getBoundingClientRect = measure;
+  }
+  const card = screen
+    .getByRole("status")
+    .closest<HTMLElement>('[data-slot="emoji-feedback"]');
+  assert.equal(card?.style.minHeight, "240px");
+});
