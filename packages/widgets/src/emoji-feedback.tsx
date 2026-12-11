@@ -448,13 +448,15 @@ function EmojiFeedback({
         }}
         // Both variants inset controls 8px from the sides and text 16px. The
         // card's 12px bottom matches the title's visible top, which its line
-        // height pushes about 5px below the 8px padding.
+        // height pushes about 5px below the 8px padding. The inline bar's radius
+        // is at least half its one-line height, so it is still a pill, but not
+        // rounded-full, so a title that wraps to several lines clears the curve.
         className={cn(
           "group/emoji-feedback relative flex w-full bg-card text-sm text-card-foreground ring-1 ring-foreground/8",
           variant === "card" &&
             "max-w-80 flex-col gap-2 rounded-xl px-2 pt-2 pb-3 shadow-xs data-[state=sent]:justify-center",
           variant === "inline" &&
-            "w-fit max-w-sm flex-row flex-wrap items-center gap-x-3 rounded-full shadow-sm shadow-black/5 dark:shadow-black/40 data-[expanded=true]:grid data-[expanded=true]:min-w-72 data-[expanded=true]:grid-cols-[minmax(0,1fr)_auto] data-[expanded=true]:rounded-xl",
+            "w-fit max-w-sm flex-row flex-wrap items-center gap-x-3 rounded-4xl shadow-sm shadow-black/5 dark:shadow-black/40 data-[expanded=true]:grid data-[expanded=true]:min-w-72 data-[expanded=true]:grid-cols-[minmax(0,1fr)_auto] data-[expanded=true]:rounded-xl",
           className,
         )}
         {...props}
