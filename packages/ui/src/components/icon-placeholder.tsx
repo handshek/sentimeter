@@ -11,6 +11,9 @@ import {
   LoaderCircleIcon,
   MehIcon,
   SmileIcon,
+  StarIcon,
+  ThumbsDownIcon,
+  ThumbsUpIcon,
   type LucideProps,
 } from "lucide-react";
 
@@ -23,6 +26,9 @@ const icons = {
   LoaderCircleIcon,
   MehIcon,
   SmileIcon,
+  StarIcon,
+  ThumbsDownIcon,
+  ThumbsUpIcon,
 } satisfies Record<string, React.ComponentType<LucideProps>>;
 
 type IconPlaceholderProps = LucideProps & {
