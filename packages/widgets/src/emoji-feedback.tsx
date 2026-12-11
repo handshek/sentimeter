@@ -617,8 +617,10 @@ function EmojiFeedbackFaces({
         }
         aria-required={required || undefined}
         aria-disabled={isSending || undefined}
+        // Two quick taps on neighbouring faces must not read as a double-tap
+        // zoom on touch screens.
         className={cn(
-          "aria-disabled:opacity-60",
+          "touch-manipulation aria-disabled:opacity-60",
           inline
             ? "flex items-center gap-0.5 py-2 pe-2"
             : "grid auto-cols-fr grid-flow-col rounded-lg border border-input bg-card dark:bg-background group-data-[note=open]/emoji-feedback:rounded-b-none group-has-[[data-slot=emoji-feedback-note]:focus-visible]/emoji-feedback:border-ring group-has-[[data-slot=emoji-feedback-note]:focus-visible]/emoji-feedback:border-b-input group-has-[[data-slot=emoji-feedback-note]:focus-visible]/emoji-feedback:ring-3 group-has-[[data-slot=emoji-feedback-note]:focus-visible]/emoji-feedback:ring-ring/50 group-has-[[data-slot=emoji-feedback-note]:focus-visible]/emoji-feedback:[clip-path:inset(-3px_-3px_0_-3px)]",
@@ -686,7 +688,7 @@ function EmojiFeedbackFace({
       data-slot="emoji-feedback-face"
       data-checked={checked}
       className={cn(
-        "group/face relative flex cursor-pointer items-center justify-center text-muted-foreground select-none hover:text-foreground not-has-checked:hover:bg-foreground/5 has-checked:bg-foreground/10 has-checked:text-foreground has-disabled:cursor-default has-focus-visible:z-10 has-focus-visible:ring-2 has-focus-visible:ring-ring [&_svg]:shrink-0 [&_svg]:stroke-[1.75]",
+        "group/face relative flex cursor-pointer items-center justify-center text-muted-foreground select-none [-webkit-tap-highlight-color:transparent] hover:text-foreground not-has-checked:hover:bg-foreground/5 has-checked:bg-foreground/10 has-checked:text-foreground has-disabled:cursor-default has-focus-visible:z-10 has-focus-visible:ring-2 has-focus-visible:ring-ring [&_svg]:shrink-0 [&_svg]:stroke-[1.75]",
         faces.inline
           ? "size-8 rounded-full after:absolute after:-inset-1.5 after:rounded-full [&_svg]:size-4"
           : "h-11 border-s border-border first:rounded-s-[inherit] first:border-s-0 last:rounded-e-[inherit] has-focus-visible:ring-inset [&_svg]:size-5",
