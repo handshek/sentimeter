@@ -51,6 +51,7 @@ function Widget({
 }
 
 const face = (name: string) => screen.getByRole("radio", { name });
+const thanks = () => screen.getByRole("status").textContent;
 const activeLabel = () =>
   document.querySelector(
     '[data-slot="emoji-feedback-send"] [data-active="true"]',
@@ -74,10 +75,7 @@ test("a pick opens the note, and Send delivers the face and the note", async () 
   assert.deepEqual(sent, [
     { rating: 2, note: "The export dropped half my rows." },
   ]);
-  assert.equal(
-    screen.getByRole("status").textContent,
-    "Thanks for the feedback!",
-  );
+  assert.equal(thanks(), "Thanks for the feedback!");
   assert.equal(screen.queryByRole("radiogroup"), null);
 });
 
@@ -179,7 +177,7 @@ test("a failed send shows the error under the note and retries with Retry", asyn
 
   await act(async () => finish());
   assert.equal(attempts, 2);
-  assert.ok(screen.getByRole("status"));
+  assert.equal(thanks(), "Thanks for the feedback!");
 });
 
 test("Send keeps every label mounted so its width never changes", () => {
@@ -254,7 +252,7 @@ test("submitOnPick sends a click at once but not an arrow key until Enter", asyn
     fireEvent.keyDown(group, { key: "Enter" });
   });
   assert.deepEqual(sent, [{ rating: 2, note: "" }]);
-  assert.ok(screen.getByRole("status"));
+  assert.equal(thanks(), "Thanks for the feedback!");
 });
 
 test("inline never shows the description", () => {
@@ -279,7 +277,7 @@ test("without onSubmit the widget finishes locally", async () => {
   } finally {
     console.info = info;
   }
-  assert.ok(screen.getByRole("status"));
+  assert.equal(thanks(), "Thanks for the feedback!");
   assert.match(String(logged[0]?.[0]), /No onSubmit/);
 });
 
@@ -467,6 +465,19 @@ test("the thank-you leaves focus alone when it moved outside while sending", asy
   assert.equal(document.activeElement, outside);
 });
 
+test("the thank-you fills a live region that was waiting before the send", async () => {
+  render(<Widget onSubmit={() => {}} />);
+  const region = screen.getByRole("status");
+  assert.equal(region.textContent, "");
+
+  fireEvent.click(face("Great"));
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: /Send/ }));
+  });
+  assert.equal(screen.getByRole("status"), region);
+  assert.equal(region.textContent, "Thanks for the feedback!");
+});
+
 test("a form reset clears a pick made on the faces alone, even after a re-render", () => {
   const view = render(
     <form>
@@ -524,7 +535,7 @@ test("a reply that lands after reset does not bring the old send back", async ()
 
   const root = document.querySelector('[data-slot="emoji-feedback"]');
   assert.equal(root?.getAttribute("data-state"), "idle");
-  assert.equal(screen.queryByRole("status"), null);
+  assert.equal(thanks(), "");
 });
 
 test("Cancel and Send placed outside the footer leave once feedback is sent", async () => {
@@ -540,7 +551,7 @@ test("Cancel and Send placed outside the footer leave once feedback is sent", as
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: /Send/ }));
   });
-  assert.ok(screen.getByRole("status"));
+  assert.equal(thanks(), "Thanks for the feedback!");
   assert.equal(screen.queryByRole("button", { name: "Cancel" }), null);
   assert.equal(screen.queryByRole("button", { name: /Send/ }), null);
 });

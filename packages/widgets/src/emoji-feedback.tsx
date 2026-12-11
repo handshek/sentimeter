@@ -1013,7 +1013,10 @@ function EmojiFeedbackThanks({
   React.useEffect(() => {
     if (sent && takeThanksFocus()) node.current?.focus();
   }, [sent, takeThanksFocus]);
-  if (!sent) return null;
+  // The empty live region waits in place, so the thank-you arrives as a change
+  // that screen readers announce; a region inserted with its text is often
+  // missed when focus can't move to it.
+  if (!sent) return <div ref={node} role="status" className="sr-only" />;
   const inline = context.variant === "inline";
 
   return (
