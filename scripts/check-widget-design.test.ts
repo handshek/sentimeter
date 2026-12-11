@@ -153,6 +153,68 @@ describe("widget design guard", () => {
     ).toEqual([]);
   });
 
+  test.each([
+    `function EmojiFeedbackTitle() {
+      return <p className={cn("min-w-0", context?.variant === "inline"
+        ? "text-sm font-medium" : "text-[0.9375rem] font-semibold")} />;
+    }`,
+    `function FeedbackTitle({ layout }) {
+      return <p className={cn("text-sm font-medium", layout === "card" && "font-semibold")} />;
+    }`,
+    `const RatingTitle = ({ inline }) =>
+      <p className={inline ? "text-sm" : "text-base"} />;`,
+  ])("rejects titles whose type differs by layout: %s", (source) => {
+    expect(rules(source)).toEqual(["widget/title-type"]);
+  });
+
+  test.each([
+    `function EmojiFeedbackTitle() {
+      return <p className={cn("text-sm font-medium", context?.variant === "inline"
+        ? "min-w-0 flex-1 py-2 ps-4" : "px-2 text-muted-foreground")} />;
+    }`,
+    `function FeedbackTitle({ layout }) {
+      return <p className={cn("font-medium", layout === "inline" ? "text-sm ps-4" : "text-sm px-2")} />;
+    }`,
+  ])("accepts titles that share type across layouts: %s", (source) => {
+    expect(rules(source)).toEqual([]);
+  });
+
+  test.each([
+    '<Textarea className="rounded-t-none focus-visible:ring-3 focus-visible:[clip-path:inset(0_-3px_-3px_-3px)]" />',
+    '<div className="transition-shadow group-has-[:focus-visible]/w:ring-3 group-has-[:focus-visible]/w:[clip-path:inset(-3px_-3px_0_-3px)]" />',
+  ])("rejects a split focus ring that fades in: %s", (source) => {
+    expect(rules(source)).toEqual(["widget/focus-motion"]);
+  });
+
+  test.each([
+    '<Textarea className="transition-none focus-visible:ring-3 focus-visible:[clip-path:inset(0_-3px_-3px_-3px)]" />',
+    '<div className="group-has-[:focus-visible]/w:ring-3 group-has-[:focus-visible]/w:[clip-path:inset(-3px_-3px_0_-3px)]" />',
+    '<Textarea className="focus-visible:ring-3" />',
+  ])(
+    "accepts split rings that appear at once and whole rings: %s",
+    (source) => {
+      expect(rules(source)).toEqual([]);
+    },
+  );
+
+  test.each([
+    '<div data-slot="emoji-feedback-face" className="has-checked:bg-primary has-checked:text-primary-foreground" />',
+    '<div data-slot="thumb-face" className="text-muted-foreground"><span className="group-has-checked/face:text-primary" /></div>',
+  ])("rejects a primary-colored face pick: %s", (source) => {
+    expect(rules(source)).toEqual(["widget/face-pick"]);
+  });
+
+  test("accepts a neutral face pick and primary on other parts", () => {
+    expect(
+      rules(
+        '<div data-slot="emoji-feedback-face" className="has-checked:bg-foreground/10 has-checked:text-foreground has-focus-visible:ring-ring" />',
+      ),
+    ).toEqual([]);
+    expect(
+      rules('<div data-slot="star" className="has-checked:text-primary" />'),
+    ).toEqual([]);
+  });
+
   test("reports the source line of a violation", () => {
     expect(
       inspectWidgetDesign(widgetPath, "\n\nconst view = <button />;"),

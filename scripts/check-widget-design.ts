@@ -14,7 +14,10 @@ type DesignRule =
   | "widget/palette-color"
   | "widget/raw-control"
   | "widget/raw-shape"
-  | "widget/motion";
+  | "widget/motion"
+  | "widget/title-type"
+  | "widget/focus-motion"
+  | "widget/face-pick";
 
 export type WidgetDesignFinding = {
   file: string;
@@ -62,6 +65,140 @@ function labelsNativeRadio(node: ts.JsxOpeningLikeElement) {
       isNativeRadio(child),
   );
 }
+
+// Splits a class token into its variants and utility, ignoring colons inside
+// brackets such as group-has-[[data-slot=x]:focus-visible]/name.
+function classParts(token: string) {
+  const variants: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let index = 0; index < token.length; index++) {
+    const char = token[index];
+    if (char === "[" || char === "(") depth++;
+    else if (char === "]" || char === ")") depth--;
+    else if (char === ":" && depth === 0) {
+      variants.push(token.slice(start, index));
+      start = index + 1;
+    }
+  }
+  return { variants, utility: token.slice(start).replace(/^!|!$/g, "") };
+}
+
+function classTokens(value: string) {
+  return value.split(/\s+/).filter(Boolean).map(classParts);
+}
+
+function lastName(expression: ts.Expression) {
+  if (ts.isIdentifier(expression)) return expression.text;
+  if (ts.isPropertyAccessExpression(expression)) return expression.name.text;
+  return "";
+}
+
+// Reads `variant === "card"`, `layout !== "inline"`, `inline` or `!inline` as
+// the layout a class branch applies to.
+function layoutTest(
+  expression: ts.Expression,
+): { layout: string; negated: boolean } | undefined {
+  while (ts.isParenthesizedExpression(expression))
+    expression = expression.expression;
+  if (
+    ts.isPrefixUnaryExpression(expression) &&
+    expression.operator === ts.SyntaxKind.ExclamationToken
+  ) {
+    const inner = layoutTest(expression.operand);
+    return inner && { layout: inner.layout, negated: !inner.negated };
+  }
+  if (ts.isBinaryExpression(expression)) {
+    const operator = expression.operatorToken.kind;
+    const equals = operator === ts.SyntaxKind.EqualsEqualsEqualsToken;
+    if (!equals && operator !== ts.SyntaxKind.ExclamationEqualsEqualsToken)
+      return undefined;
+    const [subject, literal] = ts.isStringLiteral(expression.right)
+      ? [expression.left, expression.right]
+      : ts.isStringLiteral(expression.left)
+        ? [expression.right, expression.left]
+        : [undefined, undefined];
+    if (subject && literal && /(?:variant|layout)$/i.test(lastName(subject)))
+      return { layout: literal.text, negated: !equals };
+    return undefined;
+  }
+  if (lastName(expression) === "inline")
+    return { layout: "inline", negated: false };
+  return undefined;
+}
+
+const titleSize = /^text-(?:xs|sm|base|lg|xl|[2-9]xl|\[[\d.]+(?:px|rem|em)\])$/;
+const titleWeight =
+  /^font-(?:thin|extralight|light|normal|medium|semibold|bold|extrabold|black|\[\d+\])$/;
+
+// Collects the className literals of a title part per layout branch.
+function titleTypeByLayout(component: ts.Node) {
+  const base: string[] = [];
+  const branches = new Map<string, string[]>();
+  const add = (label: string | undefined, text: string) => {
+    if (label === undefined) base.push(text);
+    else branches.set(label, [...(branches.get(label) ?? []), text]);
+  };
+  const name = (test: { layout: string; negated: boolean }, truthy: boolean) =>
+    test.negated === truthy ? `not ${test.layout}` : test.layout;
+  function walk(node: ts.Node, label: string | undefined) {
+    if (ts.isConditionalExpression(node)) {
+      const test = layoutTest(node.condition);
+      if (test) {
+        walk(node.whenTrue, label ?? name(test, true));
+        walk(node.whenFalse, label ?? name(test, false));
+        return;
+      }
+    }
+    if (
+      ts.isBinaryExpression(node) &&
+      node.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken
+    ) {
+      const test = layoutTest(node.left);
+      if (test) {
+        walk(node.right, label ?? name(test, true));
+        return;
+      }
+    }
+    if (ts.isStringLiteralLike(node) || ts.isTemplateLiteralToken(node)) {
+      add(label, node.text);
+      return;
+    }
+    ts.forEachChild(node, (child) => walk(child, label));
+  }
+  function findClassNames(node: ts.Node) {
+    if (
+      ts.isJsxAttribute(node) &&
+      node.name.getText() === "className" &&
+      node.initializer
+    )
+      walk(node.initializer, undefined);
+    ts.forEachChild(node, findClassNames);
+  }
+  findClassNames(component);
+
+  const effective = (texts: string[]) => {
+    let size = "inherited size";
+    let weight = "inherited weight";
+    for (const { variants, utility } of classTokens(texts.join(" "))) {
+      if (variants.length > 0) continue;
+      if (titleSize.test(utility)) size = utility;
+      if (titleWeight.test(utility)) weight = utility;
+    }
+    return `${size} ${weight}`;
+  };
+  const layouts = new Map<string, string>();
+  for (const [label, texts] of branches)
+    layouts.set(label, effective([...base, ...texts]));
+  if (branches.size === 1) layouts.set("other layouts", effective(base));
+  return layouts;
+}
+
+const focusVariant = /focus/;
+const ringWidth = /^ring(?:-\d+|-\[[^\]]+\])?$/;
+// shadcn primitives whose own classes transition box-shadow, so a focus ring
+// drawn on them fades in unless the caller adds transition-none.
+const ringTransitionPrimitives = new Set(["Textarea", "Input", "Button"]);
 
 function isTestFile(file: string) {
   return /(?:^|\/)__tests__\/|[._](?:test|spec)\.[cm]?[jt]sx?$|(?:^|\/)test-setup\.[jt]s$/.test(
@@ -180,6 +317,50 @@ export function inspectWidgetDesign(
       );
   }
 
+  // A focus ring split across two elements (each half clipped to its side)
+  // must appear at once; a half that transitions box-shadow fades in late.
+  function inspectFocusMotion(node: ts.Node, scope: ts.Node, value: string) {
+    const classes = classTokens(value);
+    const split =
+      classes.some(
+        ({ variants, utility }) =>
+          variants.some((variant) => focusVariant.test(variant)) &&
+          utility.startsWith("[clip-path:"),
+      ) &&
+      classes.some(
+        ({ variants, utility }) =>
+          variants.some((variant) => focusVariant.test(variant)) &&
+          ringWidth.test(utility),
+      );
+    if (!split) return;
+    const still = classes.some(
+      ({ variants, utility }) =>
+        variants.length === 0 && utility === "transition-none",
+    );
+    if (still) return;
+    const element =
+      ts.isJsxAttribute(scope) && ts.isJsxAttributes(scope.parent)
+        ? scope.parent.parent
+        : undefined;
+    const primitive =
+      element !== undefined &&
+      ringTransitionPrimitives.has(element.tagName.getText(parsed));
+    const transitionsShadow = classes.some(
+      ({ variants, utility }) =>
+        !variants.includes("motion-reduce") &&
+        (/^transition(?:-all|-shadow)?$/.test(utility) ||
+          /^transition-\[[^\]]*(?:box-shadow|shadow|all)[^\]]*\]$/.test(
+            utility,
+          )),
+    );
+    if (primitive || transitionsShadow)
+      report(
+        node,
+        "widget/focus-motion",
+        "A focus ring split across elements must appear at once; add transition-none.",
+      );
+  }
+
   const motionScopes = new Set<ts.Node>();
 
   function inspectLiteral(node: ts.Node, value: string) {
@@ -205,6 +386,7 @@ export function inspectWidgetDesign(
       };
       collect(scope);
       inspectMotion(node, values.join(" "));
+      inspectFocusMotion(node, scope, values.join(" "));
     }
     if (recipe) return;
     // A literal is fine as the fallback of a host variable shadcn doesn't
@@ -240,8 +422,84 @@ export function inspectWidgetDesign(
     }
   }
 
+  function inspectTitle(component: ts.Node, name: ts.Node) {
+    const layouts = titleTypeByLayout(component);
+    if (new Set(layouts.values()).size < 2) return;
+    const summary = [...layouts]
+      .map(([layout, type]) => `${layout}: ${type}`)
+      .join("; ");
+    report(
+      name,
+      "widget/title-type",
+      `Give every layout's title one size and weight (${summary}).`,
+    );
+  }
+
+  // A picked face shows a neutral tint; primary belongs to Send and focus.
+  function inspectFacePick(element: ts.JsxOpeningLikeElement) {
+    const slot = element.attributes.properties.find(
+      (attribute) =>
+        ts.isJsxAttribute(attribute) &&
+        attribute.name.getText(parsed) === "data-slot" &&
+        attribute.initializer !== undefined &&
+        ts.isStringLiteral(attribute.initializer) &&
+        /-face$/.test(attribute.initializer.text),
+    );
+    if (!slot) return;
+    const subtree = ts.isJsxOpeningElement(element) ? element.parent : element;
+    let primaryPick = false;
+    const collect = (child: ts.Node) => {
+      if (
+        ts.isJsxAttribute(child) &&
+        child.name.getText(parsed) === "className" &&
+        child.initializer
+      ) {
+        const values: string[] = [];
+        const literals = (inner: ts.Node) => {
+          if (ts.isStringLiteralLike(inner) || ts.isTemplateLiteralToken(inner))
+            values.push(inner.text);
+          ts.forEachChild(inner, literals);
+        };
+        literals(child.initializer);
+        primaryPick ||= classTokens(values.join(" ")).some(
+          ({ variants, utility }) =>
+            variants.some((variant) => /checked/.test(variant)) &&
+            /^(?:bg|text|border|ring|fill|stroke)-primary(?:\/|$|-)/.test(
+              utility,
+            ),
+        );
+      }
+      ts.forEachChild(child, collect);
+    };
+    collect(subtree);
+    if (primaryPick)
+      report(
+        element,
+        "widget/face-pick",
+        "Show a picked face with a neutral tint such as has-checked:bg-foreground/10, not the primary color.",
+      );
+  }
+
   function visit(node: ts.Node) {
+    if (
+      ts.isFunctionDeclaration(node) &&
+      node.name &&
+      /Title$/.test(node.name.text)
+    ) {
+      inspectTitle(node, node.name);
+    }
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      /Title$/.test(node.name.text) &&
+      node.initializer &&
+      (ts.isArrowFunction(node.initializer) ||
+        ts.isFunctionExpression(node.initializer))
+    ) {
+      inspectTitle(node.initializer, node.name);
+    }
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      inspectFacePick(node);
       const tag = node.tagName.getText(parsed);
       const primitive = Object.hasOwn(primitiveControls, tag)
         ? primitiveControls[tag]
