@@ -277,8 +277,88 @@ system is not accessibility certification; verify the actual rendered flow.
 The widget has two layouts, the stacked grouped card and the inline bar, and
 one theme recipe. Installed widgets read their host application's
 shadcn theme; they do not install Sentimeter's site stylesheet, change the
-host's global palette, or fetch fonts. Runtime recipes in `design-system.ts`
-remain authoritative.
+host's global palette, or fetch fonts. For the compound widgets, runtime
+recipes in `design-system.ts` remain authoritative. Emoji Feedback is the
+exception: it follows its own section below.
+
+### Emoji Feedback primitive
+
+`packages/widgets/src/emoji-feedback.tsx` is a one-file parts primitive with
+`variant="card"` (default) and `variant="inline"`. The sections after this one
+describe the compound widgets that are not rebuilt yet (stars, thumbs, NPS,
+form, survey): their `layout` prop, `followUp`, `--feedback-*` tokens, equal
+Cancel/Send pair, 6 / 12 / 16 rhythm, and "Try again" do not apply here.
+
+| Part    | Card                                                                                     | Inline                                                                |
+| ------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Surface | `bg-card ring-1 ring-foreground/8`, `rounded-xl`, `shadow-xs`, `max-w-80`                | Same edge, `rounded-full`, `shadow-sm`; opens into a `rounded-xl` box |
+| Insets  | `px-2 pt-2 pb-3`: controls 8 px from the sides, text 16 px (`px-2` again on text parts)  | Title `ps-4`, faces `pe-2`, note `px-2`                               |
+| Faces   | One `border-input` outline split by `border-border` dividers, 44 px cells, note attached | 32 px circles with a 44 px hit area                                   |
+| Footer  | `bg-muted/60` band, no line above it; ghost Cancel beside `size="sm"` Send               | `border-t bg-muted/50` band, same buttons                             |
+
+Each rule below traces to the user's own words, quoted in its comment.
+
+- **Card and inline render the same parts the same way: the same faces, the
+  same title size, weight and color, the same note and footer. They differ
+  only in arrangement.** `widget/title-type` fails when a `*Title` part sets
+  a different text size or weight per layout.
+  Why: otherwise the two layouts "feel like different primitives".
+  <!-- 2026-12-03, design board: "Look at inline and then look at stacked. Why do they feel like different primitives? The heading text is big. font-weight is higher. The picking face is an emoji, the padding on them is even bigger." 2026-12-03: "if the title is readable here, we should have the inline component be the same as well." 2026-12-11: "I don't understand why the stacked version has a title that has a different font weight compared to the inline one." -->
+- **The card takes the inline bar's quiet surface: one `ring-foreground/8`
+  edge, a soft shadow, and a tinted footer band with no line above it. The
+  only lines inside the card are the faces' outline and its dividers.**
+  Why: the card looked "busier" than the inline bar; the user kept "the
+  separation between the pickers, the border" and chose the fewer-lines
+  variant.
+  <!-- 2026-12-08: "Things are just busier. It looks bad." "I'm happy with the stacked style, as in the separation layer, the separation between the pickers, the border. They're cool." Chose prototype "E · Fewer lines": "Yes update it to E." This replaces the 2026-12-03 suggestion of a separator under the picker. -->
+- **Faces and note sit 8 px from the card's sides, the same as the inline
+  bar. Text (title, description, error) sits 16 px.**
+  Why: the card is judged against the inline bar's spacing.
+  <!-- 2026-12-08, on a screenshot of the card's 16 px side padding: "what about this padding??? compare it with the inline styles!!" -->
+- **Balance the card's top and bottom by the visible letters, not the line
+  boxes: the space under the faces (`pb-3`, 12 px) equals the title's visible
+  top (8 px padding plus the half-leading of its 20 px line).** Re-measure
+  whenever the title's size or line height changes.
+  Why: equal padding boxes left the top and bottom looking uneven.
+  <!-- 2026-12-08, after the card's padding went to 8 px on every side: "Now the top and bottom padding looks uneven!!" -->
+- **The secondary footer action is a ghost button labelled "Cancel", never
+  "Skip". It undoes the pick and closes the note without sending, and keeps
+  the typed note for the next pick.**
+  Why: "Skip" left its meaning unclear: "You're confused here which also
+  means the user can get confused." The draft survives "just in case they
+  accidentally clicked cancel".
+  <!-- 2026-12-03: "Let's change it back to "Cancel" and yes we essentially undo the pick including the input, but for user's sake let's store whatever they enter in the input for that session" 2026-12-08: "move from the skip to the cancel button again. It can be a ghost button" -->
+- **Send is `size="sm"` with only a little extra side room (`px-3.5` on the
+  card), and keeps one width through Send, sending and Retry. Keep every
+  label short (a spinner with a visually hidden "Sending", then "Retry"),
+  because the widest label sets the width.**
+  Why: a roomy Send was "too much", and the label change must not shift the
+  layout.
+  <!-- 2026-12-03: "Make sure you account for a layout shift that occurs when "Send" changes to "Sending"(with icon on the left) and "Try again"" 2026-12-08: "a little less room inside the button. Not extremely low like it was in the beginning ... Have some amount of padding, but this is too much." -->
+- **The error sits directly under the note, above the footer, and wraps to
+  any length. Never put it beside or below the buttons.**
+  <!-- 2026-12-03, design board: "Why in the god's name would this error be below??" "Error should be below input box" Then, after it was tried left of the buttons: "No, let's get the error state back to where it belongs. Below the text input." -->
+- **A focus ring that spans the faces and the note appears on both halves at
+  once. A half drawn on a shadcn `Textarea`, `Input` or `Button` sets
+  `transition-none`, because those primitives transition `box-shadow`.**
+  `widget/focus-motion` fails a split ring (a focus `[clip-path:inset(…)]`
+  plus a focus `ring-*`) that can fade in.
+  Why: a half that fades in "looks awkward".
+  <!-- 2026-12-08: "Some of the focus style is broken on the input, by the way. It animates in, but it looks awkward." -->
+- **A picked face shows a neutral tint, never the primary color:**
+  `has-checked:bg-foreground/10` and `has-checked:text-foreground`. `widget/face-pick`
+  fails a checked-state `*-primary` class inside a `*-face` slot. Stars and
+  NPS keep their primary fill.
+  <!-- 2026-12-03, design board, on a primary wash over the picked face: "This is stupid. No need to do this." "I mean the highlight btw" "I like the narrow style widget without the purple highlight bullshit." No reason given. -->
+- **The note fades in with opacity only; it never slides down.**
+  Why: the slide "looks unnatural and awkward".
+  <!-- 2026-12-03: "the text box slides down on picking an option, it looks unnatural and awkward." -->
+- **Only the card shows a description; the inline bar never does.**
+  Why: "It defeats the purpose of it being compact."
+  <!-- 2026-12-03: "Inline component should not need descriptions. It defeats the purpose of it being compact." -->
+- **In dark mode the faces and the note sit on `bg-background`, darker than
+  the card, not shadcn's default `dark:bg-input/30` field.**
+  <!-- 2026-12-03, design board: "I like this dark background. Why isn't this what's being used on the components on the site?" No reason given. -->
 
 ### Composition
 
@@ -380,9 +460,8 @@ Emoji Feedback is the first widget rebuilt as a one-file parts primitive
 `components/ui/emoji-feedback.tsx`). It does not use the `--feedback-*` tokens:
 it styles itself with the host's shadcn tokens, follows the host icon library
 through `IconPlaceholder`, and exposes `data-state`, `data-variant` and
-`data-note` for overrides. It keeps the same look: outlined faces with the note
-attached underneath, a neutral accent pick, a tinted footer with a ghost Cancel
-beside Send, the error right under the note, and the green check thank-you.
+`data-note` for overrides. Its look and rules are in
+[Emoji Feedback primitive](#emoji-feedback-primitive).
 
 The workspace import above is for Sentimeter's own app. In an installed project,
 use the component path generated by the shadcn registry.
@@ -537,6 +616,9 @@ a new website surface should use the shared foundations and installed primitives
 | `widget/palette-color` | Independent palette choices in widget parts           | Semantic classes or `feedbackStyles`                                |
 | `widget/raw-control`   | Duplicated raw button, textarea, input, and label JSX | Installed shadcn primitives                                         |
 | `widget/raw-shape`     | Independent radius/shadow values in parts             | Shared widget recipe variables                                      |
+| `widget/title-type`    | A title whose size or weight changes with the layout  | One title size and weight for card and inline                       |
+| `widget/focus-motion`  | A split focus ring with a half that fades in          | `transition-none` on every half                                     |
+| `widget/face-pick`     | A picked face filled or tinted with primary           | `has-checked:bg-foreground/10 has-checked:text-foreground`          |
 
 The site guard is deliberately scoped to the migrated React sources under
 `app/(site)/design-system`, `components/landing`, and `components/docs`.
