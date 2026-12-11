@@ -754,13 +754,14 @@ function EmojiFeedbackNote({
           notify(onChange, event);
           context.setNote(event.target.value);
         }}
-        // On the card the focus ring spans the faces and the note, so both
-        // halves must appear at once rather than one fading in.
+        // Focus rings appear and leave at once, like the faces' ring: on the
+        // card it spans the faces and the note, and a fading ring would leave
+        // two on screen as focus moves on.
         className={cn(
-          "h-24 min-h-0 resize-none field-sizing-fixed bg-card shadow-none read-only:opacity-60 dark:bg-background",
+          "h-24 min-h-0 resize-none field-sizing-fixed bg-card shadow-none transition-none read-only:opacity-60 dark:bg-background",
           inline
             ? "rounded-lg"
-            : "rounded-t-none border-t-0 transition-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:[clip-path:inset(0_-3px_-3px_-3px)]",
+            : "rounded-t-none border-t-0 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:[clip-path:inset(0_-3px_-3px_-3px)]",
           className,
         )}
         {...props}
@@ -821,7 +822,7 @@ function EmojiFeedbackError({
           variant="link"
           size="xs"
           onClick={() => context.send()}
-          className="-my-1 h-auto shrink-0 p-0 text-[0.8125rem] leading-[1.125rem] text-foreground underline after:-inset-x-2 after:-inset-y-3"
+          className="-my-1 h-auto shrink-0 p-0 text-[0.8125rem] transition-opacity leading-[1.125rem] text-foreground underline after:-inset-x-2 after:-inset-y-3"
         >
           Retry
         </Button>
@@ -885,7 +886,10 @@ function EmojiFeedbackCancel({
         notify(onClick, event);
         if (!event.defaultPrevented) context.cancel();
       }}
-      className={cn("text-muted-foreground hover:text-foreground", className)}
+      className={cn(
+        "text-muted-foreground transition-opacity hover:text-foreground",
+        className,
+      )}
       {...props}
     >
       {children}
@@ -937,7 +941,8 @@ function EmojiFeedbackSend({
         if (!event.defaultPrevented) context.send();
       }}
       className={cn(
-        "grid shadow-xs aria-disabled:opacity-70",
+        // Only opacity eases, so a keyboard focus ring appears at once.
+        "grid shadow-xs transition-opacity aria-disabled:opacity-70",
         context.variant === "card" && "px-3.5",
         className,
       )}
