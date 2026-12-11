@@ -62,3 +62,12 @@ Preconditions:
 - Reset keeps its name in every state; there is no "Try again". In the Preview tab it moves focus to the first reaction.
 - Tab leaves the reaction group in one step. Use the arrow keys to move between reactions, including Yes and No.
 - Changing the layout remounts the main preview and drops its state. Set the toolbar first, then interact (see [preview toolbar](./preview-toolbar.md)).
+
+## Spec sheet
+
+`/spec` renders every picker in both layouts and all five states (idle, picked,
+sending, error, sent) at natural width and in a 288px container, with a
+measurements table and parity checks between card and inline. It is local
+only: `next dev` serves it, and a production build returns 404 unless it was
+built with `SENTIMETER_SPEC=1`. The `status` reads "All N parity checks pass"
+or "N parity checks fail", and each failing row names the part and both values.
