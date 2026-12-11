@@ -429,6 +429,18 @@ test("Cancel pressed while sending changes nothing and keeps focus for the thank
   assert.equal(document.activeElement, screen.getByRole("status"));
 });
 
+test("a part that takes focus while fading in shows at full strength", () => {
+  render(<Widget />);
+  fireEvent.click(face("Good"));
+  const field = screen
+    .getByRole("textbox", { name: "Note" })
+    .closest('[data-slot="emoji-feedback-note-field"]');
+  assert.match(
+    field?.className ?? "",
+    /(^|\s)has-focus-visible:animate-none(\s|$)/,
+  );
+});
+
 test("the thank-you leaves focus alone when it moved outside while sending", async () => {
   let finish!: () => void;
   render(

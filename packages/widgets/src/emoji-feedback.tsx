@@ -190,9 +190,10 @@ const FACES = [
 ] as const;
 
 // A steep ease-out shows most of an entrance in its first frames. Reduced
-// motion keeps the fade and drops any movement.
+// motion keeps the fade and drops any movement. Focus landing mid-fade ends
+// the fade, so a focus ring never shows faded.
 const enterMotion =
-  "animate-in fade-in-0 duration-180 ease-[cubic-bezier(0.23,1,0.32,1)]";
+  "animate-in fade-in-0 duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] has-focus-visible:animate-none";
 
 type EmojiFeedbackProps = Omit<
   React.ComponentProps<"div">,
