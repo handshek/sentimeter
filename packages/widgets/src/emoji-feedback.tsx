@@ -812,7 +812,7 @@ function EmojiFeedbackError({
       className={cn(
         "flex min-w-0 items-start gap-1.5",
         enterMotion,
-        inline ? "col-span-2 w-0 min-w-full px-3 pb-2.5" : "px-1",
+        inline ? "col-span-2 w-0 min-w-full px-4 pb-2.5" : "px-2",
       )}
     >
       <IconPlaceholder
