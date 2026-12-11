@@ -478,7 +478,7 @@ function EmojiFeedbackTitle({
       data-slot="emoji-feedback-title"
       id={context?.ids.title}
       className={cn(
-        "text-sm leading-5 font-medium [overflow-wrap:anywhere]",
+        "text-sm leading-5 font-medium text-balance [overflow-wrap:anywhere]",
         context?.variant === "inline" ? "min-w-0 flex-1 py-2 ps-4" : "px-2",
         className,
       )}
@@ -499,7 +499,7 @@ function EmojiFeedbackDescription({
       data-slot="emoji-feedback-description"
       id={context?.ids.description}
       className={cn(
-        "-mt-0.5 px-2 text-[0.8125rem] leading-[1.125rem] text-muted-foreground [overflow-wrap:anywhere]",
+        "-mt-0.5 px-2 text-[0.8125rem] leading-[1.125rem] text-pretty text-muted-foreground [overflow-wrap:anywhere]",
         className,
       )}
       {...props}
@@ -832,7 +832,7 @@ function EmojiFeedbackError({
         id={context.ids.error}
         role="alert"
         className={cn(
-          "min-w-0 flex-1 text-[0.8125rem] leading-[1.125rem] text-destructive [overflow-wrap:anywhere]",
+          "min-w-0 flex-1 text-[0.8125rem] leading-[1.125rem] text-pretty text-destructive [overflow-wrap:anywhere]",
           className,
         )}
         {...props}
@@ -1030,7 +1030,7 @@ function EmojiFeedbackThanks({
       role="status"
       tabIndex={-1}
       className={cn(
-        "flex items-center text-sm leading-5 font-medium outline-none [overflow-wrap:anywhere]",
+        "flex items-center text-sm leading-5 font-medium text-balance outline-none [overflow-wrap:anywhere]",
         enterMotion,
         "slide-in-from-bottom-1 motion-reduce:slide-in-from-bottom-0",
         inline
