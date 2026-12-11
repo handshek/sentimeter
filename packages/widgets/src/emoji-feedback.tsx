@@ -513,6 +513,8 @@ type FacesContextValue = {
   variant: "icon" | "emoji";
   inline: boolean;
   spinning: boolean;
+  /** False while disabled or sending, when a press does nothing. */
+  pressable: boolean;
   required?: boolean;
 };
 
@@ -600,6 +602,7 @@ function EmojiFeedbackFaces({
         variant,
         inline,
         spinning: Boolean(root?.submitOnPick && root.state === "sending"),
+        pressable: !isDisabled && !isSending,
         required,
       }}
     >
@@ -713,8 +716,11 @@ function EmojiFeedbackFace({
       ) : (
         <span
           aria-hidden="true"
+          // Only the glyph shrinks on press: the card's faces share borders,
+          // so scaling the whole face would pull its edges apart.
           className={cn(
-            "pointer-events-none flex items-center justify-center",
+            "pointer-events-none flex items-center justify-center transition-transform duration-120 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none",
+            faces.pressable && "group-active/face:scale-90",
             typeof glyph === "string" &&
               "leading-none grayscale group-hover/face:grayscale-0 group-has-checked/face:grayscale-0",
             typeof glyph === "string" &&
@@ -906,7 +912,7 @@ function EmojiFeedbackCancel({
         if (!event.defaultPrevented) context.cancel();
       }}
       className={cn(
-        "text-muted-foreground transition-opacity hover:text-foreground aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-disabled:hover:text-muted-foreground dark:aria-disabled:hover:bg-transparent",
+        "text-muted-foreground transition-[opacity,transform] hover:text-foreground not-aria-disabled:active:scale-[0.97] aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-disabled:hover:text-muted-foreground dark:aria-disabled:hover:bg-transparent",
         className,
       )}
       {...props}
@@ -960,8 +966,9 @@ function EmojiFeedbackSend({
         if (!event.defaultPrevented) context.send();
       }}
       className={cn(
-        // Only opacity eases, so a keyboard focus ring appears at once.
-        "grid shadow-xs transition-opacity aria-disabled:opacity-70",
+        // Only opacity and the press scale ease, so a keyboard focus ring
+        // appears at once.
+        "grid shadow-xs transition-[opacity,transform] not-aria-disabled:active:scale-[0.97] aria-disabled:opacity-70",
         context.variant === "card" && "px-3.5",
         className,
       )}
