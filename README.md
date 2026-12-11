@@ -17,14 +17,14 @@ Start with a React + TypeScript + Tailwind app configured for
 [shadcn](https://ui.shadcn.com/docs/installation).
 
 ```sh
-bunx shadcn@latest add "https://registry.handshek.workers.dev/r/emoji-feedback.json"
+bunx shadcn@latest add "https://registry.handshek.workers.dev/r/feedback.json"
 ```
 
 Also available: [Like / Dislike](https://try-sentimeter.vercel.app/components/like-dislike)
 and [Star Rating](https://try-sentimeter.vercel.app/components/star-rating).
 Docs include Bun, pnpm, npm, and Yarn commands, live previews, and exact files.
 
-Emoji Feedback installs as one file, `components/ui/emoji-feedback.tsx`, next
+Emoji Feedback installs as one file, `components/ui/feedback.tsx`, next
 to your other shadcn components. You build it from parts, like shadcn's
 Sidebar, and delete the parts you don't need:
 
@@ -32,20 +32,20 @@ Sidebar, and delete the parts you don't need:
 "use client";
 
 import {
-  EmojiFeedback,
-  EmojiFeedbackError,
-  EmojiFeedbackFaces,
-  EmojiFeedbackFooter,
-  EmojiFeedbackNote,
-  EmojiFeedbackSend,
-  EmojiFeedbackCancel,
-  EmojiFeedbackThanks,
-  EmojiFeedbackTitle,
-} from "@/components/ui/emoji-feedback";
+  Feedback,
+  FeedbackError,
+  FeedbackFaces,
+  FeedbackFooter,
+  FeedbackNote,
+  FeedbackSend,
+  FeedbackCancel,
+  FeedbackThanks,
+  FeedbackTitle,
+} from "@/components/ui/feedback";
 
 export function FeedbackExample() {
   return (
-    <EmojiFeedback
+    <Feedback
       onSubmit={async (feedback) => {
         const response = await fetch("/api/feedback", {
           method: "POST",
@@ -54,21 +54,21 @@ export function FeedbackExample() {
         if (!response.ok) throw new Error("Couldn't save your feedback.");
       }}
     >
-      <EmojiFeedbackTitle>How was this page?</EmojiFeedbackTitle>
-      <EmojiFeedbackFaces />
-      <EmojiFeedbackNote placeholder="Tell us more (optional)" />
-      <EmojiFeedbackError />
-      <EmojiFeedbackFooter>
-        <EmojiFeedbackCancel />
-        <EmojiFeedbackSend />
-      </EmojiFeedbackFooter>
-      <EmojiFeedbackThanks />
-    </EmojiFeedback>
+      <FeedbackTitle>How was this page?</FeedbackTitle>
+      <FeedbackFaces />
+      <FeedbackNote placeholder="Tell us more (optional)" />
+      <FeedbackError />
+      <FeedbackFooter>
+        <FeedbackCancel />
+        <FeedbackSend />
+      </FeedbackFooter>
+      <FeedbackThanks />
+    </Feedback>
   );
 }
 ```
 
-`onSubmit` receives `{ rating, note }`; throw to show the error and Try again.
+`onSubmit` receives `{ value, label, tone, note }`; throw to show the error and Try again.
 Without it, **nothing is sent or stored** and the widget finishes locally. The
 faces follow your shadcn icon library, or pass `variant="emoji"`.
 
@@ -95,7 +95,7 @@ The widget inherits your app’s colors, font, and radius. Pick the card or the
 inline bar, and swap in your own glyphs:
 
 ```tsx
-<EmojiFeedback variant="inline">…</EmojiFeedback>
+<Feedback variant="inline">…</Feedback>
 <StarRating glyph={{ glyph: "❤️", label: "heart" }} />
 ```
 
@@ -123,7 +123,7 @@ existing `components.json` to enable namespaced installation:
 }
 ```
 
-Then use `bunx shadcn@latest add @sentimeter/emoji-feedback` (or
+Then use `bunx shadcn@latest add @sentimeter/feedback` (or
 `@sentimeter/like-dislike` / `@sentimeter/star-rating`). Full-URL installation
 works without namespace configuration. Use
 [shadcn's existing MCP integration](https://ui.shadcn.com/docs/mcp); no custom

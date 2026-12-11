@@ -7,21 +7,31 @@ import { IconPlaceholder } from "@workspace/ui/components/icon-placeholder";
 import { Textarea } from "@workspace/ui/components/textarea";
 import { cn } from "@workspace/ui/lib/utils";
 
-type EmojiFeedbackState = "idle" | "picked" | "sending" | "error" | "sent";
-type EmojiFeedbackVariant = "card" | "inline";
-type EmojiFeedbackNoteWhen = "picked" | "negative" | "always";
+type FeedbackState = "idle" | "picked" | "sending" | "error" | "sent";
+type FeedbackVariant = "card" | "inline";
+type FeedbackNoteWhen = "picked" | "negative" | "always";
 
-type EmojiFeedbackSubmission = {
-  /** 1 (worst) to 5 (best). */
-  rating: number;
+type FeedbackTone = "negative" | "neutral" | "positive";
+
+/** One answer a picker offers. `tone` decides whether a `negative` note opens. */
+type FeedbackChoiceData = {
+  value: number;
+  label: string;
+  tone: FeedbackTone;
+};
+
+type FeedbackSubmission = FeedbackChoiceData & {
   /** Empty when the person skipped the note. */
   note: string;
 };
 
-type EmojiFeedbackContextValue = {
-  variant: EmojiFeedbackVariant;
-  state: EmojiFeedbackState;
-  rating: number | null;
+type FeedbackContextValue = {
+  variant: FeedbackVariant;
+  state: FeedbackState;
+  /** The picked choice's value, or null before a pick. */
+  value: number | null;
+  /** The picked choice, or null before a pick. */
+  choice: FeedbackChoiceData | null;
   note: string;
   error: unknown;
   noteOpen: boolean;
@@ -31,48 +41,49 @@ type EmojiFeedbackContextValue = {
   ids: { title: string; description: string; error: string };
   parts: ReadonlySet<string>;
   /** Changes the pick without sending, even with submitOnPick. */
-  setRating: (rating: number | null) => void;
-  /** Picks a face; with submitOnPick this also sends it. */
-  pick: (rating: number) => void;
+  setValue: (value: number | null) => void;
+  /** Picks a choice; with submitOnPick this also sends it. */
+  pick: (value: number) => void;
   setNote: (note: string) => void;
   send: () => void;
   /** Undoes the pick; whatever was typed comes back on the next pick. */
   cancel: () => void;
   reset: () => void;
   register: (part: string, config?: NoteConfig) => () => void;
+  registerChoice: (choice: FeedbackChoiceData) => () => void;
   /** True once, after a send that began with focus in the widget. */
   takeThanksFocus: () => boolean;
 };
 
-type NoteConfig = { when: EmojiFeedbackNoteWhen; required: boolean };
+type NoteConfig = { when: FeedbackNoteWhen; required: boolean };
 
-const EmojiFeedbackContext =
-  React.createContext<EmojiFeedbackContextValue | null>(null);
+const FeedbackContext = React.createContext<FeedbackContextValue | null>(null);
 
-function useEmojiFeedbackContext() {
-  const context = React.useContext(EmojiFeedbackContext);
+function useFeedbackContext() {
+  const context = React.useContext(FeedbackContext);
   if (!context) {
-    throw new Error("EmojiFeedback parts must be used within <EmojiFeedback>.");
+    throw new Error("Feedback parts must be used within <Feedback>.");
   }
   return context;
 }
 
 /** Reads the widget from any child, for parts you write yourself. */
-function useEmojiFeedback() {
-  const context = React.useContext(EmojiFeedbackContext);
+function useFeedback() {
+  const context = React.useContext(FeedbackContext);
   if (!context) {
-    throw new Error("useEmojiFeedback must be used within <EmojiFeedback>.");
+    throw new Error("useFeedback must be used within <Feedback>.");
   }
-  const { variant, state, rating, note, error, noteOpen } = context;
-  const { setRating, setNote, send, cancel, reset } = context;
+  const { variant, state, value, choice, note, error, noteOpen } = context;
+  const { setValue, setNote, send, cancel, reset } = context;
   return {
     variant,
     state,
-    rating,
+    value,
+    choice,
     note,
     error,
     noteOpen,
-    setRating,
+    setValue,
     setNote,
     send,
     cancel,
@@ -89,7 +100,7 @@ function notify<Args extends unknown[]>(
   try {
     callback?.(...args);
   } catch (error) {
-    console.error("EmojiFeedback: a handler threw", error);
+    console.error("Feedback: a handler threw", error);
   }
 }
 
@@ -97,7 +108,7 @@ const useIsomorphicLayoutEffect =
   typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
 
 function usePart(part: string, config?: NoteConfig) {
-  const context = React.useContext(EmojiFeedbackContext);
+  const context = React.useContext(FeedbackContext);
   const register = context?.register;
   const when = config?.when;
   const required = config?.required;
@@ -111,12 +122,15 @@ function usePart(part: string, config?: NoteConfig) {
   return context;
 }
 
+type Preset = readonly (FeedbackChoiceData & { glyph: React.ReactNode })[];
+
 const FACES = [
   {
     value: 1,
+    tone: "negative",
     label: "Awful",
     emoji: "😠",
-    icon: (
+    glyph: (
       <IconPlaceholder
         lucide="AngryIcon"
         tabler="IconMoodAngry"
@@ -129,9 +143,10 @@ const FACES = [
   },
   {
     value: 2,
+    tone: "negative",
     label: "Bad",
     emoji: "🙁",
-    icon: (
+    glyph: (
       <IconPlaceholder
         lucide="FrownIcon"
         tabler="IconMoodSad"
@@ -144,9 +159,10 @@ const FACES = [
   },
   {
     value: 3,
+    tone: "neutral",
     label: "Okay",
     emoji: "😐",
-    icon: (
+    glyph: (
       <IconPlaceholder
         lucide="MehIcon"
         tabler="IconMoodEmpty"
@@ -159,9 +175,10 @@ const FACES = [
   },
   {
     value: 4,
+    tone: "positive",
     label: "Good",
     emoji: "🙂",
-    icon: (
+    glyph: (
       <IconPlaceholder
         lucide="SmileIcon"
         tabler="IconMoodSmile"
@@ -174,9 +191,10 @@ const FACES = [
   },
   {
     value: 5,
+    tone: "positive",
     label: "Great",
     emoji: "😄",
-    icon: (
+    glyph: (
       <IconPlaceholder
         lucide="LaughIcon"
         tabler="IconMoodHappy"
@@ -189,21 +207,129 @@ const FACES = [
   },
 ] as const;
 
+const ICON_FACES: Preset = FACES.map(({ value, label, tone, glyph }) => ({
+  value,
+  label,
+  tone,
+  glyph,
+}));
+const EMOJI_FACES: Preset = FACES.map(({ emoji, ...face }) => ({
+  ...face,
+  glyph: emoji,
+}));
+
+const STAR = (
+  <IconPlaceholder
+    lucide="StarIcon"
+    tabler="IconStar"
+    hugeicons="StarIcon"
+    phosphor="StarIcon"
+    remixicon="RiStarLine"
+    aria-hidden="true"
+  />
+);
+
+const STARS: Preset = [1, 2, 3, 4, 5].map((value) => ({
+  value,
+  label: value === 1 ? "1 star" : `${value} stars`,
+  tone: value <= 2 ? "negative" : value === 3 ? "neutral" : "positive",
+  glyph: STAR,
+}));
+
+const THUMBS: Preset = [
+  {
+    value: 1,
+    label: "Yes",
+    tone: "positive",
+    glyph: (
+      <IconPlaceholder
+        lucide="ThumbsUpIcon"
+        tabler="IconThumbUp"
+        hugeicons="ThumbsUpIcon"
+        phosphor="ThumbsUpIcon"
+        remixicon="RiThumbUpLine"
+        aria-hidden="true"
+      />
+    ),
+  },
+  {
+    value: 2,
+    label: "No",
+    tone: "negative",
+    glyph: (
+      <IconPlaceholder
+        lucide="ThumbsDownIcon"
+        tabler="IconThumbDown"
+        hugeicons="ThumbsDownIcon"
+        phosphor="ThumbsDownIcon"
+        remixicon="RiThumbDownLine"
+        aria-hidden="true"
+      />
+    ),
+  },
+];
+
 // A steep ease-out shows most of an entrance in its first frames. Reduced
 // motion keeps the fade and drops any movement. Focus landing mid-fade ends
 // the fade, so a focus ring never shows faded.
 const enterMotion =
   "animate-in fade-in-0 duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] has-focus-visible:animate-none";
 
-type EmojiFeedbackProps = Omit<
+// Every class that differs between the card and the inline bar sits here, side
+// by side, so a change to one layout is made next to the other.
+const layouts = {
+  // Both inset controls 8px from the sides and text 16px. The card's 12px
+  // bottom matches the title's visible top, which its line height pushes about
+  // 5px below the 8px padding. The bar's radius is at least half its one-line
+  // height, so it is still a pill, but not rounded-full, so a title that wraps
+  // to several lines clears the curve.
+  root: {
+    card: "max-w-84 flex-col gap-2 rounded-xl px-2 pt-2 pb-3 shadow-xs data-[state=sent]:justify-center",
+    inline:
+      "w-fit max-w-sm flex-row flex-wrap items-center gap-x-3 rounded-4xl shadow-sm shadow-black/5 dark:shadow-black/40 data-[expanded=true]:grid data-[expanded=true]:min-w-72 data-[expanded=true]:grid-cols-[minmax(0,1fr)_auto] data-[expanded=true]:rounded-xl",
+  },
+  title: { card: "px-2", inline: "min-w-0 flex-1 py-2 ps-4" },
+  choices: {
+    card: "grid auto-cols-fr grid-flow-col rounded-lg border border-input bg-card dark:bg-background group-data-[note=open]/feedback:rounded-b-none group-has-[[data-slot=feedback-note]:focus-visible]/feedback:border-ring group-has-[[data-slot=feedback-note]:focus-visible]/feedback:border-b-input group-has-[[data-slot=feedback-note]:focus-visible]/feedback:ring-3 group-has-[[data-slot=feedback-note]:focus-visible]/feedback:ring-ring/50 group-has-[[data-slot=feedback-note]:focus-visible]/feedback:[clip-path:inset(-3px_-3px_0_-3px)]",
+    inline: "flex items-center gap-0.5 py-2 pe-2",
+  },
+  // The card's 40px choice and the bar's 32px circle both reach 44px through
+  // ::after.
+  choice: {
+    card: "h-10 border-s border-border after:absolute after:inset-x-0 after:-top-1 after:bottom-0 first:rounded-s-[inherit] first:border-s-0 last:rounded-e-[inherit] has-focus-visible:ring-inset",
+    inline:
+      "size-8 rounded-full after:absolute after:-inset-1.5 after:rounded-full",
+  },
+  noteField: { card: "-mt-2", inline: "col-span-2 w-0 min-w-full px-2 pb-2.5" },
+  note: {
+    card: "rounded-t-none border-t-0 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:[clip-path:inset(0_-3px_-3px_-3px)]",
+    inline: "rounded-lg",
+  },
+  error: { card: "px-2", inline: "col-span-2 w-0 min-w-full px-4 pb-2.5" },
+  footer: {
+    card: "-mx-2 mt-0.5 -mb-3 bg-muted/60 px-2.5 py-2.5",
+    inline: "col-span-2 w-0 min-w-full border-t bg-muted/50 px-2.5 py-2.5",
+  },
+  send: { card: "px-3.5", inline: "" },
+  thanks: {
+    card: "flex-col justify-center gap-2 py-4 text-center",
+    inline: "gap-2.5 py-2.5 ps-3 pe-4.5",
+  },
+  thanksBadge: {
+    card: "size-8 [&_svg]:size-4",
+    inline: "size-6 [&_svg]:size-3.5",
+  },
+} satisfies Record<string, Record<FeedbackVariant, string>>;
+
+type FeedbackProps = Omit<
   React.ComponentProps<"div">,
   "onSubmit" | "defaultValue"
 > & {
   /** `card` (default) is a stacked card; `inline` is a one-line bar. */
-  variant?: EmojiFeedbackVariant;
+  variant?: FeedbackVariant;
   /** Saves the feedback. Throw or reject to show the error and Retry. */
-  onSubmit?: (feedback: EmojiFeedbackSubmission) => void | Promise<void>;
-  /** Sends as soon as a face is picked, with no note or footer. */
+  onSubmit?: (feedback: FeedbackSubmission) => void | Promise<void>;
+  /** Sends as soon as a choice is picked, with no note or footer. */
   submitOnPick?: boolean;
   value?: number | null;
   defaultValue?: number | null;
@@ -211,7 +337,7 @@ type EmojiFeedbackProps = Omit<
   disabled?: boolean;
 };
 
-function EmojiFeedback({
+function Feedback({
   variant = "card",
   onSubmit,
   submitOnPick = false,
@@ -224,16 +350,16 @@ function EmojiFeedback({
   children,
   ref,
   ...props
-}: EmojiFeedbackProps) {
+}: FeedbackProps) {
   const id = React.useId();
   const rootRef = React.useRef<HTMLDivElement | null>(null);
   // Each send gets a number; a reset bumps it so a late reply is ignored.
   const request = React.useRef(0);
   const thanksFocus = React.useRef(false);
-  const [uncontrolledRating, setUncontrolledRating] = React.useState<
+  const [uncontrolledValue, setUncontrolledValue] = React.useState<
     number | null
   >(defaultValue);
-  const rating = value !== undefined ? value : uncontrolledRating;
+  const picked = value !== undefined ? value : uncontrolledValue;
   const [note, setNote] = React.useState("");
   const [status, setStatus] = React.useState<
     "open" | "sending" | "error" | "sent"
@@ -244,6 +370,9 @@ function EmojiFeedback({
   const [sentHeight, setSentHeight] = React.useState<number | null>(null);
   const [parts, setParts] = React.useState<ReadonlySet<string>>(new Set());
   const [noteConfig, setNoteConfig] = React.useState<NoteConfig | null>(null);
+  const [choices, setChoices] = React.useState<
+    ReadonlyMap<number, FeedbackChoiceData>
+  >(new Map());
   const sending = React.useRef(false);
 
   const register = React.useCallback((part: string, config?: NoteConfig) => {
@@ -259,9 +388,32 @@ function EmojiFeedback({
     };
   }, []);
 
-  const setRating = React.useCallback(
+  const registerChoice = React.useCallback((choice: FeedbackChoiceData) => {
+    setChoices((current) => new Map(current).set(choice.value, choice));
+    return () => {
+      setChoices((current) => {
+        if (current.get(choice.value) !== choice) return current;
+        const next = new Map(current);
+        next.delete(choice.value);
+        return next;
+      });
+    };
+  }, []);
+
+  const choiceFor = React.useCallback(
+    (next: number): FeedbackChoiceData =>
+      choices.get(next) ?? {
+        value: next,
+        label: String(next),
+        tone: "neutral",
+      },
+    [choices],
+  );
+  const choice = picked === null ? null : choiceFor(picked);
+
+  const setValue = React.useCallback(
     (next: number | null) => {
-      if (value === undefined) setUncontrolledRating(next);
+      if (value === undefined) setUncontrolledValue(next);
       notify(onValueChange, next);
     },
     [value, onValueChange],
@@ -272,12 +424,12 @@ function EmojiFeedback({
     noteConfig !== null &&
     status !== "sent" &&
     (noteConfig.when === "always" ||
-      (rating !== null &&
+      (choice !== null &&
         (noteConfig.when === "picked" ||
-          (noteConfig.when === "negative" && rating <= 2))));
+          (noteConfig.when === "negative" && choice.tone === "negative"))));
 
   const deliver = React.useCallback(
-    async (submission: EmojiFeedbackSubmission) => {
+    async (submission: FeedbackSubmission) => {
       if (sending.current || disabled) return;
       sending.current = true;
       const current = ++request.current;
@@ -293,7 +445,7 @@ function EmojiFeedback({
           await onSubmit(submission);
         } else {
           console.info(
-            "[EmojiFeedback] No onSubmit, so nothing was saved. Pass onSubmit={(feedback) => …} to store",
+            "[Feedback] No onSubmit, so nothing was saved. Pass onSubmit={(feedback) => …} to store",
             submission,
           );
         }
@@ -321,59 +473,60 @@ function EmojiFeedback({
   );
 
   const send = React.useCallback(() => {
-    if (rating === null) return;
+    if (choice === null) return;
     // A note the person can no longer see is never sent.
     const visibleNote = noteOpen ? note.trim() : "";
-    void deliver({ rating, note: visibleNote });
-  }, [deliver, rating, note, noteOpen]);
+    void deliver({ ...choice, note: visibleNote });
+  }, [deliver, choice, note, noteOpen]);
 
   const pick = React.useCallback(
     (next: number) => {
-      setRating(next);
-      if (submitOnPick) void deliver({ rating: next, note: "" });
+      setValue(next);
+      if (submitOnPick) void deliver({ ...choiceFor(next), note: "" });
     },
-    [setRating, submitOnPick, deliver],
+    [setValue, submitOnPick, deliver, choiceFor],
   );
 
-  // Cancel removes the button that had focus, so focus returns to the faces.
-  const focusFaces = React.useRef(false);
+  // Cancel removes the button that had focus, so focus returns to the choices.
+  const focusChoices = React.useRef(false);
   const cancel = React.useCallback(() => {
     if (sending.current || status === "sent") return;
-    focusFaces.current = true;
-    setRating(null);
+    focusChoices.current = true;
+    setValue(null);
     setError(null);
     setStatus("open");
-  }, [setRating, status]);
+  }, [setValue, status]);
 
   const reset = React.useCallback(() => {
     request.current += 1;
     sending.current = false;
-    setRating(null);
+    setValue(null);
     setNote("");
     setError(null);
     setStatus("open");
-  }, [setRating]);
+  }, [setValue]);
 
-  const state: EmojiFeedbackState =
-    status === "open" ? (rating === null ? "idle" : "picked") : status;
+  const state: FeedbackState =
+    status === "open" ? (picked === null ? "idle" : "picked") : status;
 
   React.useEffect(() => {
-    if (state !== "idle" || !focusFaces.current) return;
-    focusFaces.current = false;
+    if (state !== "idle" || !focusChoices.current) return;
+    focusChoices.current = false;
     rootRef.current
       ?.querySelector<HTMLInputElement>('input[type="radio"]:not(:disabled)')
       ?.focus();
   }, [state]);
   const expanded =
     noteOpen ||
-    (!submitOnPick && rating !== null && status !== "sent") ||
+    (!submitOnPick && picked !== null && status !== "sent") ||
     status === "error";
 
-  const context = React.useMemo<EmojiFeedbackContextValue>(
+  const context = React.useMemo<FeedbackContextValue>(
     () => ({
       variant,
       state,
-      rating,
+      value: picked,
+      choice,
       note,
       error,
       noteOpen,
@@ -386,13 +539,14 @@ function EmojiFeedback({
         error: `${id}-error`,
       },
       parts,
-      setRating,
+      setValue,
       pick,
       setNote,
       send,
       cancel,
       reset,
       register,
+      registerChoice,
       takeThanksFocus: () => {
         const take = thanksFocus.current;
         thanksFocus.current = false;
@@ -402,7 +556,8 @@ function EmojiFeedback({
     [
       variant,
       state,
-      rating,
+      picked,
+      choice,
       note,
       error,
       noteOpen,
@@ -411,19 +566,20 @@ function EmojiFeedback({
       disabled,
       id,
       parts,
-      setRating,
+      setValue,
       pick,
       send,
       cancel,
       reset,
       register,
+      registerChoice,
     ],
   );
 
   return (
-    <EmojiFeedbackContext.Provider value={context}>
+    <FeedbackContext.Provider value={context}>
       <div
-        data-slot="emoji-feedback"
+        data-slot="feedback"
         data-variant={variant}
         data-state={state}
         data-note={noteOpen ? "open" : "closed"}
@@ -446,40 +602,29 @@ function EmojiFeedback({
           if (typeof ref === "function") return ref(node);
           if (ref) ref.current = node;
         }}
-        // Both variants inset controls 8px from the sides and text 16px. The
-        // card's 12px bottom matches the title's visible top, which its line
-        // height pushes about 5px below the 8px padding. The inline bar's radius
-        // is at least half its one-line height, so it is still a pill, but not
-        // rounded-full, so a title that wraps to several lines clears the curve.
         className={cn(
-          "group/emoji-feedback relative flex w-full bg-card text-sm text-card-foreground ring-1 ring-foreground/8",
-          variant === "card" &&
-            "max-w-84 flex-col gap-2 rounded-xl px-2 pt-2 pb-3 shadow-xs data-[state=sent]:justify-center",
-          variant === "inline" &&
-            "w-fit max-w-sm flex-row flex-wrap items-center gap-x-3 rounded-4xl shadow-sm shadow-black/5 dark:shadow-black/40 data-[expanded=true]:grid data-[expanded=true]:min-w-72 data-[expanded=true]:grid-cols-[minmax(0,1fr)_auto] data-[expanded=true]:rounded-xl",
+          "group/feedback relative flex w-full bg-card text-sm text-card-foreground ring-1 ring-foreground/8",
+          layouts.root[variant],
           className,
         )}
         {...props}
       >
         {children}
       </div>
-    </EmojiFeedbackContext.Provider>
+    </FeedbackContext.Provider>
   );
 }
 
-function EmojiFeedbackTitle({
-  className,
-  ...props
-}: React.ComponentProps<"p">) {
+function FeedbackTitle({ className, ...props }: React.ComponentProps<"p">) {
   const context = usePart("title");
   if (context?.state === "sent") return null;
   return (
     <p
-      data-slot="emoji-feedback-title"
+      data-slot="feedback-title"
       id={context?.ids.title}
       className={cn(
         "text-sm leading-5 font-medium text-balance [overflow-wrap:anywhere]",
-        context?.variant === "inline" ? "min-w-0 flex-1 py-2 ps-4" : "px-2",
+        layouts.title[context?.variant ?? "card"],
         className,
       )}
       {...props}
@@ -488,7 +633,7 @@ function EmojiFeedbackTitle({
 }
 
 /** Card only: the inline bar stays one compact line. */
-function EmojiFeedbackDescription({
+function FeedbackDescription({
   className,
   ...props
 }: React.ComponentProps<"p">) {
@@ -496,7 +641,7 @@ function EmojiFeedbackDescription({
   if (context?.state === "sent" || context?.variant === "inline") return null;
   return (
     <p
-      data-slot="emoji-feedback-description"
+      data-slot="feedback-description"
       id={context?.ids.description}
       className={cn(
         "-mt-0.5 px-2 text-[0.8125rem] leading-[1.125rem] text-pretty text-muted-foreground [overflow-wrap:anywhere]",
@@ -507,28 +652,28 @@ function EmojiFeedbackDescription({
   );
 }
 
-type FacesContextValue = {
+type ChoicesContextValue = {
   name: string;
   value: number | null;
   select: (value: number) => void;
   disabled: boolean;
-  variant: "icon" | "emoji";
-  inline: boolean;
+  preset: Preset;
+  /** Stars mark every choice up to the pick, not just the pick. */
+  through: boolean;
+  variant: FeedbackVariant;
   spinning: boolean;
   /** False while disabled or sending, when a press does nothing. */
   pressable: boolean;
   required?: boolean;
 };
 
-const FacesContext = React.createContext<FacesContextValue | null>(null);
+const ChoicesContext = React.createContext<ChoicesContextValue | null>(null);
 
-type EmojiFeedbackFacesProps = Omit<
+type FeedbackChoicesProps = Omit<
   React.ComponentProps<"div">,
   "defaultValue" | "onChange"
 > & {
-  /** `icon` (default) follows the host's icon library; `emoji` uses 😠 🙁 😐 🙂 😄. */
-  variant?: "icon" | "emoji";
-  /** Form field name. Each face submits its value, "1" to "5". */
+  /** Form field name. Each choice submits its value. */
   name?: string;
   value?: number | null;
   defaultValue?: number | null;
@@ -537,8 +682,9 @@ type EmojiFeedbackFacesProps = Omit<
   disabled?: boolean;
 };
 
-function EmojiFeedbackFaces({
-  variant = "icon",
+function ChoiceGroup({
+  preset,
+  through = false,
   name,
   value,
   defaultValue = null,
@@ -549,8 +695,8 @@ function EmojiFeedbackFaces({
   children,
   onKeyDown,
   ...props
-}: EmojiFeedbackFacesProps) {
-  const root = usePart("faces");
+}: FeedbackChoicesProps & { preset: Preset; through?: boolean }) {
+  const root = usePart("choices");
   const fallbackName = React.useId();
   const [uncontrolled, setUncontrolled] = React.useState<number | null>(
     defaultValue,
@@ -572,12 +718,12 @@ function EmojiFeedbackFaces({
 
   if (root?.state === "sent") return null;
 
-  const current = root?.rating ?? (value !== undefined ? value : uncontrolled);
-  // While sending, faces stay focusable so keyboard focus isn't lost; picks
+  const current = root?.value ?? (value !== undefined ? value : uncontrolled);
+  // While sending, choices stay focusable so keyboard focus isn't lost; picks
   // are ignored instead.
   const isDisabled = Boolean(disabled || root?.disabled);
   const isSending = root?.state === "sending";
-  const inline = root?.variant === "inline";
+  const variant = root?.variant ?? "card";
 
   const select = (next: number) => {
     if (isSending) return;
@@ -588,21 +734,22 @@ function EmojiFeedbackFaces({
     }
     if (root.submitOnPick && arrowed.current) {
       arrowed.current = false;
-      root.setRating(next);
+      root.setValue(next);
       return;
     }
     root.pick(next);
   };
 
   return (
-    <FacesContext.Provider
+    <ChoicesContext.Provider
       value={{
         name: name ?? fallbackName,
         value: current,
         select,
         disabled: isDisabled,
+        preset,
+        through,
         variant,
-        inline,
         spinning: Boolean(root?.submitOnPick && root.state === "sending"),
         pressable: !isDisabled && !isSending,
         required,
@@ -610,20 +757,18 @@ function EmojiFeedbackFaces({
     >
       <div
         ref={group}
-        data-slot="emoji-feedback-faces"
+        data-slot="feedback-choices"
         role="radiogroup"
         aria-labelledby={
           root?.parts.has("title") ? root.ids.title : props["aria-labelledby"]
         }
         aria-required={required || undefined}
         aria-disabled={isSending || undefined}
-        // Two quick taps on neighbouring faces must not read as a double-tap
+        // Two quick taps on neighbouring choices must not read as a double-tap
         // zoom on touch screens.
         className={cn(
           "touch-manipulation aria-disabled:opacity-60",
-          inline
-            ? "flex items-center gap-0.5 py-2 pe-2"
-            : "grid auto-cols-fr grid-flow-col rounded-lg border border-input bg-card dark:bg-background group-data-[note=open]/emoji-feedback:rounded-b-none group-has-[[data-slot=emoji-feedback-note]:focus-visible]/emoji-feedback:border-ring group-has-[[data-slot=emoji-feedback-note]:focus-visible]/emoji-feedback:border-b-input group-has-[[data-slot=emoji-feedback-note]:focus-visible]/emoji-feedback:ring-3 group-has-[[data-slot=emoji-feedback-note]:focus-visible]/emoji-feedback:ring-ring/50 group-has-[[data-slot=emoji-feedback-note]:focus-visible]/emoji-feedback:[clip-path:inset(-3px_-3px_0_-3px)]",
+          layouts.choices[variant],
           className,
         )}
         onKeyDown={(event) => {
@@ -633,81 +778,113 @@ function EmojiFeedbackFaces({
             arrowed.current = true;
           } else if (
             (event.key === "Enter" || event.key === " ") &&
-            root.rating !== null
+            root.value !== null
           ) {
             event.preventDefault();
-            root.pick(root.rating);
+            root.pick(root.value);
           }
         }}
         {...props}
       >
         {children ??
-          FACES.map((face) => (
-            <EmojiFeedbackFace
-              key={face.value}
-              value={face.value}
-              label={face.label}
-            />
+          preset.map((choice) => (
+            <FeedbackChoice key={choice.value} value={choice.value} />
           ))}
       </div>
-    </FacesContext.Provider>
+    </ChoicesContext.Provider>
   );
 }
 
-type EmojiFeedbackFaceProps = Omit<
-  React.ComponentProps<"label">,
-  "children"
-> & {
+/** A radio group of your own choices, written as `FeedbackChoice` children. */
+function FeedbackChoices(props: FeedbackChoicesProps) {
+  return <ChoiceGroup preset={[]} {...props} />;
+}
+
+/** Five faces, Awful to Great. */
+function FeedbackFaces({
+  variant = "icon",
+  ...props
+}: FeedbackChoicesProps & {
+  /** `icon` (default) follows the host's icon library; `emoji` uses 😠 🙁 😐 🙂 😄. */
+  variant?: "icon" | "emoji";
+}) {
+  return (
+    <ChoiceGroup
+      preset={variant === "emoji" ? EMOJI_FACES : ICON_FACES}
+      {...props}
+    />
+  );
+}
+
+/** Five stars; every star up to the pick fills. */
+function FeedbackStars(props: FeedbackChoicesProps) {
+  return <ChoiceGroup preset={STARS} through {...props} />;
+}
+
+/** Thumbs up ("Yes") and thumbs down ("No"). */
+function FeedbackThumbs(props: FeedbackChoicesProps) {
+  return <ChoiceGroup preset={THUMBS} {...props} />;
+}
+
+type FeedbackChoiceProps = Omit<React.ComponentProps<"label">, "children"> & {
   value: number;
-  /** Read by screen readers. */
-  label: string;
-  /** Any glyph: an emoji, an <img>, or an icon. Defaults to the built-in face. */
+  /** Read by screen readers. Defaults to the picker's own label for this value. */
+  label?: string;
+  /** `negative` opens a `when="negative"` note. Defaults to the picker's own tone, or `neutral`. */
+  tone?: FeedbackTone;
+  /** Any glyph: an emoji, an <img>, or an icon. Defaults to the picker's own. */
   children?: React.ReactNode;
 };
 
-function EmojiFeedbackFace({
+function FeedbackChoice({
   value,
-  label,
+  label: labelProp,
+  tone: toneProp,
   children,
   className,
   ...props
-}: EmojiFeedbackFaceProps) {
-  const faces = React.useContext(FacesContext);
-  if (!faces) {
-    throw new Error(
-      "EmojiFeedbackFace must be used within <EmojiFeedbackFaces>.",
-    );
+}: FeedbackChoiceProps) {
+  const choices = React.useContext(ChoicesContext);
+  const builtIn = choices?.preset.find((choice) => choice.value === value);
+  const label = labelProp ?? builtIn?.label ?? String(value);
+  const tone = toneProp ?? builtIn?.tone ?? "neutral";
+  const registerChoice = React.useContext(FeedbackContext)?.registerChoice;
+  useIsomorphicLayoutEffect(
+    () => registerChoice?.({ value, label, tone }),
+    [registerChoice, value, label, tone],
+  );
+  if (!choices) {
+    throw new Error("FeedbackChoice must be used within a picker part.");
   }
-  const checked = faces.value === value;
-  const builtIn = FACES.find((face) => face.value === value);
-  const glyph =
-    children ?? (faces.variant === "emoji" ? builtIn?.emoji : builtIn?.icon);
+  const checked = choices.value === value;
+  const filled =
+    choices.through && choices.value !== null && value <= choices.value;
+  const glyph = children ?? builtIn?.glyph;
 
   return (
     <label
-      data-slot="emoji-feedback-face"
+      data-slot="feedback-choice"
       data-checked={checked}
+      data-filled={filled || undefined}
       className={cn(
-        "group/face relative flex cursor-pointer items-center justify-center text-muted-foreground select-none [-webkit-tap-highlight-color:transparent] hover:text-foreground not-has-checked:hover:bg-foreground/5 has-checked:bg-foreground/10 has-checked:text-foreground has-disabled:cursor-default has-focus-visible:z-10 has-focus-visible:ring-2 has-focus-visible:ring-ring [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.75]",
-        faces.inline
-          ? "size-8 rounded-full after:absolute after:-inset-1.5 after:rounded-full"
-          : "h-10 border-s border-border after:absolute after:inset-x-0 after:-top-1 after:bottom-0 first:rounded-s-[inherit] first:border-s-0 last:rounded-e-[inherit] has-focus-visible:ring-inset",
+        "group/choice relative flex cursor-pointer items-center justify-center text-muted-foreground select-none [-webkit-tap-highlight-color:transparent] hover:text-foreground not-has-checked:hover:bg-foreground/5 has-checked:bg-foreground/10 has-checked:text-foreground has-disabled:cursor-default has-focus-visible:z-10 has-focus-visible:ring-2 has-focus-visible:ring-ring data-filled:text-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.75] data-filled:[&_svg]:fill-current",
+        layouts.choice[choices.variant],
         className,
       )}
       {...props}
     >
       <input
         type="radio"
-        name={faces.name}
+        name={choices.name}
         value={value}
         checked={checked}
-        disabled={faces.disabled}
-        required={faces.required}
+        disabled={choices.disabled}
+        required={choices.required}
         aria-label={label}
-        onChange={() => faces.select(value)}
+        onChange={() => choices.select(value)}
         className="sr-only"
       />
-      {faces.spinning && checked ? (
+      {choices.spinning && checked ? (
         <IconPlaceholder
           lucide="LoaderCircleIcon"
           tabler="IconLoader2"
@@ -720,13 +897,13 @@ function EmojiFeedbackFace({
       ) : (
         <span
           aria-hidden="true"
-          // Only the glyph shrinks on press: the card's faces share borders,
-          // so scaling the whole face would pull its edges apart.
+          // Only the glyph shrinks on press: the card's choices share
+          // borders, so scaling the whole choice would pull its edges apart.
           className={cn(
             "pointer-events-none flex items-center justify-center transition-transform duration-120 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
-            faces.pressable && "group-active/face:scale-90",
+            choices.pressable && "group-active/choice:scale-90",
             typeof glyph === "string" &&
-              "text-lg leading-none grayscale group-hover/face:grayscale-0 group-has-checked/face:grayscale-0",
+              "text-lg leading-none grayscale group-hover/choice:grayscale-0 group-has-checked/choice:grayscale-0",
           )}
         >
           {glyph}
@@ -736,35 +913,34 @@ function EmojiFeedbackFace({
   );
 }
 
-type EmojiFeedbackNoteProps = React.ComponentProps<"textarea"> & {
-  /** `picked` (default) opens after any pick, `negative` after 1 or 2, `always` from the start. */
-  when?: EmojiFeedbackNoteWhen;
+type FeedbackNoteProps = React.ComponentProps<"textarea"> & {
+  /** `picked` (default) opens after any pick, `negative` after a negative choice, `always` from the start. */
+  when?: FeedbackNoteWhen;
   /** Send waits for text. */
   required?: boolean;
 };
 
-function EmojiFeedbackNote({
+function FeedbackNote({
   when = "picked",
   required = false,
   className,
   onChange,
   ...props
-}: EmojiFeedbackNoteProps) {
+}: FeedbackNoteProps) {
   const context = usePart("note", { when, required });
   if (!context?.noteOpen) return null;
-  const inline = context.variant === "inline";
 
   return (
     <div
-      data-slot="emoji-feedback-note-field"
+      data-slot="feedback-note-field"
       className={cn(
         "flex min-w-0 flex-col",
         enterMotion,
-        inline ? "col-span-2 w-0 min-w-full px-2 pb-2.5" : "-mt-2",
+        layouts.noteField[context.variant],
       )}
     >
       <Textarea
-        data-slot="emoji-feedback-note"
+        data-slot="feedback-note"
         aria-label="Note"
         aria-required={required || undefined}
         aria-describedby={
@@ -777,14 +953,12 @@ function EmojiFeedbackNote({
           notify(onChange, event);
           context.setNote(event.target.value);
         }}
-        // Focus rings appear and leave at once, like the faces' ring: on the
-        // card it spans the faces and the note, and a fading ring would leave
+        // Focus rings appear and leave at once, like the choices' ring: on the
+        // card it spans the choices and the note, and a fading ring would leave
         // two on screen as focus moves on.
         className={cn(
           "h-24 min-h-0 resize-none field-sizing-fixed bg-card shadow-none transition-none read-only:opacity-60 dark:bg-background",
-          inline
-            ? "rounded-lg"
-            : "rounded-t-none border-t-0 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:[clip-path:inset(0_-3px_-3px_-3px)]",
+          layouts.note[context.variant],
           className,
         )}
         {...props}
@@ -793,28 +967,23 @@ function EmojiFeedbackNote({
   );
 }
 
-type EmojiFeedbackErrorProps = Omit<React.ComponentProps<"p">, "children"> & {
+type FeedbackErrorProps = Omit<React.ComponentProps<"p">, "children"> & {
   /** Replaces "Couldn't send.". A function receives what onSubmit threw. */
   children?: React.ReactNode | ((error: unknown) => React.ReactNode);
 };
 
 /** Sits right under the note. Wraps to any length and is never cut off. */
-function EmojiFeedbackError({
-  className,
-  children,
-  ...props
-}: EmojiFeedbackErrorProps) {
+function FeedbackError({ className, children, ...props }: FeedbackErrorProps) {
   const context = usePart("error");
   if (context?.state !== "error") return null;
-  const inline = context.variant === "inline";
 
   return (
     <div
-      data-slot="emoji-feedback-error"
+      data-slot="feedback-error"
       className={cn(
         "flex min-w-0 items-start gap-1.5",
         enterMotion,
-        inline ? "col-span-2 w-0 min-w-full px-4 pb-2.5" : "px-2",
+        layouts.error[context.variant],
       )}
     >
       <IconPlaceholder
@@ -854,10 +1023,7 @@ function EmojiFeedbackError({
   );
 }
 
-function EmojiFeedbackFooter({
-  className,
-  ...props
-}: React.ComponentProps<"div">) {
+function FeedbackFooter({ className, ...props }: React.ComponentProps<"div">) {
   const context = usePart("footer");
   if (
     !context ||
@@ -867,17 +1033,14 @@ function EmojiFeedbackFooter({
   ) {
     return null;
   }
-  const inline = context.variant === "inline";
 
   return (
     <div
-      data-slot="emoji-feedback-footer"
+      data-slot="feedback-footer"
       className={cn(
         "flex min-w-0 items-center justify-end gap-2 rounded-b-[inherit]",
         enterMotion,
-        inline
-          ? "col-span-2 w-0 min-w-full border-t bg-muted/50 px-2.5 py-2.5"
-          : "-mx-2 mt-0.5 -mb-3 bg-muted/60 px-2.5 py-2.5",
+        layouts.footer[context.variant],
         className,
       )}
       {...props}
@@ -887,20 +1050,20 @@ function EmojiFeedbackFooter({
 
 /**
  * Undoes the pick and closes the note. Nothing is sent, and whatever was typed
- * comes back if a face is picked again, in case Cancel was a slip.
+ * comes back if a choice is picked again, in case Cancel was a slip.
  */
-function EmojiFeedbackCancel({
+function FeedbackCancel({
   children = "Cancel",
   className,
   onClick,
   ...props
 }: React.ComponentProps<typeof Button>) {
-  const context = useEmojiFeedbackContext();
+  const context = useFeedbackContext();
   // Also hidden after a send, wherever it is placed.
-  if (context.rating === null || context.state === "sent") return null;
+  if (context.value === null || context.state === "sent") return null;
   return (
     <Button
-      data-slot="emoji-feedback-cancel"
+      data-slot="feedback-cancel"
       type="button"
       variant="ghost"
       size="sm"
@@ -924,12 +1087,12 @@ function EmojiFeedbackCancel({
   );
 }
 
-type EmojiFeedbackSendProps = React.ComponentProps<typeof Button> & {
+type FeedbackSendProps = React.ComponentProps<typeof Button> & {
   pendingLabel?: React.ReactNode;
   retryLabel?: React.ReactNode;
 };
 
-function EmojiFeedbackSend({
+function FeedbackSend({
   children = "Send",
   // Short labels keep Send snug, since it is as wide as its widest label.
   pendingLabel = <span className="sr-only">Sending</span>,
@@ -937,8 +1100,8 @@ function EmojiFeedbackSend({
   className,
   onClick,
   ...props
-}: EmojiFeedbackSendProps) {
-  const context = useEmojiFeedbackContext();
+}: FeedbackSendProps) {
+  const context = useFeedbackContext();
   // A sent widget shows only its thank-you, even when Send sits outside the
   // footer.
   if (context.state === "sent") return null;
@@ -956,10 +1119,10 @@ function EmojiFeedbackSend({
 
   return (
     <Button
-      data-slot="emoji-feedback-send"
+      data-slot="feedback-send"
       type="button"
       size="sm"
-      disabled={context.rating === null || context.disabled || noteMissing}
+      disabled={context.value === null || context.disabled || noteMissing}
       // Sending keeps the button focusable, so focus stays on it for Retry.
       aria-disabled={context.state === "sending" || undefined}
       onClick={(event) => {
@@ -971,7 +1134,7 @@ function EmojiFeedbackSend({
         // Only opacity and the press scale ease, so a keyboard focus ring
         // appears at once.
         "grid shadow-xs transition-[opacity,transform] not-aria-disabled:active:scale-[0.97] aria-disabled:opacity-70",
-        context.variant === "card" && "px-3.5",
+        layouts.send[context.variant],
         className,
       )}
       {...props}
@@ -1003,12 +1166,12 @@ function EmojiFeedbackSend({
   );
 }
 
-function EmojiFeedbackThanks({
+function FeedbackThanks({
   className,
   children = "Thanks for the feedback!",
   ...props
 }: React.ComponentProps<"div">) {
-  const context = useEmojiFeedbackContext();
+  const context = useFeedbackContext();
   const takeThanksFocus = context.takeThanksFocus;
   const node = React.useRef<HTMLDivElement>(null);
   const sent = context.state === "sent";
@@ -1019,21 +1182,18 @@ function EmojiFeedbackThanks({
   // that screen readers announce; a region inserted with its text is often
   // missed when focus can't move to it.
   if (!sent) return <div ref={node} role="status" className="sr-only" />;
-  const inline = context.variant === "inline";
 
   return (
     <div
       ref={node}
-      data-slot="emoji-feedback-thanks"
+      data-slot="feedback-thanks"
       role="status"
       tabIndex={-1}
       className={cn(
         "flex items-center text-sm leading-5 font-medium text-balance outline-none [overflow-wrap:anywhere]",
         enterMotion,
         "slide-in-from-bottom-1 motion-reduce:slide-in-from-bottom-0",
-        inline
-          ? "gap-2.5 py-2.5 ps-3 pe-4.5"
-          : "flex-col justify-center gap-2 py-4 text-center",
+        layouts.thanks[context.variant],
         className,
       )}
       {...props}
@@ -1043,7 +1203,7 @@ function EmojiFeedbackThanks({
         className={cn(
           // Hosts that define --success get their own green.
           "flex shrink-0 items-center justify-center rounded-full bg-[color-mix(in_oklab,var(--success,oklch(0.55_0.14_155))_14%,transparent)] text-[var(--success,oklch(0.55_0.14_155))] dark:text-[var(--success,oklch(0.77_0.13_155))]",
-          inline ? "size-6 [&_svg]:size-3.5" : "size-8 [&_svg]:size-4",
+          layouts.thanksBadge[context.variant],
         )}
       >
         <IconPlaceholder
@@ -1060,19 +1220,24 @@ function EmojiFeedbackThanks({
 }
 
 export {
-  EmojiFeedback,
-  EmojiFeedbackTitle,
-  EmojiFeedbackDescription,
-  EmojiFeedbackFaces,
-  EmojiFeedbackFace,
-  EmojiFeedbackNote,
-  EmojiFeedbackError,
-  EmojiFeedbackFooter,
-  EmojiFeedbackCancel,
-  EmojiFeedbackSend,
-  EmojiFeedbackThanks,
-  useEmojiFeedback,
-  type EmojiFeedbackProps,
-  type EmojiFeedbackSubmission,
-  type EmojiFeedbackState,
+  Feedback,
+  FeedbackTitle,
+  FeedbackDescription,
+  FeedbackFaces,
+  FeedbackStars,
+  FeedbackThumbs,
+  FeedbackChoices,
+  FeedbackChoice,
+  FeedbackNote,
+  FeedbackError,
+  FeedbackFooter,
+  FeedbackCancel,
+  FeedbackSend,
+  FeedbackThanks,
+  useFeedback,
+  type FeedbackProps,
+  type FeedbackSubmission,
+  type FeedbackChoiceData,
+  type FeedbackTone,
+  type FeedbackState,
 };

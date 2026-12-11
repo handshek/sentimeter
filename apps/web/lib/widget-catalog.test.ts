@@ -24,7 +24,7 @@ test("every launch widget has a complete, compatible registry install", () => {
   ]);
 
   const emoji = getWidgetDoc("emoji-feedback")!.installMetadata;
-  expect(emoji.targetFiles).toEqual(["components/ui/emoji-feedback.tsx"]);
+  expect(emoji.targetFiles).toEqual(["components/ui/feedback.tsx"]);
   expect(emoji.sharedFolder).toBe("");
   expect(emoji.shadcnDependencies).toEqual(["button", "textarea"]);
   expect(emoji.packageDependencies).toEqual([]);
@@ -63,7 +63,7 @@ test("install metadata names each widget's own file, plus the Feedback Form that
       ]),
     ),
   ).toEqual({
-    "emoji-feedback": ["components/ui/emoji-feedback.tsx"],
+    "emoji-feedback": ["components/ui/feedback.tsx"],
     "like-dislike": ["components/sentimeter/like-dislike.tsx"],
     "star-rating": ["components/sentimeter/star-rating.tsx"],
     nps: ["components/sentimeter/nps-score.tsx"],

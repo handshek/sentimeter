@@ -165,7 +165,7 @@ export type WidgetDocConfig = {
     | "toast"
     | "selection";
   componentName:
-    | "EmojiFeedback"
+    | "Feedback"
     | "LikeDislike"
     | "StarRating"
     | "NpsScore"
@@ -736,11 +736,11 @@ const widgetDefinitions: Record<
     name: "Emoji Feedback",
     description:
       "A five-face feedback primitive for React and shadcn/ui, built from parts you place yourself. One file in components/ui.",
-    registryName: "emoji-feedback",
+    registryName: "feedback",
     tabLabel: "Emoji",
     icon: "emoji",
     preview: "emoji",
-    componentName: "EmojiFeedback",
+    componentName: "Feedback",
     examples: [],
     example: {
       layout: "stacked",

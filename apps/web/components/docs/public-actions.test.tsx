@@ -99,19 +99,17 @@ test("copy failure offers the exact text and never claims success; retry announc
     configurable: true,
     value: {
       async writeText(text: string) {
-        expect(text).toBe("bunx shadcn@latest add @sentimeter/emoji-feedback");
+        expect(text).toBe("bunx shadcn@latest add @sentimeter/feedback");
         if (++attempts === 1) throw new Error("Clipboard permission denied");
       },
     },
   });
-  render(
-    <CopyButton text="bunx shadcn@latest add @sentimeter/emoji-feedback" />,
-  );
+  render(<CopyButton text="bunx shadcn@latest add @sentimeter/feedback" />);
   fireEvent.click(screen.getByRole("button", { name: "Copy code" }));
   await screen.findByRole("alert");
   expect(screen.queryByRole("button", { name: "Copied" })).toBeNull();
   expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe(
-    "bunx shadcn@latest add @sentimeter/emoji-feedback",
+    "bunx shadcn@latest add @sentimeter/feedback",
   );
 
   fireEvent.click(screen.getByRole("button", { name: "Copy code" }));
@@ -275,7 +273,7 @@ test("an example renders its code live and prints the same code", () => {
     button: 0,
   });
   expect(example.textContent).toContain(
-    '<EmojiFeedbackNote when="negative" placeholder="What went wrong?" />',
+    '<FeedbackNote when="negative" placeholder="What went wrong?" />',
   );
 });
 
@@ -286,11 +284,11 @@ test("every emoji example has a live preview", () => {
     );
     expect(
       view.container.querySelector(
-        '[data-slot="emoji-feedback"], [data-slot="emoji-feedback-faces"]',
+        '[data-slot="feedback"], [data-slot="feedback-choices"]',
       ),
     ).toBeTruthy();
     const title = example.code.match(
-      /<EmojiFeedbackTitle>(.+)<\/EmojiFeedbackTitle>/,
+      /<FeedbackTitle>(.+)<\/FeedbackTitle>/,
     )?.[1];
     if (title) expect(view.container.textContent).toContain(title);
     view.unmount();

@@ -1,7 +1,7 @@
 // Docs for the emoji feedback primitive: every example is the exact code a
 // host writes, rendered live by components/docs/emoji-feedback-example.tsx.
 
-export const EMOJI_FEEDBACK_IMPORT = "@/components/ui/emoji-feedback";
+export const EMOJI_FEEDBACK_IMPORT = "@/components/ui/feedback";
 
 export type PrimitiveExample = {
   id: string;
@@ -21,46 +21,46 @@ export type PrimitiveVariant = "card" | "inline";
 /** Adds the import line for the parts a snippet uses. */
 function withImports(body: string, extra = "") {
   const names = [
-    ...new Set(body.match(/\b(?:EmojiFeedback\w*|useEmojiFeedback)\b/g) ?? []),
+    ...new Set(body.match(/\b(?:Feedback\w*|useFeedback)\b/g) ?? []),
   ];
   // The root first, then parts A–Z, then the hook and the type.
   const rank = (name: string) =>
-    name === "EmojiFeedback"
+    name === "Feedback"
       ? 0
-      : name === "useEmojiFeedback"
+      : name === "useFeedback"
         ? 2
-        : name === "EmojiFeedbackSubmission"
+        : name === "FeedbackSubmission"
           ? 3
           : 1;
   names.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
   const parts = names
     .map((name) =>
-      name === "EmojiFeedbackSubmission" ? `  type ${name},` : `  ${name},`,
+      name === "FeedbackSubmission" ? `  type ${name},` : `  ${name},`,
     )
     .join("\n");
   return `${extra}import {\n${parts}\n} from "${EMOJI_FEEDBACK_IMPORT}"\n\n${body}`;
 }
 
-const actions = `  <EmojiFeedbackError />
-  <EmojiFeedbackFooter>
-    <EmojiFeedbackCancel />
-    <EmojiFeedbackSend />
-  </EmojiFeedbackFooter>
-  <EmojiFeedbackThanks />`;
+const actions = `  <FeedbackError />
+  <FeedbackFooter>
+    <FeedbackCancel />
+    <FeedbackSend />
+  </FeedbackFooter>
+  <FeedbackThanks />`;
 
 const previewBody = {
-  card: `<EmojiFeedback>
-  <EmojiFeedbackTitle>How was this page?</EmojiFeedbackTitle>
-  <EmojiFeedbackFaces />
-  <EmojiFeedbackNote placeholder="Tell us more (optional)" />
+  card: `<Feedback>
+  <FeedbackTitle>How was this page?</FeedbackTitle>
+  <FeedbackFaces />
+  <FeedbackNote placeholder="Tell us more (optional)" />
 ${actions}
-</EmojiFeedback>`,
-  inline: `<EmojiFeedback variant="inline">
-  <EmojiFeedbackTitle>Was this helpful?</EmojiFeedbackTitle>
-  <EmojiFeedbackFaces />
-  <EmojiFeedbackNote placeholder="Tell us more (optional)" />
+</Feedback>`,
+  inline: `<Feedback variant="inline">
+  <FeedbackTitle>Was this helpful?</FeedbackTitle>
+  <FeedbackFaces />
+  <FeedbackNote placeholder="Tell us more (optional)" />
 ${actions}
-</EmojiFeedback>`,
+</Feedback>`,
 } satisfies Record<PrimitiveVariant, string>;
 
 export function emojiPreviewCode(variant: PrimitiveVariant) {
@@ -68,7 +68,7 @@ export function emojiPreviewCode(variant: PrimitiveVariant) {
 }
 
 const saveFeedback = `// Implement /api/feedback in your app: validate and store it there.
-async function saveFeedback(feedback: EmojiFeedbackSubmission) {
+async function saveFeedback(feedback: FeedbackSubmission) {
   const response = await fetch("/api/feedback", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -80,14 +80,12 @@ async function saveFeedback(feedback: EmojiFeedbackSubmission) {
 /** The preview wired to a real endpoint, for the Your backend tab. */
 export function emojiBackendCode(variant: PrimitiveVariant) {
   const body = previewBody[variant].replace(
-    "<EmojiFeedback",
-    "<EmojiFeedback onSubmit={saveFeedback}",
+    "<Feedback",
+    "<Feedback onSubmit={saveFeedback}",
   );
   const names = [...new Set(body.match(/\bEmojiFeedback\w*\b/g) ?? [])]
     .sort((a, b) =>
-      (a === "EmojiFeedback" ? "" : a).localeCompare(
-        b === "EmojiFeedback" ? "" : b,
-      ),
+      (a === "Feedback" ? "" : a).localeCompare(b === "Feedback" ? "" : b),
     )
     .map((name) => `  ${name},`)
     .join("\n");
@@ -95,7 +93,7 @@ export function emojiBackendCode(variant: PrimitiveVariant) {
 
 import {
 ${names}
-  type EmojiFeedbackSubmission,
+  type FeedbackSubmission,
 } from "${EMOJI_FEEDBACK_IMPORT}"
 
 ${saveFeedback}
@@ -116,87 +114,87 @@ export const emojiExamples: PrimitiveExample[] = [
     title: "Title and description",
     description:
       "The title can be any heading, not only a question. A description sits under it in the card.",
-    code: withImports(`<EmojiFeedback>
-  <EmojiFeedbackTitle>Please leave feedback</EmojiFeedbackTitle>
-  <EmojiFeedbackDescription>
+    code: withImports(`<Feedback>
+  <FeedbackTitle>Please leave feedback</FeedbackTitle>
+  <FeedbackDescription>
     Ten seconds, and we read every note.
-  </EmojiFeedbackDescription>
-  <EmojiFeedbackFaces />
-  <EmojiFeedbackNote placeholder="Tell us more (optional)" />
+  </FeedbackDescription>
+  <FeedbackFaces />
+  <FeedbackNote placeholder="Tell us more (optional)" />
 ${actions}
-</EmojiFeedback>`),
+</Feedback>`),
   },
   {
     id: "negative",
     title: "Ask why only after a low pick",
     description:
       'when="negative" opens the note after Awful or Bad. A happy pick shows Send alone, so nothing goes out by accident.',
-    code: withImports(`<EmojiFeedback>
-  <EmojiFeedbackTitle>How was checkout?</EmojiFeedbackTitle>
-  <EmojiFeedbackFaces />
-  <EmojiFeedbackNote when="negative" placeholder="What went wrong?" />
+    code: withImports(`<Feedback>
+  <FeedbackTitle>How was checkout?</FeedbackTitle>
+  <FeedbackFaces />
+  <FeedbackNote when="negative" placeholder="What went wrong?" />
 ${actions}
-</EmojiFeedback>`),
+</Feedback>`),
   },
   {
     id: "required",
     title: "Require a note",
     description: "Send waits for text before it sends the face and the note.",
-    code: withImports(`<EmojiFeedback>
-  <EmojiFeedbackTitle>How was the export?</EmojiFeedbackTitle>
-  <EmojiFeedbackFaces />
-  <EmojiFeedbackNote required placeholder="What should we fix?" />
+    code: withImports(`<Feedback>
+  <FeedbackTitle>How was the export?</FeedbackTitle>
+  <FeedbackFaces />
+  <FeedbackNote required placeholder="What should we fix?" />
 ${actions}
-</EmojiFeedback>`),
+</Feedback>`),
   },
   {
     id: "faces-only",
     title: "Send on pick",
     description:
       "Delete the note and footer and add submitOnPick: a click sends at once. Arrow keys only move the pick; Enter or Space sends it.",
-    code: withImports(`<EmojiFeedback variant="inline" submitOnPick>
-  <EmojiFeedbackTitle>Rate this answer</EmojiFeedbackTitle>
-  <EmojiFeedbackFaces />
-  <EmojiFeedbackError />
-  <EmojiFeedbackThanks>Thanks!</EmojiFeedbackThanks>
-</EmojiFeedback>`),
+    code: withImports(`<Feedback variant="inline" submitOnPick>
+  <FeedbackTitle>Rate this answer</FeedbackTitle>
+  <FeedbackFaces />
+  <FeedbackError />
+  <FeedbackThanks>Thanks!</FeedbackThanks>
+</Feedback>`),
   },
   {
     id: "emoji",
     title: "Emoji faces",
     description:
       'variant="emoji" swaps the line icons for 😠 🙁 😐 🙂 😄. They stay grey until hovered or picked.',
-    code: withImports(`<EmojiFeedback>
-  <EmojiFeedbackTitle>How was this page?</EmojiFeedbackTitle>
-  <EmojiFeedbackFaces variant="emoji" />
-  <EmojiFeedbackNote placeholder="Tell us more (optional)" />
+    code: withImports(`<Feedback>
+  <FeedbackTitle>How was this page?</FeedbackTitle>
+  <FeedbackFaces variant="emoji" />
+  <FeedbackNote placeholder="Tell us more (optional)" />
 ${actions}
-</EmojiFeedback>`),
+</Feedback>`),
   },
   {
     id: "custom-faces",
     title: "Your own faces",
     description:
-      "Pass EmojiFeedbackFace children to choose the faces, their names and how many there are. Any glyph works: emoji, an image, or an icon.",
-    code: withImports(`<EmojiFeedback>
-  <EmojiFeedbackTitle>How did the setup go?</EmojiFeedbackTitle>
-  <EmojiFeedbackFaces>
-    <EmojiFeedbackFace value={1} label="Broken">😡</EmojiFeedbackFace>
-    <EmojiFeedbackFace value={3} label="Confusing">🤔</EmojiFeedbackFace>
-    <EmojiFeedbackFace value={5} label="Smooth">😍</EmojiFeedbackFace>
-  </EmojiFeedbackFaces>
-  <EmojiFeedbackNote placeholder="Tell us more (optional)" />
+      "Pass FeedbackChoice children to choose the faces, their names and how many there are. Any glyph works: emoji, an image, or an icon.",
+    code: withImports(`<Feedback>
+  <FeedbackTitle>How did the setup go?</FeedbackTitle>
+  <FeedbackFaces>
+    <FeedbackChoice value={1} label="Broken">😡</FeedbackChoice>
+    <FeedbackChoice value={3} label="Confusing">🤔</FeedbackChoice>
+    <FeedbackChoice value={5} label="Smooth">😍</FeedbackChoice>
+  </FeedbackFaces>
+  <FeedbackNote placeholder="Tell us more (optional)" />
 ${actions}
-</EmojiFeedback>`),
+</Feedback>`),
   },
   {
     id: "custom-part",
     title: "Add your own part",
     description:
-      "useEmojiFeedback() reads the widget from any child, so your own pieces sit beside the built-in ones.",
+      "useFeedback() reads the widget from any child, so your own pieces sit beside the built-in ones.",
     code: withImports(
       `function NoteCount() {
-  const { note } = useEmojiFeedback()
+  const { note } = useFeedback()
   return (
     <span className="me-auto text-xs text-muted-foreground tabular-nums">
       {note.length}/500
@@ -204,18 +202,18 @@ ${actions}
   )
 }
 
-<EmojiFeedback>
-  <EmojiFeedbackTitle>How was this page?</EmojiFeedbackTitle>
-  <EmojiFeedbackFaces />
-  <EmojiFeedbackNote maxLength={500} placeholder="Tell us more (optional)" />
-  <EmojiFeedbackError />
-  <EmojiFeedbackFooter>
+<Feedback>
+  <FeedbackTitle>How was this page?</FeedbackTitle>
+  <FeedbackFaces />
+  <FeedbackNote maxLength={500} placeholder="Tell us more (optional)" />
+  <FeedbackError />
+  <FeedbackFooter>
     <NoteCount />
-    <EmojiFeedbackCancel />
-    <EmojiFeedbackSend />
-  </EmojiFeedbackFooter>
-  <EmojiFeedbackThanks />
-</EmojiFeedback>`,
+    <FeedbackCancel />
+    <FeedbackSend />
+  </FeedbackFooter>
+  <FeedbackThanks />
+</Feedback>`,
     ),
   },
   {
@@ -224,7 +222,7 @@ ${actions}
     description:
       "Throw from onSubmit and the error appears under the note, with Send turned into Retry. A function child gets what you threw.",
     code: withImports(
-      `async function saveFeedback(feedback: EmojiFeedbackSubmission) {
+      `async function saveFeedback(feedback: FeedbackSubmission) {
   const response = await fetch("/api/feedback", {
     method: "POST",
     body: JSON.stringify(feedback),
@@ -232,26 +230,26 @@ ${actions}
   if (!response.ok) throw new Error("Couldn’t reach the server. Try again.")
 }
 
-<EmojiFeedback onSubmit={saveFeedback}>
-  <EmojiFeedbackTitle>How was this page?</EmojiFeedbackTitle>
-  <EmojiFeedbackFaces />
-  <EmojiFeedbackNote placeholder="Tell us more (optional)" />
-  <EmojiFeedbackError>
+<Feedback onSubmit={saveFeedback}>
+  <FeedbackTitle>How was this page?</FeedbackTitle>
+  <FeedbackFaces />
+  <FeedbackNote placeholder="Tell us more (optional)" />
+  <FeedbackError>
     {(error) => (error instanceof Error ? error.message : "Couldn’t send.")}
-  </EmojiFeedbackError>
-  <EmojiFeedbackFooter>
-    <EmojiFeedbackCancel />
-    <EmojiFeedbackSend />
-  </EmojiFeedbackFooter>
-  <EmojiFeedbackThanks />
-</EmojiFeedback>`,
+  </FeedbackError>
+  <FeedbackFooter>
+    <FeedbackCancel />
+    <FeedbackSend />
+  </FeedbackFooter>
+  <FeedbackThanks />
+</Feedback>`,
     ),
   },
   {
     id: "form",
     title: "Faces in your own form",
     description:
-      "EmojiFeedbackFaces works without the rest. Each face is a native radio, so the pick submits with the form as 1 to 5.",
+      "FeedbackFaces works without the rest. Each face is a native radio, so the pick submits with the form as 1 to 5.",
     code: withImports(
       `<form
   className="grid gap-3"
@@ -262,7 +260,7 @@ ${actions}
   }}
 >
   <Label id="experience">How was Acme overall?</Label>
-  <EmojiFeedbackFaces name="experience" aria-labelledby="experience" />
+  <FeedbackFaces name="experience" aria-labelledby="experience" />
   <Textarea name="reason" placeholder="What could we have done better?" />
   <Button type="submit" variant="destructive">
     Cancel subscription
@@ -278,77 +276,77 @@ import { Textarea } from "@/components/ui/textarea"
 
 export const emojiParts: PrimitivePart[] = [
   {
-    part: "EmojiFeedback",
+    part: "Feedback",
     props:
       'onSubmit, variant ("card" | "inline"), submitOnPick, value, defaultValue, onValueChange, disabled',
     description:
-      "The root. onSubmit receives { rating, note }; throw to show the error. Exposes data-state (idle, picked, sending, error, sent), data-variant and data-note for styling.",
+      "The root. onSubmit receives { value, label, tone, note }; throw to show the error. Exposes data-state (idle, picked, sending, error, sent), data-variant and data-note for styling.",
   },
   {
-    part: "EmojiFeedbackTitle",
+    part: "FeedbackTitle",
     props: "children",
     description:
       "The heading. Any text, not only a question. It also names the faces for screen readers.",
   },
   {
-    part: "EmojiFeedbackDescription",
+    part: "FeedbackDescription",
     props: "children",
     description:
       "A muted line under the title. Card only: the inline bar stays one line.",
   },
   {
-    part: "EmojiFeedbackFaces",
+    part: "FeedbackFaces",
     props:
       'variant ("icon" | "emoji"), name, value, defaultValue, onValueChange, required',
     description:
       "The faces, as native radios. Icons follow your shadcn icon library. Works alone inside your own form.",
   },
   {
-    part: "EmojiFeedbackFace",
+    part: "FeedbackChoice",
     props: "value, label, children",
     description:
       "One face. label is read by screen readers; children replace the glyph.",
   },
   {
-    part: "EmojiFeedbackNote",
+    part: "FeedbackNote",
     props: 'when ("picked" | "negative" | "always"), required, textarea props',
     description:
       "The optional note, attached under the faces. Opens after any pick by default.",
   },
   {
-    part: "EmojiFeedbackError",
+    part: "FeedbackError",
     props: "children (node, or a function of the error)",
     description:
       "Shown right under the note after a failed send. Defaults to “Couldn’t send.” and wraps to any length.",
   },
   {
-    part: "EmojiFeedbackFooter",
+    part: "FeedbackFooter",
     props: "div props",
     description:
       "The action strip. Appears once a face is picked; put your own parts in it too.",
   },
   {
-    part: "EmojiFeedbackCancel",
+    part: "FeedbackCancel",
     props: "Button props",
     description:
       "Undoes the pick and closes the note without sending. What was typed comes back if a face is picked again.",
   },
   {
-    part: "EmojiFeedbackSend",
+    part: "FeedbackSend",
     props: "Button props, pendingLabel, retryLabel",
     description:
       "Sends the face and the note. Keeps one width through Send, a spinner while sending, and Retry.",
   },
   {
-    part: "EmojiFeedbackThanks",
+    part: "FeedbackThanks",
     props: "children",
     description: "Replaces the widget after a successful send.",
   },
   {
-    part: "useEmojiFeedback()",
+    part: "useFeedback()",
     props: "-",
     description:
-      "Returns state, rating, note, error, noteOpen, send, reset and setNote, for parts you write yourself.",
+      "Returns state, value, choice, note, error, noteOpen, send, reset and setNote, for parts you write yourself.",
   },
 ];
 

@@ -70,10 +70,10 @@ export default function DocPage() {
   "after-task-rating": `// app/actions.ts
 "use server";
 
-import type { EmojiFeedbackSubmission } from "@/components/ui/emoji-feedback";
+import type { FeedbackSubmission } from "@/components/ui/feedback";
 
-export async function saveRating({ rating, note }: EmojiFeedbackSubmission) {
-  // Save the rating (1 to 5) and the optional note with the order.
+export async function saveRating({ value, note }: FeedbackSubmission) {
+  // Save the rating (value, 1 to 5) and the optional note with the order.
 }
 
 // app/checkout/success/page.tsx

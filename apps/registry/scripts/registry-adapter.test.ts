@@ -195,7 +195,7 @@ describe("Registry Item Adapter", () => {
       {
         ...expected,
         items: expected.items.map((item) =>
-          item.name === "emoji-feedback"
+          item.name === "feedback"
             ? { ...item, title: "Unexpected title" }
             : item,
         ),
@@ -203,7 +203,7 @@ describe("Registry Item Adapter", () => {
       {
         ...expected,
         items: expected.items.map((item) =>
-          item.name === "emoji-feedback"
+          item.name === "feedback"
             ? {
                 ...item,
                 registryDependencies: [
@@ -216,7 +216,7 @@ describe("Registry Item Adapter", () => {
       {
         ...expected,
         items: expected.items.map((item) =>
-          item.name === "emoji-feedback"
+          item.name === "feedback"
             ? {
                 ...item,
                 files: item.files.map((file) => ({
@@ -383,7 +383,7 @@ describe("Registry Item Adapter", () => {
       {
         name: "malformed dependencies",
         mutate: async (outputRoot) => {
-          const itemPath = path.join(outputRoot, "emoji-feedback.json");
+          const itemPath = path.join(outputRoot, "feedback.json");
           const item = JSON.parse(await readFile(itemPath, "utf8")) as Record<
             string,
             unknown

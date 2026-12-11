@@ -32,7 +32,7 @@ apps/registry/.generated/sentimeter/
 │   │   ├── errors.ts
 │   │   └── use-widget-machine.ts
 │   └── compound/
-├── emoji-feedback.tsx
+├── feedback.tsx
 ├── like-dislike.tsx
 ├── star-rating.tsx
 └── nps-score.tsx
@@ -59,8 +59,8 @@ components/sentimeter/
 └── <widget>.tsx
 ```
 
-`packages/widgets/src/emoji-feedback.tsx` is a `registry:ui` primitive: it installs alone at
-`components/ui/emoji-feedback.tsx` and needs only `button` and `textarea`. Its
+`packages/widgets/src/feedback.tsx` is a `registry:ui` primitive: it installs alone at
+`components/ui/feedback.tsx` and needs only `button` and `textarea`. Its
 `IconPlaceholder` elements and import are rewritten by `shadcn add` to the
 host's `iconLibrary` (lucide, tabler, hugeicons, phosphor or remixicon).
 
@@ -71,7 +71,7 @@ directory-resolved through `feedback-system/index.ts`.
 Example:
 
 ```bash
-bunx shadcn add "https://registry.handshek.workers.dev/r/emoji-feedback.json"
+bunx shadcn add "https://registry.handshek.workers.dev/r/feedback.json"
 ```
 
 This example uses `REGISTRY_URL` from [site.config.ts](site.config.ts).

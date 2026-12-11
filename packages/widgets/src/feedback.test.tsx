@@ -8,57 +8,86 @@ import {
   screen,
 } from "@testing-library/react";
 import {
-  EmojiFeedback,
-  EmojiFeedbackDescription,
-  EmojiFeedbackError,
-  EmojiFeedbackFace,
-  EmojiFeedbackFaces,
-  EmojiFeedbackFooter,
-  EmojiFeedbackNote,
-  EmojiFeedbackSend,
-  EmojiFeedbackCancel,
-  EmojiFeedbackThanks,
-  EmojiFeedbackTitle,
-  useEmojiFeedback,
-  type EmojiFeedbackProps,
-  type EmojiFeedbackSubmission,
-} from "./index";
+  Feedback,
+  FeedbackDescription,
+  FeedbackError,
+  FeedbackChoice,
+  FeedbackChoices,
+  FeedbackFaces,
+  FeedbackStars,
+  FeedbackThumbs,
+  FeedbackFooter,
+  FeedbackNote,
+  FeedbackSend,
+  FeedbackCancel,
+  FeedbackThanks,
+  FeedbackTitle,
+  useFeedback,
+  type FeedbackProps,
+  type FeedbackSubmission,
+} from "./feedback";
 
 afterEach(cleanup);
+
+function Picker({
+  picker,
+  sent,
+}: {
+  picker: React.ReactNode;
+  sent: FeedbackSubmission[];
+}) {
+  return (
+    <Feedback onSubmit={(feedback) => void sent.push(feedback)}>
+      <FeedbackTitle>Was this helpful?</FeedbackTitle>
+      {picker}
+      <FeedbackNote when="negative" placeholder="What went wrong?" />
+      <FeedbackFooter>
+        <FeedbackCancel />
+        <FeedbackSend />
+      </FeedbackFooter>
+      <FeedbackThanks />
+    </Feedback>
+  );
+}
+
+async function send() {
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: /Send/ }));
+  });
+}
 
 function Widget({
   note,
   ...props
-}: Omit<EmojiFeedbackProps, "children"> & {
-  note?: React.ComponentProps<typeof EmojiFeedbackNote> | false;
+}: Omit<FeedbackProps, "children"> & {
+  note?: React.ComponentProps<typeof FeedbackNote> | false;
 }) {
   return (
-    <EmojiFeedback {...props}>
-      <EmojiFeedbackTitle>Please leave feedback</EmojiFeedbackTitle>
-      <EmojiFeedbackDescription>We read every note.</EmojiFeedbackDescription>
-      <EmojiFeedbackFaces />
+    <Feedback {...props}>
+      <FeedbackTitle>Please leave feedback</FeedbackTitle>
+      <FeedbackDescription>We read every note.</FeedbackDescription>
+      <FeedbackFaces />
       {note === false ? null : (
-        <EmojiFeedbackNote placeholder="Tell us more (optional)" {...note} />
+        <FeedbackNote placeholder="Tell us more (optional)" {...note} />
       )}
-      <EmojiFeedbackError />
-      <EmojiFeedbackFooter>
-        <EmojiFeedbackCancel />
-        <EmojiFeedbackSend />
-      </EmojiFeedbackFooter>
-      <EmojiFeedbackThanks />
-    </EmojiFeedback>
+      <FeedbackError />
+      <FeedbackFooter>
+        <FeedbackCancel />
+        <FeedbackSend />
+      </FeedbackFooter>
+      <FeedbackThanks />
+    </Feedback>
   );
 }
 
 const face = (name: string) => screen.getByRole("radio", { name });
 const thanks = () => screen.getByRole("status").textContent;
 const activeLabel = () =>
-  document.querySelector(
-    '[data-slot="emoji-feedback-send"] [data-active="true"]',
-  )?.textContent;
+  document.querySelector('[data-slot="feedback-send"] [data-active="true"]')
+    ?.textContent;
 
 test("a pick opens the note, and Send delivers the face and the note", async () => {
-  const sent: EmojiFeedbackSubmission[] = [];
+  const sent: FeedbackSubmission[] = [];
   render(<Widget onSubmit={(feedback) => void sent.push(feedback)} />);
 
   assert.ok(screen.getByRole("radiogroup", { name: "Please leave feedback" }));
@@ -73,14 +102,19 @@ test("a pick opens the note, and Send delivers the face and the note", async () 
   });
 
   assert.deepEqual(sent, [
-    { rating: 2, note: "The export dropped half my rows." },
+    {
+      value: 2,
+      label: "Bad",
+      tone: "negative",
+      note: "The export dropped half my rows.",
+    },
   ]);
   assert.equal(thanks(), "Thanks for the feedback!");
   assert.equal(screen.queryByRole("radiogroup"), null);
 });
 
 test("Cancel undoes the pick without sending, and keeps the draft for the next pick", async () => {
-  const sent: EmojiFeedbackSubmission[] = [];
+  const sent: FeedbackSubmission[] = [];
   render(<Widget onSubmit={(feedback) => void sent.push(feedback)} />);
 
   fireEvent.click(face("Bad"));
@@ -164,7 +198,7 @@ test("a failed send shows the error under the note and retries with Retry", asyn
   assert.equal(note.getAttribute("aria-describedby"), alert.id);
   assert.equal(
     note.parentElement?.nextElementSibling?.getAttribute("data-slot"),
-    "emoji-feedback-error",
+    "feedback-error",
     "the error sits right under the note",
   );
   assert.equal(activeLabel(), "Retry");
@@ -184,7 +218,7 @@ test("Send keeps every label mounted so its width never changes", () => {
   render(<Widget />);
   fireEvent.click(face("Okay"));
   const labels = [
-    ...document.querySelectorAll('[data-slot="emoji-feedback-send"] > span'),
+    ...document.querySelectorAll('[data-slot="feedback-send"] > span'),
   ].map((span) => [span.textContent, span.getAttribute("data-active")]);
   assert.deepEqual(labels, [
     ["Send", "true"],
@@ -198,7 +232,7 @@ test("Send's spinner turns only while sending", () => {
   fireEvent.click(face("Okay"));
   const spinning = () =>
     document
-      .querySelector('[data-slot="emoji-feedback-send"] svg')
+      .querySelector('[data-slot="feedback-send"] svg')
       ?.classList.contains("animate-spin");
   assert.equal(spinning(), false);
   act(() => {
@@ -209,15 +243,15 @@ test("Send's spinner turns only while sending", () => {
 
 test("an error function receives what onSubmit threw", async () => {
   render(
-    <EmojiFeedback onSubmit={() => Promise.reject(new Error("Offline"))}>
-      <EmojiFeedbackFaces />
-      <EmojiFeedbackError>
+    <Feedback onSubmit={() => Promise.reject(new Error("Offline"))}>
+      <FeedbackFaces />
+      <FeedbackError>
         {(error) => `Couldn’t send: ${(error as Error).message}`}
-      </EmojiFeedbackError>
-      <EmojiFeedbackFooter>
-        <EmojiFeedbackSend />
-      </EmojiFeedbackFooter>
-    </EmojiFeedback>,
+      </FeedbackError>
+      <FeedbackFooter>
+        <FeedbackSend />
+      </FeedbackFooter>
+    </Feedback>,
   );
   fireEvent.click(face("Good"));
   await act(async () => {
@@ -227,19 +261,16 @@ test("an error function receives what onSubmit threw", async () => {
 });
 
 test("submitOnPick sends a click at once but not an arrow key until Enter", async () => {
-  const sent: EmojiFeedbackSubmission[] = [];
+  const sent: FeedbackSubmission[] = [];
   render(
-    <EmojiFeedback
-      submitOnPick
-      onSubmit={(feedback) => void sent.push(feedback)}
-    >
-      <EmojiFeedbackTitle>Rate this answer</EmojiFeedbackTitle>
-      <EmojiFeedbackFaces />
-      <EmojiFeedbackFooter>
-        <EmojiFeedbackSend />
-      </EmojiFeedbackFooter>
-      <EmojiFeedbackThanks />
-    </EmojiFeedback>,
+    <Feedback submitOnPick onSubmit={(feedback) => void sent.push(feedback)}>
+      <FeedbackTitle>Rate this answer</FeedbackTitle>
+      <FeedbackFaces />
+      <FeedbackFooter>
+        <FeedbackSend />
+      </FeedbackFooter>
+      <FeedbackThanks />
+    </Feedback>,
   );
 
   assert.equal(screen.queryByRole("button", { name: /Send/ }), null);
@@ -251,7 +282,9 @@ test("submitOnPick sends a click at once but not an arrow key until Enter", asyn
   await act(async () => {
     fireEvent.keyDown(group, { key: "Enter" });
   });
-  assert.deepEqual(sent, [{ rating: 2, note: "" }]);
+  assert.deepEqual(sent, [
+    { value: 2, label: "Bad", tone: "negative", note: "" },
+  ]);
   assert.equal(thanks(), "Thanks for the feedback!");
 });
 
@@ -259,7 +292,7 @@ test("inline never shows the description", () => {
   render(<Widget variant="inline" />);
   assert.ok(screen.getByText("Please leave feedback"));
   assert.equal(screen.queryByText("We read every note."), null);
-  const root = document.querySelector('[data-slot="emoji-feedback"]');
+  const root = document.querySelector('[data-slot="feedback"]');
   assert.equal(root?.getAttribute("data-variant"), "inline");
   assert.equal(root?.getAttribute("aria-describedby"), null);
 });
@@ -284,13 +317,13 @@ test("without onSubmit the widget finishes locally", async () => {
 test('variant="emoji" draws emoji faces, and Face children replace any face', () => {
   render(
     <>
-      <EmojiFeedbackFaces variant="emoji" aria-label="Emoji" />
-      <EmojiFeedbackFaces aria-label="Custom">
-        <EmojiFeedbackFace value={1} label="Broken">
+      <FeedbackFaces variant="emoji" aria-label="Emoji" />
+      <FeedbackFaces aria-label="Custom">
+        <FeedbackChoice value={1} label="Broken">
           🔥
-        </EmojiFeedbackFace>
-        <EmojiFeedbackFace value={2} label="Fine" />
-      </EmojiFeedbackFaces>
+        </FeedbackChoice>
+        <FeedbackChoice value={2} label="Fine" />
+      </FeedbackFaces>
     </>,
   );
   const emoji = screen.getByRole("radiogroup", { name: "Emoji" });
@@ -308,7 +341,7 @@ test("the faces alone submit with a native form", () => {
         submitted = new FormData(event.currentTarget);
       }}
     >
-      <EmojiFeedbackFaces name="experience" aria-label="How was Acme?" />
+      <FeedbackFaces name="experience" aria-label="How was Acme?" />
       <button type="submit">Save</button>
     </form>,
   );
@@ -320,9 +353,8 @@ test("the faces alone submit with a native form", () => {
 });
 
 test("a disabled widget locks Send and Cancel and never sends", async () => {
-  const sent: EmojiFeedbackSubmission[] = [];
-  const onSubmit = (feedback: EmojiFeedbackSubmission) =>
-    void sent.push(feedback);
+  const sent: FeedbackSubmission[] = [];
+  const onSubmit = (feedback: FeedbackSubmission) => void sent.push(feedback);
   const view = render(<Widget onSubmit={onSubmit} />);
   fireEvent.click(face("Bad"));
   view.rerender(<Widget onSubmit={onSubmit} disabled />);
@@ -342,7 +374,7 @@ test("a disabled widget locks Send and Cancel and never sends", async () => {
 });
 
 test("a note hidden by a later happy pick is not sent", async () => {
-  const sent: EmojiFeedbackSubmission[] = [];
+  const sent: FeedbackSubmission[] = [];
   render(
     <Widget
       note={{ when: "negative" }}
@@ -357,7 +389,9 @@ test("a note hidden by a later happy pick is not sent", async () => {
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: /Send/ }));
   });
-  assert.deepEqual(sent, [{ rating: 5, note: "" }]);
+  assert.deepEqual(sent, [
+    { value: 5, label: "Great", tone: "positive", note: "" },
+  ]);
 });
 
 test("keyboard focus stays on Send while sending, then moves to the thank-you", async () => {
@@ -395,7 +429,7 @@ test("keyboard focus stays on Send while sending, then moves to the thank-you", 
 });
 
 test("Cancel pressed while sending changes nothing and keeps focus for the thank-you", async () => {
-  const sent: EmojiFeedbackSubmission[] = [];
+  const sent: FeedbackSubmission[] = [];
   let finish!: () => void;
   render(
     <Widget
@@ -423,7 +457,9 @@ test("Cancel pressed while sending changes nothing and keeps focus for the thank
   assert.equal((face("Good") as HTMLInputElement).checked, true);
 
   await act(async () => finish());
-  assert.deepEqual(sent, [{ rating: 4, note: "" }]);
+  assert.deepEqual(sent, [
+    { value: 4, label: "Good", tone: "positive", note: "" },
+  ]);
   assert.equal(document.activeElement, screen.getByRole("status"));
 });
 
@@ -432,7 +468,7 @@ test("a part that takes focus while fading in shows at full strength", () => {
   fireEvent.click(face("Good"));
   const field = screen
     .getByRole("textbox", { name: "Note" })
-    .closest('[data-slot="emoji-feedback-note-field"]');
+    .closest('[data-slot="feedback-note-field"]');
   assert.match(
     field?.className ?? "",
     /(^|\s)has-focus-visible:animate-none(\s|$)/,
@@ -481,7 +517,7 @@ test("the thank-you fills a live region that was waiting before the send", async
 test("a form reset clears a pick made on the faces alone, even after a re-render", () => {
   const view = render(
     <form>
-      <EmojiFeedbackFaces name="experience" aria-label="How was Acme?" />
+      <FeedbackFaces name="experience" aria-label="How was Acme?" />
     </form>,
   );
   fireEvent.click(face("Good"));
@@ -491,10 +527,7 @@ test("a form reset clears a pick made on the faces alone, even after a re-render
   });
   view.rerender(
     <form>
-      <EmojiFeedbackFaces
-        name="experience"
-        aria-label="How was Acme overall?"
-      />
+      <FeedbackFaces name="experience" aria-label="How was Acme overall?" />
     </form>,
   );
   assert.equal((face("Good") as HTMLInputElement).checked, false);
@@ -503,7 +536,7 @@ test("a form reset clears a pick made on the faces alone, even after a re-render
 test("a reply that lands after reset does not bring the old send back", async () => {
   let finish!: () => void;
   function ResetButton() {
-    const { reset } = useEmojiFeedback();
+    const { reset } = useFeedback();
     return (
       <button type="button" onClick={reset}>
         Start over
@@ -511,20 +544,20 @@ test("a reply that lands after reset does not bring the old send back", async ()
     );
   }
   render(
-    <EmojiFeedback
+    <Feedback
       onSubmit={() =>
         new Promise<void>((resolve) => {
           finish = resolve;
         })
       }
     >
-      <EmojiFeedbackFaces aria-label="Rate" />
-      <EmojiFeedbackFooter>
-        <EmojiFeedbackSend />
-      </EmojiFeedbackFooter>
-      <EmojiFeedbackThanks />
+      <FeedbackFaces aria-label="Rate" />
+      <FeedbackFooter>
+        <FeedbackSend />
+      </FeedbackFooter>
+      <FeedbackThanks />
       <ResetButton />
-    </EmojiFeedback>,
+    </Feedback>,
   );
   fireEvent.click(face("Good"));
   act(() => {
@@ -533,19 +566,19 @@ test("a reply that lands after reset does not bring the old send back", async ()
   fireEvent.click(screen.getByRole("button", { name: "Start over" }));
   await act(async () => finish());
 
-  const root = document.querySelector('[data-slot="emoji-feedback"]');
+  const root = document.querySelector('[data-slot="feedback"]');
   assert.equal(root?.getAttribute("data-state"), "idle");
   assert.equal(thanks(), "");
 });
 
 test("Cancel and Send placed outside the footer leave once feedback is sent", async () => {
   render(
-    <EmojiFeedback>
-      <EmojiFeedbackFaces aria-label="Rate" />
-      <EmojiFeedbackCancel />
-      <EmojiFeedbackSend />
-      <EmojiFeedbackThanks />
-    </EmojiFeedback>,
+    <Feedback>
+      <FeedbackFaces aria-label="Rate" />
+      <FeedbackCancel />
+      <FeedbackSend />
+      <FeedbackThanks />
+    </Feedback>,
   );
   fireEvent.click(face("Good"));
   await act(async () => {
@@ -572,6 +605,70 @@ test("the sent card keeps the height it had, so the page does not jump", async (
   }
   const card = screen
     .getByRole("status")
-    .closest<HTMLElement>('[data-slot="emoji-feedback"]');
+    .closest<HTMLElement>('[data-slot="feedback"]');
   assert.equal(card?.style.minHeight, "240px");
+});
+
+test("stars fill every star up to the pick and send its label and tone", async () => {
+  const sent: FeedbackSubmission[] = [];
+  render(<Picker picker={<FeedbackStars />} sent={sent} />);
+
+  fireEvent.click(screen.getByRole("radio", { name: "4 stars" }));
+  const filled = Array.from(
+    document.querySelectorAll('[data-slot="feedback-choice"]'),
+    (choice) => choice.hasAttribute("data-filled"),
+  );
+  assert.deepEqual(filled, [true, true, true, true, false]);
+  assert.equal(screen.queryByRole("textbox"), null);
+  await send();
+
+  assert.deepEqual(sent, [
+    { value: 4, label: "4 stars", tone: "positive", note: "" },
+  ]);
+});
+
+test("thumbs down opens a negative note and sends No", async () => {
+  const sent: FeedbackSubmission[] = [];
+  render(<Picker picker={<FeedbackThumbs />} sent={sent} />);
+
+  fireEvent.click(screen.getByRole("radio", { name: "No" }));
+  fireEvent.change(screen.getByRole("textbox"), {
+    target: { value: "Missing the CSV option" },
+  });
+  await send();
+
+  assert.deepEqual(sent, [
+    { value: 2, label: "No", tone: "negative", note: "Missing the CSV option" },
+  ]);
+});
+
+test("your own choices take any glyph, and their tone decides the note", async () => {
+  const sent: FeedbackSubmission[] = [];
+  render(
+    <Picker
+      sent={sent}
+      picker={
+        <FeedbackChoices>
+          <FeedbackChoice value={1} label="Fresh" tone="positive">
+            🍌
+          </FeedbackChoice>
+          <FeedbackChoice value={2} label="Rotten" tone="negative">
+            🍅
+          </FeedbackChoice>
+        </FeedbackChoices>
+      }
+    />,
+  );
+
+  assert.ok(screen.getByRole("radio", { name: "Rotten" }));
+  assert.ok(screen.getByText("🍅"));
+  fireEvent.click(screen.getByRole("radio", { name: "Fresh" }));
+  assert.equal(screen.queryByRole("textbox"), null);
+  fireEvent.click(screen.getByRole("radio", { name: "Rotten" }));
+  assert.ok(screen.getByRole("textbox"));
+  await send();
+
+  assert.deepEqual(sent, [
+    { value: 2, label: "Rotten", tone: "negative", note: "" },
+  ]);
 });

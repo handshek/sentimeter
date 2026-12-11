@@ -46,7 +46,7 @@ import {
   PopoverTrigger,
 } from "@workspace/ui/components/popover";
 import { ComposedEmojiFeedback } from "@/components/docs/emoji-feedback-example";
-import type { EmojiFeedbackState } from "@workspace/widgets";
+import type { FeedbackState } from "@workspace/widgets/feedback";
 import {
   FeedbackForm,
   Survey,
@@ -268,11 +268,11 @@ export function PopoverWidgetDemo({ common }: { common: WidgetCommon }) {
               description={common.description}
               thanks={common.thankYouMessage}
               {...emojiFollowUp(common.followUp)}
-              onSubmit={async ({ rating, note }) => {
+              onSubmit={async ({ value, note }) => {
                 await common.submit?.({
                   widgetType: "emoji",
                   location: common.location,
-                  value: rating,
+                  value,
                   ...(note ? { text: note } : {}),
                 });
                 // A dismissed widget's submission can still finish after the
@@ -299,7 +299,7 @@ function emojiFollowUp(followUp: WidgetCommon["followUp"]) {
   return { noteWhen: followUp === "always" ? "picked" : "negative" } as const;
 }
 
-const emojiWidgetState: Record<EmojiFeedbackState, WidgetState> = {
+const emojiWidgetState: Record<FeedbackState, WidgetState> = {
   idle: "idle",
   picked: "selected",
   error: "selected",
@@ -508,11 +508,11 @@ function WidgetRig({
                   onStateChange={(state) =>
                     widgetCommon.onStateChange(emojiWidgetState[state])
                   }
-                  onSubmit={async ({ rating, note }) => {
+                  onSubmit={async ({ value, note }) => {
                     const payload: WidgetPayload = {
                       widgetType: "emoji",
                       location: widgetCommon.location,
-                      value: rating,
+                      value,
                       ...(note ? { text: note } : {}),
                     };
                     widgetCommon.onSubmitStart(payload);

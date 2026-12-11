@@ -27,7 +27,7 @@ import { ArrowUpRight, Flame, Heart, RotateCcw, Snowflake } from "lucide-react";
 import { isCardWidget, widgetDocs } from "@/lib/widget-catalog";
 import { WidgetDemo } from "@/components/docs/widget-demo";
 import { ComposedEmojiFeedback } from "@/components/docs/emoji-feedback-example";
-import { EmojiFeedbackFace } from "@workspace/widgets";
+import { FeedbackChoice } from "@workspace/widgets/feedback";
 import { SystemSection, UsageNote } from "./system-section";
 
 const cardWidgets = widgetDocs.filter(isCardWidget);
@@ -145,9 +145,9 @@ function GlyphSpecimen() {
             ["😀", "Good"],
             ["🔥", "On fire"],
           ].map(([glyph, label], index) => (
-            <EmojiFeedbackFace key={label} value={index + 1} label={label!}>
+            <FeedbackChoice key={label} value={index + 1} label={label!}>
               {glyph}
-            </EmojiFeedbackFace>
+            </FeedbackChoice>
           ))}
         />
       </div>
@@ -332,7 +332,7 @@ export function WidgetSpecimens() {
               tabIndex={0}
               aria-label="Widget usage example"
             >
-              <code>{`<EmojiFeedback onSubmit={saveFeedback}>\n  <EmojiFeedbackTitle>How was your experience?</EmojiFeedbackTitle>\n  <EmojiFeedbackFaces />\n  <EmojiFeedbackNote />\n  <EmojiFeedbackFooter>\n    <EmojiFeedbackCancel />\n    <EmojiFeedbackSend />\n  </EmojiFeedbackFooter>\n  <EmojiFeedbackThanks />\n</EmojiFeedback>`}</code>
+              <code>{`<Feedback onSubmit={saveFeedback}>\n  <FeedbackTitle>How was your experience?</FeedbackTitle>\n  <FeedbackFaces />\n  <FeedbackNote />\n  <FeedbackFooter>\n    <FeedbackCancel />\n    <FeedbackSend />\n  </FeedbackFooter>\n  <FeedbackThanks />\n</Feedback>`}</code>
             </pre>
             <p className="ds-body-sm text-muted-foreground">
               Use the wrappers for a quick start, or compose the header,
