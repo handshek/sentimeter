@@ -723,7 +723,7 @@ function EmojiFeedbackFace({
           // Only the glyph shrinks on press: the card's faces share borders,
           // so scaling the whole face would pull its edges apart.
           className={cn(
-            "pointer-events-none flex items-center justify-center transition-transform duration-120 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none",
+            "pointer-events-none flex items-center justify-center transition-transform duration-120 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
             faces.pressable && "group-active/face:scale-90",
             typeof glyph === "string" &&
               "leading-none grayscale group-hover/face:grayscale-0 group-has-checked/face:grayscale-0",
