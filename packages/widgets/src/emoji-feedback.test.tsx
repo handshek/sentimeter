@@ -195,6 +195,20 @@ test("Send keeps every label mounted so its width never changes", () => {
   ]);
 });
 
+test("Send's spinner turns only while sending", () => {
+  render(<Widget onSubmit={() => new Promise<void>(() => {})} />);
+  fireEvent.click(face("Okay"));
+  const spinning = () =>
+    document
+      .querySelector('[data-slot="emoji-feedback-send"] svg')
+      ?.classList.contains("animate-spin");
+  assert.equal(spinning(), false);
+  act(() => {
+    fireEvent.click(screen.getByRole("button", { name: /Send/ }));
+  });
+  assert.equal(spinning(), true);
+});
+
 test("an error function receives what onSubmit threw", async () => {
   render(
     <EmojiFeedback onSubmit={() => Promise.reject(new Error("Offline"))}>

@@ -959,7 +959,12 @@ function EmojiFeedbackSend({
           phosphor="SpinnerGapIcon"
           remixicon="RiLoader4Line"
           aria-hidden="true"
-          className="size-3.5 animate-spin motion-reduce:animate-none"
+          // Spins only while shown; a hidden spin would run the whole time
+          // the footer is open.
+          className={cn(
+            "size-3.5 motion-reduce:animate-none",
+            label === "pending" && "animate-spin",
+          )}
         />
         {pendingLabel}
       </span>
