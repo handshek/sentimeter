@@ -430,7 +430,7 @@ function EmojiFeedback({
         }}
         // Both variants inset controls 8px from the sides and text 16px. The
         // card's 12px bottom matches the title's visible top, which its line
-        // height pushes about 4px below the 8px padding.
+        // height pushes about 5px below the 8px padding.
         className={cn(
           "group/emoji-feedback relative flex w-full bg-card text-sm text-card-foreground ring-1 ring-foreground/8",
           variant === "card" &&
@@ -458,10 +458,8 @@ function EmojiFeedbackTitle({
       data-slot="emoji-feedback-title"
       id={context?.ids.title}
       className={cn(
-        "[overflow-wrap:anywhere]",
-        context?.variant === "inline"
-          ? "min-w-0 flex-1 py-2 ps-4 text-sm leading-5 font-medium"
-          : "px-2 text-[0.9375rem] leading-5 font-semibold tracking-[-0.01em]",
+        "text-sm leading-5 font-medium [overflow-wrap:anywhere]",
+        context?.variant === "inline" ? "min-w-0 flex-1 py-2 ps-4" : "px-2",
         className,
       )}
       {...props}

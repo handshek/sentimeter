@@ -105,25 +105,25 @@ Use a role for its intended hierarchy rather than selecting a new size for every
 heading. Semantic HTML remains independent: a `ds-title` can be an `h2` in a
 small panel, while the page still has one primary `h1`.
 
-| Utility            | Size / line height    | Weight / tracking | Intended use                                               |
-| ------------------ | --------------------- | ----------------- | ---------------------------------------------------------- |
-| `ds-display`       | Fluid 44–72 px / 1.04 | 600 / −0.055em    | One marketing promise, never a dashboard panel heading     |
-| `ds-page-title`    | Fluid 32–44 px / 1.12 | 600 / −0.04em     | Page subject in docs, reference, and product UI            |
-| `ds-section-title` | Fluid 28–36 px / 1.16 | 600 / −0.035em    | A major idea within a page                                 |
-| `ds-title`         | 20 px / 1.3           | 600 / −0.02em     | Cards, groups, dialogs, and compact sections               |
-| `ds-heading`       | 16 px / 1.5           | 600 / −0.01em     | Item titles in lists, cards, and FAQs; the widget question |
-| `ds-lead`          | Fluid 18–20 px / 1.65 | 400 / −0.015em    | Page introductions                                         |
-| `ds-body`          | 16 px / 1.65          | 400 / −0.01em     | Explanations and documentation                             |
-| `ds-body-sm`       | 14 px / 1.6           | 400 / −0.005em    | Descriptions under item titles; notes under specimens      |
-| `ds-label`         | 14 px / 1.43          | 500 / −0.005em    | Navigation, form labels, and compact supporting UI         |
-| `ds-caption`       | 12 px / 1.5           | 400 / 0           | Metadata only: footers, chrome labels, timestamps          |
-| `ds-code`          | 13 px / 1.6           | 400 / −0.02em     | Commands, identifiers, and code                            |
-| `ds-eyebrow`       | 11 px / 1.5           | Mono 500 / 0.1em  | Short uppercase editorial labels, used sparingly           |
+| Utility            | Size / line height    | Weight / tracking | Intended use                                           |
+| ------------------ | --------------------- | ----------------- | ------------------------------------------------------ |
+| `ds-display`       | Fluid 44–72 px / 1.04 | 600 / −0.055em    | One marketing promise, never a dashboard panel heading |
+| `ds-page-title`    | Fluid 32–44 px / 1.12 | 600 / −0.04em     | Page subject in docs, reference, and product UI        |
+| `ds-section-title` | Fluid 28–36 px / 1.16 | 600 / −0.035em    | A major idea within a page                             |
+| `ds-title`         | 20 px / 1.3           | 600 / −0.02em     | Cards, groups, dialogs, and compact sections           |
+| `ds-heading`       | 16 px / 1.5           | 600 / −0.01em     | Item titles in lists, cards, and FAQs                  |
+| `ds-lead`          | Fluid 18–20 px / 1.65 | 400 / −0.015em    | Page introductions                                     |
+| `ds-body`          | 16 px / 1.65          | 400 / −0.01em     | Explanations and documentation                         |
+| `ds-body-sm`       | 14 px / 1.6           | 400 / −0.005em    | Descriptions under item titles; notes under specimens  |
+| `ds-label`         | 14 px / 1.43          | 500 / −0.005em    | Navigation, form labels, and compact supporting UI     |
+| `ds-caption`       | 12 px / 1.5           | 400 / 0           | Metadata only: footers, chrome labels, timestamps      |
+| `ds-code`          | 13 px / 1.6           | 400 / −0.02em     | Commands, identifiers, and code                        |
+| `ds-eyebrow`       | 11 px / 1.5           | Mono 500 / 0.1em  | Short uppercase editorial labels, used sparingly       |
 
 An item in a list (steps, features, FAQs, anatomy) pairs a `ds-heading` title
-with a `ds-body-sm` muted description, the same 16 / 14 relationship as the
-widget's question and description. Do not set descriptive sentences in
-`ds-caption`.
+with a `ds-body-sm` muted description. Widgets are smaller: their question is
+14 px medium in every layout, like `ds-label`, over a 13 px muted
+description. Do not set descriptive sentences in `ds-caption`.
 
 Titles balance their lines; body and lead copy use readable wrapping. Use
 `ds-reading` to keep paragraphs within `--ds-reading-width` (65ch). Avoid long
@@ -300,8 +300,9 @@ Each rule below traces to the user's own words, quoted in its comment.
 
 - **Card and inline render the same parts the same way: the same faces, the
   same title size, weight and color, the same note and footer. They differ
-  only in arrangement.** `widget/title-type` fails when a `*Title` part sets
-  a different text size or weight per layout.
+  only in arrangement.** The title is 14 px medium (`text-sm font-medium`)
+  in both. `widget/title-type` fails when a `*Title` part sets a different
+  text size or weight per layout.
   Why: otherwise the two layouts "feel like different primitives".
   <!-- 2026-12-03, design board: "Look at inline and then look at stacked. Why do they feel like different primitives? The heading text is big. font-weight is higher. The picking face is an emoji, the padding on them is even bigger." 2026-12-03: "if the title is readable here, we should have the inline component be the same as well." 2026-12-11: "I don't understand why the stacked version has a title that has a different font weight compared to the inline one." -->
 - **The card takes the inline bar's quiet surface: one `ring-foreground/8`
