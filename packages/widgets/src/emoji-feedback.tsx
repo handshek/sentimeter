@@ -189,7 +189,10 @@ const FACES = [
   },
 ] as const;
 
-const enterMotion = "animate-in fade-in-0 motion-reduce:animate-none";
+// A steep ease-out shows most of an entrance in its first frames. Reduced
+// motion keeps the fade and drops any movement.
+const enterMotion =
+  "animate-in fade-in-0 duration-180 ease-[cubic-bezier(0.23,1,0.32,1)]";
 
 type EmojiFeedbackProps = Omit<
   React.ComponentProps<"div">,
@@ -734,7 +737,6 @@ function EmojiFeedbackNote({
       className={cn(
         "flex min-w-0 flex-col",
         enterMotion,
-        "duration-150",
         inline ? "col-span-2 w-0 min-w-full px-2 pb-2.5" : "-mt-2",
       )}
     >
@@ -788,7 +790,6 @@ function EmojiFeedbackError({
       className={cn(
         "flex min-w-0 items-start gap-1.5",
         enterMotion,
-        "duration-150",
         inline ? "col-span-2 w-0 min-w-full px-3 pb-2.5" : "px-1",
       )}
     >
@@ -850,7 +851,6 @@ function EmojiFeedbackFooter({
       className={cn(
         "flex min-w-0 items-center justify-end gap-2 rounded-b-[inherit]",
         enterMotion,
-        "duration-200",
         inline
           ? "col-span-2 w-0 min-w-full border-t bg-muted/50 px-2.5 py-2.5"
           : "-mx-2 mt-0.5 -mb-3 bg-muted/60 px-2.5 py-2.5",
@@ -989,7 +989,7 @@ function EmojiFeedbackThanks({
       className={cn(
         "flex items-center text-sm leading-5 font-medium outline-none [overflow-wrap:anywhere]",
         enterMotion,
-        "slide-in-from-bottom-1 duration-300",
+        "slide-in-from-bottom-1 motion-reduce:slide-in-from-bottom-0",
         inline
           ? "gap-2.5 py-2.5 ps-3 pe-4.5"
           : "flex-col justify-center gap-2 py-4 text-center",
