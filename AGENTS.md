@@ -37,6 +37,7 @@ packages/
   typescript-config/       Shared tsconfig bases
 scripts/                   Repo checks: docs links, env, site/widget design guards
 skills/verify-sentimeter/  Project skill: drive the built site and registry, capture proof
+skills/probe-registry-components/  Install other registries' components in a scratch lab, probe narrow widths
 docs/                      Architecture, ADRs, runbook, research
 ```
 
