@@ -374,7 +374,8 @@ Two layouts share every part and state:
   that holds the rating and, after a choice, the comment, then a tinted action
   strip with an equal Cancel and Send pair.
 - **Inline** (`layout="inline"`) is a one-line bar: the question beside
-  compact choices. A negative choice opens it into a card with the comment and
+  compact choices. When both don't fit (a 288 px column), the choices wrap
+  to a second row spread under the question; the question never breaks. A negative choice opens it into a card with the comment and
   the same action strip, with compact buttons on the right; Cancel or a sent
   response collapses it back to a bar. The description is not shown inline.
 - **Drawer** (`drawer="auto"`, the default) takes over both layouts under

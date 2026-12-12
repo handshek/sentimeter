@@ -307,17 +307,24 @@ const layouts = {
   // match the title's visible top, which its line height pushes about 5px
   // below the 8px padding. The bar's radius is at least half its one-line
   // height, so it is still a pill, but not rounded-full, so a title that wraps
-  // to several lines clears the curve. The drawer clears the home indicator.
+  // to several lines clears the curve. When the title and the choices don't
+  // fit on one line, the choices wrap under the title instead of breaking
+  // it: the 8px root padding and the title's own padding give 16px before the
+  // title, 12px after it, and 8px around the choices on either row, which spread across the
+  // second row. An open bar keeps the same rows and adds the note, error and
+  // footer as full rows under them. Their insets sit inside them and their
+  // content is contained, so opening the bar or a long error never widens it. A 24px radius is still a pill at one
+  // row's 48px and stays calm at two. The drawer clears the home indicator.
   root: {
     card: "max-w-84 flex-col gap-2 rounded-xl px-3 pt-2 pb-3 shadow-xs data-[state=sent]:justify-center",
     inline:
-      "w-fit max-w-sm flex-row flex-wrap items-center gap-x-3 rounded-4xl shadow-sm shadow-black/5 dark:shadow-black/40 data-[expanded=true]:grid data-[expanded=true]:min-w-72 data-[expanded=true]:grid-cols-[minmax(0,1fr)_auto] data-[expanded=true]:rounded-xl",
+      "w-fit max-w-sm flex-row flex-wrap items-center rounded-3xl p-2 shadow-sm shadow-black/5 data-[state=sent]:p-0 dark:shadow-black/40 data-[expanded=true]:min-w-72 data-[expanded=true]:rounded-xl",
     drawer:
       "flex-col gap-3 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]",
   },
   title: {
     card: "px-2",
-    inline: "min-w-0 flex-1 py-2 ps-4",
+    inline: "min-w-0 flex-auto py-1.5 ps-2 pe-3",
     drawer: "px-1 text-base leading-6",
   },
   // Each touches the title: line height alone leaves about 9px under it in the
@@ -330,7 +337,7 @@ const layouts = {
   },
   choices: {
     card: segmented,
-    inline: "flex items-center gap-0.5 py-2 pe-2",
+    inline: "flex flex-auto items-center justify-between gap-0.5",
     drawer: segmented,
   },
   // The card's 40px choice and the bar's 32px circle both reach 44px through
@@ -346,7 +353,7 @@ const layouts = {
   },
   noteField: {
     card: "-mt-2",
-    inline: "col-span-2 w-0 min-w-full px-2 pb-2.5",
+    inline: "basis-full pt-2 pb-0.5 [contain:inline-size]",
     drawer: "-mt-3",
   },
   // 16px text in the drawer, or iOS zooms the page when the note takes focus.
@@ -357,12 +364,14 @@ const layouts = {
   },
   error: {
     card: "px-2",
-    inline: "col-span-2 w-0 min-w-full px-4 pb-2.5",
+    inline:
+      "basis-full pt-2 pb-0.5 [contain:inline-size] *:first:ms-2 *:last:me-2",
     drawer: "px-1",
   },
   footer: {
     card: "-mx-3 mt-0.5 -mb-3 bg-muted/60 px-3.5 py-2.5",
-    inline: "col-span-2 w-0 min-w-full border-t bg-muted/50 px-2.5 py-2.5",
+    inline:
+      "-mx-2 mt-2 -mb-2 basis-[calc(100%+1rem)] border-t bg-muted/50 p-2 [contain:inline-size]",
     drawer: "mt-1 grid auto-cols-fr grid-flow-col",
   },
   cancel: {
