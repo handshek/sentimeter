@@ -295,9 +295,9 @@ export const emojiParts: PrimitivePart[] = [
   {
     part: "Feedback",
     props:
-      'onSubmit, variant ("card" | "inline"), submitOnPick, value, defaultValue, onValueChange, disabled',
+      'onSubmit, variant ("card" | "inline"), drawer (boolean), submitOnPick, value, defaultValue, onValueChange, disabled',
     description:
-      "The root. onSubmit receives { value, label, tone, note }; throw to show the error. Exposes data-state (idle, picked, sending, error, sent), data-variant and data-note for styling.",
+      "The root. onSubmit receives { value, label, tone, note }; throw to show the error. drawer={false} keeps the note and buttons in place on phones instead of opening a drawer. Exposes data-state (idle, picked, sending, error, sent), data-variant and data-note for styling.",
   },
   {
     part: "FeedbackTitle",
@@ -370,11 +370,12 @@ export const emojiParts: PrimitivePart[] = [
 export const emojiBehavior = [
   "A pick opens the note. Send delivers the face and the trimmed note; the note is optional unless you add required. Cancel undoes the pick and closes the note without sending, and keeps what was typed for the next pick.",
   "While sending, the faces and note lock and Send shows a spinner without changing width. If onSubmit throws, the error appears under the note and Send becomes Retry. After a successful send, the thank-you replaces the widget.",
+  "On screens under 768px wide, a pick opens a drawer holding the question, the faces, the note, Cancel and Send, so the keyboard never covers Send. Swiping it down or pressing Escape works like Cancel. The thank-you shows in the drawer, which closes after two seconds and leaves the thank-you on the page. drawer={false} keeps everything in place, and submitOnPick never opens it.",
   "Without onSubmit, nothing is saved: the widget finishes locally and logs the feedback to the console so you can wire it up.",
 ];
 
 export const emojiAccessibility =
-  "Faces are native radios in a radiogroup named by the title: Tab enters the group, arrow keys move and pick, Space picks. Each face has a 44px tall target and a visible focus ring. Errors are announced with role=alert and linked to the note; the thank-you is a status. The widget fits a 288px container.";
+  "Faces are native radios in a radiogroup named by the title: Tab enters the group, arrow keys move and pick, Space picks. Each face has a 44px tall target and a visible focus ring. Errors are announced with role=alert and linked to the note; the thank-you is a status. The drawer is a dialog named by the title; it moves focus to the picked face, not the note, so the keyboard waits until someone taps the note. The widget fits a 288px container.";
 
 export const starExamples: PrimitiveExample[] = [
   {

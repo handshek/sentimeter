@@ -26,7 +26,7 @@ test("every launch widget has a complete, compatible registry install", () => {
   const emoji = getWidgetDoc("emoji-feedback")!.installMetadata;
   expect(emoji.targetFiles).toEqual(["components/ui/feedback.tsx"]);
   expect(emoji.sharedFolder).toBe("");
-  expect(emoji.shadcnDependencies).toEqual(["button", "textarea"]);
+  expect(emoji.shadcnDependencies).toEqual(["button", "textarea", "drawer"]);
   expect(emoji.packageDependencies).toEqual([]);
 
   for (const widget of widgetDocs.filter((doc) => !doc.primitive)) {

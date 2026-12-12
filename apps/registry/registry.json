@@ -102,8 +102,8 @@
       "name": "feedback",
       "type": "registry:ui",
       "title": "Feedback",
-      "description": "A feedback primitive in one file (components/ui/feedback.tsx). Compose Feedback with Title, Description, one picker (Faces, Stars, Thumbs, or your own Choices), Note, Error, Footer, Cancel, Send and Thanks, and pass onSubmit({ value, label, tone, note }). Icons follow the project's icon library (lucide, tabler, hugeicons, phosphor or remixicon); faces can also use emoji.",
-      "registryDependencies": ["button", "textarea"],
+      "description": "A feedback primitive in one file (components/ui/feedback.tsx). Compose Feedback with Title, Description, one picker (Faces, Stars, Thumbs, or your own Choices), Note, Error, Footer, Cancel, Send and Thanks, and pass onSubmit({ value, label, tone, note }). Icons follow the project's icon library (lucide, tabler, hugeicons, phosphor or remixicon); faces can also use emoji. On phones, a pick opens a drawer with the note and Send.",
+      "registryDependencies": ["button", "textarea", "drawer"],
       "docs": "Added components/ui/feedback.tsx. Compose it, and delete any part you don't need:\n\n<Feedback\n  onSubmit={async (feedback) => {\n    // feedback is { value, label, tone, note }. Throw to show the error and Try again.\n    const response = await fetch(\"/api/feedback\", {\n      method: \"POST\",\n      body: JSON.stringify(feedback),\n    })\n    if (!response.ok) throw new Error(\"Couldn't save your feedback.\")\n  }}\n>\n  <FeedbackTitle>Please leave feedback</FeedbackTitle>\n  <FeedbackFaces />\n  <FeedbackNote placeholder=\"Tell us more (optional)\" />\n  <FeedbackError />\n  <FeedbackFooter>\n    <FeedbackCancel />\n    <FeedbackSend />\n  </FeedbackFooter>\n  <FeedbackThanks />\n</Feedback>\n\nDocs: https://try-sentimeter.vercel.app/components/emoji-feedback",
       "files": [
         {

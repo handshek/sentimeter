@@ -265,6 +265,7 @@ const IMPORT_REWRITES = new Map<string, string>([
   ["@workspace/ui/components/popover", "@/components/ui/popover"],
   ["@workspace/ui/components/sheet", "@/components/ui/sheet"],
   ["@workspace/ui/components/dialog", "@/components/ui/dialog"],
+  ["@workspace/ui/components/drawer", "@/components/ui/drawer"],
   ["@workspace/ui/lib/utils", "@/lib/utils"],
 ]);
 
@@ -321,8 +322,8 @@ export function createExpectedRegistry(
         type: "registry:ui",
         title: "Feedback",
         description:
-          "A feedback primitive in one file (components/ui/feedback.tsx). Compose Feedback with Title, Description, one picker (Faces, Stars, Thumbs, or your own Choices), Note, Error, Footer, Cancel, Send and Thanks, and pass onSubmit({ value, label, tone, note }). Icons follow the project's icon library (lucide, tabler, hugeicons, phosphor or remixicon); faces can also use emoji.",
-        registryDependencies: ["button", "textarea"],
+          "A feedback primitive in one file (components/ui/feedback.tsx). Compose Feedback with Title, Description, one picker (Faces, Stars, Thumbs, or your own Choices), Note, Error, Footer, Cancel, Send and Thanks, and pass onSubmit({ value, label, tone, note }). Icons follow the project's icon library (lucide, tabler, hugeicons, phosphor or remixicon); faces can also use emoji. On phones, a pick opens a drawer with the note and Send.",
+        registryDependencies: ["button", "textarea", "drawer"],
         docs: EMOJI_FEEDBACK_DOCS,
         files: filesFor("feedback"),
       },

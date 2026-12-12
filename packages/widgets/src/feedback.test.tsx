@@ -693,3 +693,114 @@ test("word glyphs read as labels, while emoji glyphs grow and stay grey until pi
   assert.match(emoji, /\btext-lg\b/);
   assert.match(emoji, /\bgrayscale\b/);
 });
+
+// A phone-width screen, for the drawer tests. Only the widget's own query
+// matches, so a changed breakpoint fails them.
+const realMatchMedia = window.matchMedia;
+afterEach(() => {
+  window.matchMedia = realMatchMedia;
+});
+function emulatePhone() {
+  window.matchMedia = ((query: string) => ({
+    matches: query === "(max-width: 767px)",
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+  })) as unknown as typeof window.matchMedia;
+}
+
+function DrawerWidget(
+  props: Partial<FeedbackProps> & { sent?: FeedbackSubmission[] },
+) {
+  const { sent = [], ...rest } = props;
+  return (
+    <Feedback onSubmit={(feedback) => void sent.push(feedback)} {...rest}>
+      <FeedbackTitle>How was this page?</FeedbackTitle>
+      <FeedbackDescription>We read every note.</FeedbackDescription>
+      <FeedbackFaces />
+      <FeedbackNote placeholder="Tell us more" />
+      <FeedbackError />
+      <FeedbackFooter>
+        <FeedbackCancel />
+        <FeedbackSend />
+      </FeedbackFooter>
+      <FeedbackThanks />
+    </Feedback>
+  );
+}
+
+test("in the drawer, a pick opens a dialog named by the title that holds the note and Send", async () => {
+  emulatePhone();
+  const sent: FeedbackSubmission[] = [];
+  render(<DrawerWidget sent={sent} />);
+  assert.equal(screen.queryByRole("dialog"), null);
+
+  fireEvent.click(screen.getByRole("radio", { name: "Bad" }));
+  const dialog = await screen.findByRole("dialog", {
+    name: "How was this page?",
+  });
+  assert.equal(dialog.getAttribute("aria-describedby") !== null, true);
+  // The page keeps only the question and the choices.
+  const page = document.querySelector<HTMLElement>('[data-slot="feedback"]')!;
+  assert.equal(page.querySelector('[data-slot="feedback-note"]'), null);
+  assert.equal(page.querySelector('[data-slot="feedback-send"]'), null);
+  assert.equal(page.dataset.expanded, "false");
+
+  const note = dialog.querySelector("textarea")!;
+  fireEvent.change(note, { target: { value: "Too long" } });
+  await act(async () => {
+    fireEvent.click(
+      dialog.querySelector<HTMLButtonElement>('[data-slot="feedback-send"]')!,
+    );
+  });
+  assert.deepEqual(sent, [
+    { value: 2, label: "Bad", tone: "negative", note: "Too long" },
+  ]);
+  // The thank-you shows in the drawer, and waits on the page for it to close.
+  assert.ok(dialog.querySelector('[data-slot="feedback-thanks"]'));
+  assert.ok(page.querySelector('[data-slot="feedback-thanks"]'));
+});
+
+test("closing the drawer undoes the pick without sending", async () => {
+  emulatePhone();
+  const sent: FeedbackSubmission[] = [];
+  render(<DrawerWidget sent={sent} />);
+  fireEvent.click(screen.getByRole("radio", { name: "Great" }));
+  const dialog = await screen.findByRole("dialog");
+  fireEvent.keyDown(dialog, { key: "Escape" });
+  await act(async () => {});
+  const page = document.querySelector<HTMLElement>('[data-slot="feedback"]')!;
+  assert.equal(page.dataset.state, "idle");
+  assert.deepEqual(sent, []);
+});
+
+test("a default value leaves the drawer shut until someone picks", () => {
+  emulatePhone();
+  render(<DrawerWidget defaultValue={4} />);
+  assert.equal(screen.queryByRole("dialog"), null);
+});
+
+test("submitOnPick sends in place and never opens the drawer", async () => {
+  emulatePhone();
+  const sent: FeedbackSubmission[] = [];
+  render(<DrawerWidget sent={sent} submitOnPick />);
+  await act(async () => {
+    fireEvent.click(screen.getByRole("radio", { name: "Good" }));
+  });
+  assert.equal(screen.queryByRole("dialog"), null);
+  assert.equal(sent.length, 1);
+});
+
+test("tablets and desktops keep the note in place, and drawer={false} does on phones", () => {
+  const { unmount } = render(<DrawerWidget />);
+  fireEvent.click(screen.getByRole("radio", { name: "Bad" }));
+  assert.equal(screen.queryByRole("dialog"), null);
+  assert.ok(screen.getByRole("textbox", { name: "Note" }));
+  unmount();
+
+  emulatePhone();
+  render(<DrawerWidget drawer={false} />);
+  fireEvent.click(screen.getByRole("radio", { name: "Bad" }));
+  assert.equal(screen.queryByRole("dialog"), null);
+  assert.ok(screen.getByRole("textbox", { name: "Note" }));
+});

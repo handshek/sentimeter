@@ -377,6 +377,15 @@ Two layouts share every part and state:
   compact choices. A negative choice opens it into a card with the comment and
   the same action strip, with compact buttons on the right; Cancel or a sent
   response collapses it back to a bar. The description is not shown inline.
+- **Drawer** (`drawer="auto"`, the default) takes over both layouts under
+  768 px: the page keeps the question and the choices,
+  and a pick opens a shadcn Drawer with the whole card at touch size (48 px
+  choices, a 16 px note so iOS doesn't zoom, an equal 44 px Cancel and Send
+  pair). The spinner and the thank-you show in the drawer, which closes two
+  seconds after the send and leaves the thank-you on the page. Swiping it
+  down is Cancel. Tablets keep the card in place: a bottom sheet that wide is
+  far bigger than a short form.
+  <!-- 2026-12-12, on a 640 px bottom sheet on an 820 px tablet: "that is horrendous… I don't think this needs to be a fucking sheet here… how about we just leave them as a simple card?" Earlier, "anything narrower, pretty much like a phone or a tablet, should do." On closing right after Send: "Isn't that bad UX? Ideally, shouldn't we see a loading spinner right inside this drawer and then see the final success message?" -->
 
 A pick that asks for no note waits for Send: the inline bar shows a round
 check after the choices, the card opens its action strip. Only
