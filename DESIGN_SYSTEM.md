@@ -278,23 +278,28 @@ The widget has two layouts, the stacked grouped card and the inline bar, and
 one theme recipe. Installed widgets read their host application's
 shadcn theme; they do not install Sentimeter's site stylesheet, change the
 host's global palette, or fetch fonts. For the compound widgets, runtime
-recipes in `design-system.ts` remain authoritative. Emoji Feedback is the
-exception: it follows its own section below.
+recipes in `design-system.ts` remain authoritative. The Feedback primitive is
+the exception: it follows its own section below.
 
-### Emoji Feedback primitive
+### Feedback primitive
 
-`packages/widgets/src/emoji-feedback.tsx` is a one-file parts primitive with
-`variant="card"` (default) and `variant="inline"`. The sections after this one
-describe the compound widgets that are not rebuilt yet (stars, thumbs, NPS,
-form, survey): their `layout` prop, `followUp`, `--feedback-*` tokens, equal
+`packages/widgets/src/feedback.tsx` is a one-file parts primitive with
+`variant="card"` (default) and `variant="inline"`. Its picker is the only part
+that changes between widgets: `FeedbackFaces`, `FeedbackStars`, and
+`FeedbackThumbs` are presets of `FeedbackChoices`, and every choice is
+`{ value, label, tone }` with any glyph. Stars fill every choice up to the
+pick. Every class that differs between card and inline lives in the file's
+`layouts` table, and `/spec` checks the two against each other in a browser.
+The sections after this one describe the compound widgets that are not rebuilt
+yet (NPS, form, survey): their `layout` prop, `followUp`, `--feedback-*` tokens, equal
 Cancel/Send pair, 6 / 12 / 16 rhythm, and "Try again" do not apply here.
 
-| Part    | Card                                                                                                                        | Inline                                                                |
-| ------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Surface | `bg-card ring-1 ring-foreground/8`, `rounded-xl`, `shadow-xs`, `max-w-84`                                                   | Same edge, `rounded-full`, `shadow-sm`; opens into a `rounded-xl` box |
-| Insets  | `px-2 pt-2 pb-3`: controls 8 px from the sides, text 16 px (`px-2` again on text parts)                                     | Title `ps-4`, faces `pe-2`, note `px-2`                               |
-| Faces   | One `border-input` outline split by `border-border` dividers, 40 px cells with a 44 px hit area, 16 px icons, note attached | 32 px circles with a 44 px hit area, 16 px icons                      |
-| Footer  | `bg-muted/60` band, no line above it; ghost Cancel beside `size="sm"` Send                                                  | `border-t bg-muted/50` band, same buttons                             |
+| Part    | Card                                                                                                                                            | Inline                                                                |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Surface | `bg-card ring-1 ring-foreground/8`, `rounded-xl`, `shadow-xs`, `max-w-84`                                                                       | Same edge, `rounded-full`, `shadow-sm`; opens into a `rounded-xl` box |
+| Insets  | `px-3 pt-2 pb-3`: controls 12 px from the sides, text 20 px (`px-2` again on text parts); the title's line height makes the 8 px top read as 13 | Title `ps-4`, faces `pe-2`, note `px-2`                               |
+| Choices | One `border-input` outline split by `border-border` dividers, 40 px cells with a 44 px hit area, 16 px icons, note attached                     | 32 px circles with a 44 px hit area, 16 px icons                      |
+| Footer  | `bg-muted/60` band, no line above it; ghost Cancel beside `size="sm"` Send                                                                      | `border-t bg-muted/50` band, same buttons                             |
 
 Each rule below traces to the user's own words, quoted in its comment.
 
@@ -448,21 +453,21 @@ Tailwind `dark` variant.
 ### Usage and overrides
 
 ```tsx
-import { StarRating } from "@workspace/widgets";
+import { NpsScore } from "@workspace/widgets";
 
-<StarRating
-  title="How was your experience?"
+<NpsScore
+  title="How likely are you to recommend us?"
   description="Your feedback helps us improve."
 />;
 ```
 
-Emoji Feedback is the first widget rebuilt as a one-file parts primitive
-(`packages/widgets/src/emoji-feedback.tsx`, installed at
-`components/ui/emoji-feedback.tsx`). It does not use the `--feedback-*` tokens:
+Emoji Feedback, Star Rating and Like / Dislike are one parts primitive
+(`packages/widgets/src/feedback.tsx`, installed at
+`components/ui/feedback.tsx`). It does not use the `--feedback-*` tokens:
 it styles itself with the host's shadcn tokens, follows the host icon library
 through `IconPlaceholder`, and exposes `data-state`, `data-variant` and
 `data-note` for overrides. Its look and rules are in
-[Emoji Feedback primitive](#emoji-feedback-primitive).
+[Feedback primitive](#feedback-primitive).
 
 The workspace import above is for Sentimeter's own app. In an installed project,
 use the component path generated by the shadcn registry.
@@ -471,7 +476,7 @@ Use `className` for placement and width. Use the typed `style` prop for a
 deliberate scoped token override:
 
 ```tsx
-<StarRating
+<NpsScore
   style={{
     "--feedback-heading-font": "var(--font-heading)",
     "--feedback-font": "var(--font-sans)",

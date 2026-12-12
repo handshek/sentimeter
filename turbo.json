@@ -14,6 +14,7 @@
         "CLERK_SECRET_KEY",
         "HOSTED_ANALYTICS",
         "INSTALL_COMMANDS",
+        "SENTIMETER_SPEC",
         "WAITLIST_SECRET",
         "NODE_ENV",
         "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY",

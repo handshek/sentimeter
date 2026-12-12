@@ -24,7 +24,7 @@ test("every launch widget has a complete, compatible registry install", () => {
   ]);
 
   const emoji = getWidgetDoc("emoji-feedback")!.installMetadata;
-  expect(emoji.targetFiles).toEqual(["components/ui/emoji-feedback.tsx"]);
+  expect(emoji.targetFiles).toEqual(["components/ui/feedback.tsx"]);
   expect(emoji.sharedFolder).toBe("");
   expect(emoji.shadcnDependencies).toEqual(["button", "textarea"]);
   expect(emoji.packageDependencies).toEqual([]);
@@ -63,9 +63,9 @@ test("install metadata names each widget's own file, plus the Feedback Form that
       ]),
     ),
   ).toEqual({
-    "emoji-feedback": ["components/ui/emoji-feedback.tsx"],
-    "like-dislike": ["components/sentimeter/like-dislike.tsx"],
-    "star-rating": ["components/sentimeter/star-rating.tsx"],
+    "emoji-feedback": ["components/ui/feedback.tsx"],
+    "like-dislike": ["components/ui/feedback.tsx"],
+    "star-rating": ["components/ui/feedback.tsx"],
     nps: ["components/sentimeter/nps-score.tsx"],
     "feedback-form": ["components/sentimeter/feedback-form.tsx"],
     survey: ["components/sentimeter/survey.tsx"],
@@ -88,7 +88,7 @@ test("generated examples keep submission options and stay free of hosted details
     ),
   ).toEqual({
     "emoji-feedback": false,
-    "like-dislike": true,
+    "like-dislike": false,
     "star-rating": false,
     nps: false,
     "feedback-form": false,
@@ -98,7 +98,10 @@ test("generated examples keep submission options and stay free of hosted details
     "selection-feedback": false,
   });
   expect(getWidgetMarkdown(getWidgetDoc("like-dislike")!)).toContain(
-    'layout="inline"',
+    "<FeedbackThumbs />",
+  );
+  expect(getWidgetMarkdown(getWidgetDoc("star-rating")!)).toContain(
+    "<FeedbackStars />",
   );
   for (const widget of widgetDocs) {
     const example = getUsageSnippet(

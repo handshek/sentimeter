@@ -52,41 +52,29 @@ test("local demo submits without a request and resets selection with keyboard fo
 
   try {
     const view = render(<WidgetDemo widget={starDoc} />);
-    const reaction = screen
-      .getAllByRole("button")
-      .find((button) => button.hasAttribute("aria-pressed"))!;
-    fireEvent.click(reaction);
-    expect(reaction.getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    const checked = () =>
+      (screen.getAllByRole("radio") as HTMLInputElement[]).filter(
+        (radio) => radio.checked,
+      );
+    fireEvent.click(screen.getByRole("radio", { name: "4 stars" }));
+    expect(checked().map((radio) => radio.value)).toEqual(["4"]);
+    fireEvent.click(screen.getByRole("button", { name: /Send/ }));
     await screen.findByText(THANKS);
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
-    const firstReaction = screen
-      .getAllByRole("button")
-      .find((button) => button.hasAttribute("aria-pressed"))!;
-    expect(firstReaction.getAttribute("aria-pressed")).toBe("false");
-    expect(document.activeElement).toBe(firstReaction);
-    fireEvent.click(firstReaction);
+    const firstStar = screen.getAllByRole("radio")[0]!;
+    expect(checked()).toHaveLength(0);
+    expect(document.activeElement).toBe(firstStar);
+    fireEvent.click(firstStar);
     view.rerender(<WidgetDemo widget={starDoc} options={{ size: "lg" }} />);
-    expect(
-      screen
-        .getAllByRole("button")
-        .filter((button) => button.getAttribute("aria-pressed") === "true"),
-    ).toHaveLength(0);
-    const resizedReaction = screen
-      .getAllByRole("button")
-      .find((button) => button.hasAttribute("aria-pressed"))!;
-    fireEvent.click(resizedReaction);
+    expect(checked()).toHaveLength(0);
+    fireEvent.click(screen.getAllByRole("radio")[0]!);
     view.rerender(
       <WidgetDemo
         widget={starDoc}
         options={{ size: "lg", layout: "inline" }}
       />,
     );
-    expect(
-      screen
-        .getAllByRole("button")
-        .filter((button) => button.getAttribute("aria-pressed") === "true"),
-    ).toHaveLength(0);
+    expect(checked()).toHaveLength(0);
     expect(requests).toBe(0);
   } finally {
     globalThis.fetch = originalFetch;
@@ -99,19 +87,17 @@ test("copy failure offers the exact text and never claims success; retry announc
     configurable: true,
     value: {
       async writeText(text: string) {
-        expect(text).toBe("bunx shadcn@latest add @sentimeter/emoji-feedback");
+        expect(text).toBe("bunx shadcn@latest add @sentimeter/feedback");
         if (++attempts === 1) throw new Error("Clipboard permission denied");
       },
     },
   });
-  render(
-    <CopyButton text="bunx shadcn@latest add @sentimeter/emoji-feedback" />,
-  );
+  render(<CopyButton text="bunx shadcn@latest add @sentimeter/feedback" />);
   fireEvent.click(screen.getByRole("button", { name: "Copy code" }));
   await screen.findByRole("alert");
   expect(screen.queryByRole("button", { name: "Copied" })).toBeNull();
   expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe(
-    "bunx shadcn@latest add @sentimeter/emoji-feedback",
+    "bunx shadcn@latest add @sentimeter/feedback",
   );
 
   fireEvent.click(screen.getByRole("button", { name: "Copy code" }));
@@ -140,8 +126,8 @@ test("a package manager chosen once is used by every install command, including 
   try {
     render(
       <>
-        <WidgetInstallCommand commands={getInstallCommands("emoji-feedback")} />
-        <WidgetInstallCommand commands={getInstallCommands("star-rating")} />
+        <WidgetInstallCommand commands={getInstallCommands("feedback")} />
+        <WidgetInstallCommand commands={getInstallCommands("nps")} />
       </>,
     );
     fireEvent.mouseDown(screen.getAllByRole("tab", { name: "pnpm" })[0]!, {
@@ -149,17 +135,15 @@ test("a package manager chosen once is used by every install command, including 
     });
     expect(
       screen.getByText(
-        `pnpm dlx shadcn@latest add "${REGISTRY_BASE_URL}/star-rating.json"`,
+        `pnpm dlx shadcn@latest add "${REGISTRY_BASE_URL}/nps.json"`,
       ),
     ).toBeTruthy();
 
     cleanup();
-    render(
-      <WidgetInstallCommand commands={getInstallCommands("like-dislike")} />,
-    );
+    render(<WidgetInstallCommand commands={getInstallCommands("survey")} />);
     expect(
       screen.getByText(
-        `pnpm dlx shadcn@latest add "${REGISTRY_BASE_URL}/like-dislike.json"`,
+        `pnpm dlx shadcn@latest add "${REGISTRY_BASE_URL}/survey.json"`,
       ),
     ).toBeTruthy();
   } finally {
@@ -179,9 +163,7 @@ test("a new package manager choice still applies when storage rejects writes", (
     },
   });
   try {
-    render(
-      <WidgetInstallCommand commands={getInstallCommands("star-rating")} />,
-    );
+    render(<WidgetInstallCommand commands={getInstallCommands("nps")} />);
     fireEvent.mouseDown(screen.getByRole("tab", { name: "pnpm" }), {
       button: 0,
     });
@@ -275,7 +257,7 @@ test("an example renders its code live and prints the same code", () => {
     button: 0,
   });
   expect(example.textContent).toContain(
-    '<EmojiFeedbackNote when="negative" placeholder="What went wrong?" />',
+    '<FeedbackNote when="negative" placeholder="What went wrong?" />',
   );
 });
 
@@ -286,11 +268,11 @@ test("every emoji example has a live preview", () => {
     );
     expect(
       view.container.querySelector(
-        '[data-slot="emoji-feedback"], [data-slot="emoji-feedback-faces"]',
+        '[data-slot="feedback"], [data-slot="feedback-choices"]',
       ),
     ).toBeTruthy();
     const title = example.code.match(
-      /<EmojiFeedbackTitle>(.+)<\/EmojiFeedbackTitle>/,
+      /<FeedbackTitle>(.+)<\/FeedbackTitle>/,
     )?.[1];
     if (title) expect(view.container.textContent).toContain(title);
     view.unmount();

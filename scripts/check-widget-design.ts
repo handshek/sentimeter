@@ -435,7 +435,7 @@ export function inspectWidgetDesign(
     );
   }
 
-  // A picked face shows a neutral tint; primary belongs to Send and focus.
+  // A picked choice shows a neutral tint; primary belongs to Send and focus.
   function inspectFacePick(element: ts.JsxOpeningLikeElement) {
     const slot = element.attributes.properties.find(
       (attribute) =>
@@ -443,7 +443,7 @@ export function inspectWidgetDesign(
         attribute.name.getText(parsed) === "data-slot" &&
         attribute.initializer !== undefined &&
         ts.isStringLiteral(attribute.initializer) &&
-        /-face$/.test(attribute.initializer.text),
+        /-(face|choice)$/.test(attribute.initializer.text),
     );
     if (!slot) return;
     const subtree = ts.isJsxOpeningElement(element) ? element.parent : element;
@@ -476,7 +476,7 @@ export function inspectWidgetDesign(
       report(
         element,
         "widget/face-pick",
-        "Show a picked face with a neutral tint such as has-checked:bg-foreground/10, not the primary color.",
+        "Show a picked choice with a neutral tint such as has-checked:bg-foreground/10, not the primary color.",
       );
   }
 
