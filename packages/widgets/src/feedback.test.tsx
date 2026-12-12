@@ -700,7 +700,7 @@ const realMatchMedia = window.matchMedia;
 afterEach(() => {
   window.matchMedia = realMatchMedia;
 });
-function onPhone() {
+function emulatePhone() {
   window.matchMedia = ((query: string) => ({
     matches: query === "(max-width: 767px)",
     media: query,
@@ -730,7 +730,7 @@ function DrawerWidget(
 }
 
 test("in the drawer, a pick opens a dialog named by the title that holds the note and Send", async () => {
-  onPhone();
+  emulatePhone();
   const sent: FeedbackSubmission[] = [];
   render(<DrawerWidget sent={sent} />);
   assert.equal(screen.queryByRole("dialog"), null);
@@ -762,7 +762,7 @@ test("in the drawer, a pick opens a dialog named by the title that holds the not
 });
 
 test("closing the drawer undoes the pick without sending", async () => {
-  onPhone();
+  emulatePhone();
   const sent: FeedbackSubmission[] = [];
   render(<DrawerWidget sent={sent} />);
   fireEvent.click(screen.getByRole("radio", { name: "Great" }));
@@ -775,13 +775,13 @@ test("closing the drawer undoes the pick without sending", async () => {
 });
 
 test("a default value leaves the drawer shut until someone picks", () => {
-  onPhone();
+  emulatePhone();
   render(<DrawerWidget defaultValue={4} />);
   assert.equal(screen.queryByRole("dialog"), null);
 });
 
 test("submitOnPick sends in place and never opens the drawer", async () => {
-  onPhone();
+  emulatePhone();
   const sent: FeedbackSubmission[] = [];
   render(<DrawerWidget sent={sent} submitOnPick />);
   await act(async () => {
@@ -798,7 +798,7 @@ test("tablets and desktops keep the note in place, and drawer={false} does on ph
   assert.ok(screen.getByRole("textbox", { name: "Note" }));
   unmount();
 
-  onPhone();
+  emulatePhone();
   render(<DrawerWidget drawer={false} />);
   fireEvent.click(screen.getByRole("radio", { name: "Bad" }));
   assert.equal(screen.queryByRole("dialog"), null);
