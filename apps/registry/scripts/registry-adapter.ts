@@ -637,6 +637,9 @@ export function HostSurveyExample() {
                 "@/components/ui/dialog": [
                   path.join(uiRoot, "components", "dialog.tsx"),
                 ],
+                "@/components/ui/drawer": [
+                  path.join(uiRoot, "components", "drawer.tsx"),
+                ],
                 "@/components/icon-placeholder": [
                   path.join(uiRoot, "components", "icon-placeholder.tsx"),
                 ],
