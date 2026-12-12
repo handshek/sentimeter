@@ -291,7 +291,7 @@ that changes between widgets: `FeedbackFaces`, `FeedbackStars`, and
 pick. Every class that differs between card and inline lives in the file's
 `layouts` table, and `/spec` checks the two against each other in a browser.
 The sections after this one describe the compound widgets that are not rebuilt
-yet (the old like-dislike and star-rating widgets, NPS, form, survey): their `layout` prop, `followUp`, `--feedback-*` tokens, equal
+yet (NPS, form, survey): their `layout` prop, `followUp`, `--feedback-*` tokens, equal
 Cancel/Send pair, 6 / 12 / 16 rhythm, and "Try again" do not apply here.
 
 | Part    | Card                                                                                                                                            | Inline                                                                |
@@ -453,15 +453,15 @@ Tailwind `dark` variant.
 ### Usage and overrides
 
 ```tsx
-import { StarRating } from "@workspace/widgets";
+import { NpsScore } from "@workspace/widgets";
 
-<StarRating
-  title="How was your experience?"
+<NpsScore
+  title="How likely are you to recommend us?"
   description="Your feedback helps us improve."
 />;
 ```
 
-Emoji Feedback is the first widget rebuilt as a one-file parts primitive
+Emoji Feedback, Star Rating and Like / Dislike are one parts primitive
 (`packages/widgets/src/feedback.tsx`, installed at
 `components/ui/feedback.tsx`). It does not use the `--feedback-*` tokens:
 it styles itself with the host's shadcn tokens, follows the host icon library
@@ -476,7 +476,7 @@ Use `className` for placement and width. Use the typed `style` prop for a
 deliberate scoped token override:
 
 ```tsx
-<StarRating
+<NpsScore
   style={{
     "--feedback-heading-font": "var(--font-heading)",
     "--feedback-font": "var(--font-sans)",

@@ -8,7 +8,7 @@ get Sentimeter.
 
 ## Sub-features
 
-- `registry-items`: the components `feedback`, `like-dislike`, `star-rating`, `nps`, `feedback-form` and `survey`, the shared `feedback-system`, the blocks (such as `floating-feedback`), and the `registry` index return `200 application/json`.
+- `registry-items`: the components `feedback`, `nps`, `feedback-form` and `survey`, the shared `feedback-system`, the blocks (such as `floating-feedback`), and the `registry` index return `200 application/json`.
 - `registry-shape`: a widget item is `type: "registry:block"` with one file and `registryDependencies` pointing at `feedback-system`. `feedback-system` carries the shared files and depends on `button`, `textarea`, `label` and `lucide-react`. A block depends on a widget item plus shadcn primitives.
 - `registry-missing`: unknown names return `404`.
 - `registry-install`: `shadcn add` into a host project gives code that type-checks.

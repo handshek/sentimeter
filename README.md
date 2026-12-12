@@ -20,8 +20,8 @@ Start with a React + TypeScript + Tailwind app configured for
 bunx shadcn@latest add "https://registry.handshek.workers.dev/r/feedback.json"
 ```
 
-Also available: [Like / Dislike](https://try-sentimeter.vercel.app/components/like-dislike)
-and [Star Rating](https://try-sentimeter.vercel.app/components/star-rating).
+The same file also does [Star Rating](https://try-sentimeter.vercel.app/components/star-rating)
+and [Like / Dislike](https://try-sentimeter.vercel.app/components/like-dislike).
 Docs include Bun, pnpm, npm, and Yarn commands, live previews, and exact files.
 
 Emoji Feedback installs as one file, `components/ui/feedback.tsx`, next
@@ -96,7 +96,10 @@ inline bar, and swap in your own glyphs:
 
 ```tsx
 <Feedback variant="inline">…</Feedback>
-<StarRating glyph={{ glyph: "❤️", label: "heart" }} />
+<FeedbackThumbs>
+  <FeedbackChoice value={1} label="Fresh">🍌</FeedbackChoice>
+  <FeedbackChoice value={2} label="Rotten">🍅</FeedbackChoice>
+</FeedbackThumbs>
 ```
 
 The widget downloads no fonts and ships no stylesheet.
@@ -123,8 +126,7 @@ existing `components.json` to enable namespaced installation:
 }
 ```
 
-Then use `bunx shadcn@latest add @sentimeter/feedback` (or
-`@sentimeter/like-dislike` / `@sentimeter/star-rating`). Full-URL installation
+Then use `bunx shadcn@latest add @sentimeter/feedback`. Full-URL installation
 works without namespace configuration. Use
 [shadcn's existing MCP integration](https://ui.shadcn.com/docs/mcp); no custom
 Sentimeter MCP server is required.
