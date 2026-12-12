@@ -377,6 +377,10 @@ Two layouts share every part and state:
   compact choices. A negative choice opens it into a card with the comment and
   the same action strip, with compact buttons on the right; Cancel or a sent
   response collapses it back to a bar. The description is not shown inline.
+  Where the bar has no room for one line, the whole row of choices drops under
+  the question, never one choice at a time, and the bar takes the open bar's
+  corners instead of a pill's. This is the pattern synccn's feedback widget and
+  shadcn's responsive Field use.
 
 A pick that asks for no note waits for Send: the inline bar shows a round
 check after the choices, the card opens its action strip. Only
