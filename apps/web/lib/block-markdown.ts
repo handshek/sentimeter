@@ -15,9 +15,9 @@ const blockBehavior: Record<BlockDocConfig["slug"], string> = {
   "error-feedback":
     "Install into a Next.js App Router app. The default export receives error and reset from Next.js. Try again calls reset. The form asks What were you trying to do? Your app owns saving feedback and any error correlation.",
   "was-this-helpful":
-    "Place the inline LikeDislike rating after a docs page, help article, or AI answer. It asks Was this helpful? A thumbs-down opens an optional follow-up; a thumbs-up submits immediately.",
+    "Place the inline thumbs after a docs page, help article, or AI answer. It asks Was this helpful? A thumbs-down opens an optional note; a thumbs-up shows Send alone.",
   "after-task-rating":
-    "The host controls when this block mounts, such as after checkout completes. It shows Order placed and asks How was checkout? A negative emoji opens an optional follow-up; other ratings submit immediately.",
+    "The host controls when this block mounts, such as after checkout completes. It shows Order placed and asks How was checkout? Awful or Bad opens an optional note; other faces show Send alone.",
   "cancel-flow-survey":
     "The dialog asks Cancel your Pro plan? and shows the plan end date and cancellation reasons. Keep my plan closes the dialog without cancelling. The host owns the actual cancel action through a callback. Survey onSkip and onDone dismiss the dialog; neither callback cancels a subscription by itself.",
 };

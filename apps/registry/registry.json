@@ -114,38 +114,6 @@
       ]
     },
     {
-      "name": "like-dislike",
-      "type": "registry:block",
-      "title": "Like Dislike",
-      "description": "Thumbs up or thumbs down feedback widget.",
-      "registryDependencies": [
-        "https://registry.handshek.workers.dev/r/feedback-system.json"
-      ],
-      "files": [
-        {
-          "path": ".generated/sentimeter/like-dislike.tsx",
-          "type": "registry:component",
-          "target": "components/sentimeter/like-dislike.tsx"
-        }
-      ]
-    },
-    {
-      "name": "star-rating",
-      "type": "registry:block",
-      "title": "Star Rating",
-      "description": "Five-star rating feedback widget.",
-      "registryDependencies": [
-        "https://registry.handshek.workers.dev/r/feedback-system.json"
-      ],
-      "files": [
-        {
-          "path": ".generated/sentimeter/star-rating.tsx",
-          "type": "registry:component",
-          "target": "components/sentimeter/star-rating.tsx"
-        }
-      ]
-    },
-    {
       "name": "nps",
       "type": "registry:block",
       "title": "NPS",
@@ -307,7 +275,7 @@
       "title": "Was this helpful?",
       "description": "Inline thumbs feedback below docs, help articles, or AI answers.",
       "registryDependencies": [
-        "https://registry.handshek.workers.dev/r/like-dislike.json"
+        "https://registry.handshek.workers.dev/r/feedback.json"
       ],
       "files": [
         {

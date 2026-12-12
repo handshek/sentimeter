@@ -14,8 +14,6 @@ export type SourceMapping = Readonly<{
   item:
     | "feedback-system"
     | "feedback"
-    | "like-dislike"
-    | "star-rating"
     | "nps"
     | "feedback-form"
     | "survey"
@@ -155,18 +153,6 @@ export const SOURCE_MAPPINGS: readonly SourceMapping[] = [
     target: "components/ui/feedback.tsx",
     type: "registry:ui",
     item: "feedback",
-  },
-  {
-    source: "like-dislike.tsx",
-    staged: "like-dislike.tsx",
-    target: "components/sentimeter/like-dislike.tsx",
-    item: "like-dislike",
-  },
-  {
-    source: "star-rating.tsx",
-    staged: "star-rating.tsx",
-    target: "components/sentimeter/star-rating.tsx",
-    item: "star-rating",
   },
   {
     source: "nps-score.tsx",
@@ -341,22 +327,6 @@ export function createExpectedRegistry(
         files: filesFor("feedback"),
       },
       {
-        name: "like-dislike",
-        type: "registry:block",
-        title: "Like Dislike",
-        description: "Thumbs up or thumbs down feedback widget.",
-        registryDependencies: [`${REGISTRY_BASE_URL}/feedback-system.json`],
-        files: filesFor("like-dislike"),
-      },
-      {
-        name: "star-rating",
-        type: "registry:block",
-        title: "Star Rating",
-        description: "Five-star rating feedback widget.",
-        registryDependencies: [`${REGISTRY_BASE_URL}/feedback-system.json`],
-        files: filesFor("star-rating"),
-      },
-      {
         name: "nps",
         type: "registry:block",
         title: "NPS",
@@ -457,7 +427,7 @@ export function createExpectedRegistry(
         title: "Was this helpful?",
         description:
           "Inline thumbs feedback below docs, help articles, or AI answers.",
-        registryDependencies: [`${REGISTRY_BASE_URL}/like-dislike.json`],
+        registryDependencies: [`${REGISTRY_BASE_URL}/feedback.json`],
         files: filesFor("was-this-helpful"),
       },
       {
