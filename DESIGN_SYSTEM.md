@@ -382,9 +382,11 @@ A pick that asks for no note waits for Send: the inline bar shows a round
 check after the choices, the card opens its action strip. Only
 `followUp="never"` sends on the pick itself.
 
-The stacked rhythm is 6 / 12 / 16 px: 6 between question and description, 12
-between groups, and a 16 px card inset. The action strip is full bleed, with a
-hairline above it.
+The stacked rhythm is 0 / 8 / 12 px: the question and description line boxes
+touch, 8 between groups, and a 12 px card inset. Line height pads the touching
+pair to about 9 px from the question's baseline to the description's capitals,
+under the 12.5 px from the description to the choices, so the two read as one
+header. The action strip is full bleed, with a hairline above it.
 
 | Part           | Contract                                                                                                      |
 | -------------- | ------------------------------------------------------------------------------------------------------------- |
