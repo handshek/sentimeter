@@ -836,6 +836,9 @@ type FeedbackChoiceProps = Omit<React.ComponentProps<"label">, "children"> & {
   children?: React.ReactNode;
 };
 
+// Words such as "Yes" read at the title's size; only emoji glyphs grow.
+const EMOJI = /\p{Extended_Pictographic}/u;
+
 function FeedbackChoice({
   value,
   label: labelProp,
@@ -903,7 +906,9 @@ function FeedbackChoice({
             "pointer-events-none flex items-center justify-center transition-transform duration-120 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
             choices.pressable && "group-active/choice:scale-90",
             typeof glyph === "string" &&
-              "text-lg leading-none grayscale group-hover/choice:grayscale-0 group-has-checked/choice:grayscale-0",
+              (EMOJI.test(glyph)
+                ? "text-lg leading-none grayscale group-hover/choice:grayscale-0 group-has-checked/choice:grayscale-0"
+                : "font-medium"),
           )}
         >
           {glyph}

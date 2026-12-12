@@ -51,12 +51,12 @@ ${commands ? packageManagers.map((manager) => `### ${manager}\n\n${code("sh", co
 
 Adds one file: ${metadata.targetFiles.map((path) => `\`${path}\``).join(", ")}.
 shadcn dependencies: ${metadata.shadcnDependencies.join(", ")}. No other packages.
-The faces use the project's shadcn icon library (iconLibrary in components.json: lucide, tabler, hugeicons, phosphor or remixicon). For any other setup, pass emoji with <FeedbackFaces variant="emoji" /> or your own FeedbackChoice children.
+The built-in icons follow the project's shadcn icon library (iconLibrary in components.json: lucide, tabler, hugeicons, phosphor or remixicon). For any other setup, pass emoji with <FeedbackFaces variant="emoji" /> or your own FeedbackChoice children.
 
 ## Usage
 
 Compose the parts you want, in the order you want, and delete the rest.
-Swap <FeedbackFaces /> for <FeedbackStars /> or <FeedbackThumbs /> to change the picker; every other part stays the same. For your own picker, write <FeedbackChoices> with a <FeedbackChoice value label tone> per answer and any glyph as its child.
+Swap the picker part, <FeedbackFaces />, <FeedbackStars /> or <FeedbackThumbs />, to change what people pick; every other part stays the same. For your own picker, write <FeedbackChoices> with a <FeedbackChoice value label tone> per answer and any glyph as its child.
 
 ${code("tsx", primitive.previewCode.card)}
 

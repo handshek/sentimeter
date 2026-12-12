@@ -2,12 +2,7 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import {
-  LikeDislike,
-  StarRating,
-  type WidgetSize,
-  type WidgetFollowUp,
-} from "@workspace/widgets";
+import { type WidgetSize, type WidgetFollowUp } from "@workspace/widgets";
 import { Button } from "@workspace/ui/components/button";
 import { Label } from "@workspace/ui/components/label";
 import {
@@ -51,12 +46,12 @@ function SubmissionSpecimen() {
   return (
     <div className="grid items-start gap-8 lg:grid-cols-2">
       <div className="ds-inset flex min-w-0 flex-col items-center gap-4 px-3 py-4 sm:p-6">
-        <StarRating
+        <ComposedEmojiFeedback
           key={instance}
+          picker="stars"
           title="How did the release go?"
           description="Every detail helps us improve the next one."
-          followUp="always"
-          submit={submit}
+          onSubmit={submit}
         />
         <Button
           variant="ghost"
@@ -152,20 +147,36 @@ function GlyphSpecimen() {
         />
       </div>
       <div className="ds-inset flex min-w-0 justify-center px-3 py-5 sm:p-5">
-        <StarRating
+        <ComposedEmojiFeedback
+          picker="stars"
           title="Rate this recipe"
-          glyph={{ glyph: <Heart aria-hidden="true" />, label: "heart" }}
           className="w-full"
+          faces={[1, 2, 3, 4, 5].map((value) => (
+            <FeedbackChoice
+              key={value}
+              value={value}
+              label={value === 1 ? "1 heart" : `${value} hearts`}
+            >
+              <Heart aria-hidden="true" />
+            </FeedbackChoice>
+          ))}
         />
       </div>
       <div className="ds-inset flex min-w-0 justify-center px-3 py-5 sm:p-5">
-        <LikeDislike
+        <ComposedEmojiFeedback
+          picker="thumbs"
           title="Was the demo useful?"
-          glyphs={[
-            { glyph: <Flame aria-hidden="true" />, label: "Useful" },
-            { glyph: <Snowflake aria-hidden="true" />, label: "Not useful" },
-          ]}
           className="w-full"
+          faces={
+            <>
+              <FeedbackChoice value={1} label="Useful">
+                <Flame aria-hidden="true" />
+              </FeedbackChoice>
+              <FeedbackChoice value={2} label="Not useful">
+                <Snowflake aria-hidden="true" />
+              </FeedbackChoice>
+            </>
+          }
         />
       </div>
     </div>

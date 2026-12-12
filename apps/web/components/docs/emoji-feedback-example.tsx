@@ -10,6 +10,8 @@ import {
   FeedbackFooter,
   FeedbackNote,
   FeedbackSend,
+  FeedbackStars,
+  FeedbackThumbs,
   FeedbackCancel,
   FeedbackThanks,
   FeedbackTitle,
@@ -20,7 +22,17 @@ import {
 import { Button } from "@workspace/ui/components/button";
 import { Label } from "@workspace/ui/components/label";
 import { Textarea } from "@workspace/ui/components/textarea";
-import type { PrimitiveVariant } from "@/lib/emoji-feedback-docs";
+import {
+  pickerTitle,
+  type FeedbackPicker,
+  type PrimitiveVariant,
+} from "@/lib/emoji-feedback-docs";
+
+const pickers = {
+  faces: FeedbackFaces,
+  stars: FeedbackStars,
+  thumbs: FeedbackThumbs,
+} satisfies Record<FeedbackPicker, typeof FeedbackFaces>;
 
 // Docs examples never send anything: a short wait shows the sending state.
 const pretendToSave = () =>
@@ -64,6 +76,30 @@ function StateReporter({
   return null;
 }
 
+function StarsFormExample() {
+  const [saved, setSaved] = useState<string | null>(null);
+  return (
+    <form
+      className="grid w-full max-w-sm gap-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const rating = new FormData(event.currentTarget).get("rating");
+        setSaved(rating ? `rating = "${rating}"` : "No star picked");
+      }}
+    >
+      <Label id="rating">Rate your onboarding</Label>
+      <FeedbackStars name="rating" aria-labelledby="rating" />
+      <Button type="submit">Finish setup</Button>
+      <p
+        role="status"
+        className="ds-caption min-h-4 font-mono text-muted-foreground"
+      >
+        {saved ? `FormData: ${saved}` : null}
+      </p>
+    </form>
+  );
+}
+
 function FormExample() {
   const [saved, setSaved] = useState<string | null>(null);
   return (
@@ -97,12 +133,15 @@ function FormExample() {
 export function EmojiFeedbackExample({
   id,
   variant = "card",
+  picker = "faces",
   onStateChange,
 }: {
   id: string;
   variant?: PrimitiveVariant;
+  picker?: FeedbackPicker;
   onStateChange?: (state: FeedbackState) => void;
 }) {
+  const Picker = pickers[picker];
   const failedOnce = useRef(false);
   const report = <StateReporter onStateChange={onStateChange} />;
   const widget = (
@@ -231,13 +270,72 @@ export function EmojiFeedbackExample({
       );
     case "form":
       return <FormExample />;
+    case "stars-negative":
+      return widget(
+        <>
+          <FeedbackTitle>How was checkout?</FeedbackTitle>
+          <FeedbackStars />
+          <FeedbackNote when="negative" placeholder="What went wrong?" />
+          <Actions />
+        </>,
+      );
+    case "stars-on-pick":
+    case "thumbs-on-pick":
+      return (
+        <Feedback variant="inline" submitOnPick onSubmit={pretendToSave}>
+          {report}
+          <FeedbackTitle>
+            {id === "stars-on-pick" ? "Rate this answer" : "Was this helpful?"}
+          </FeedbackTitle>
+          {id === "stars-on-pick" ? <FeedbackStars /> : <FeedbackThumbs />}
+          <FeedbackError />
+          <FeedbackThanks>Thanks!</FeedbackThanks>
+        </Feedback>
+      );
+    case "stars-form":
+      return <StarsFormExample />;
+    case "thumbs-negative":
+      return widget(
+        <>
+          <FeedbackTitle>Did this answer your question?</FeedbackTitle>
+          <FeedbackThumbs />
+          <FeedbackNote when="negative" placeholder="What was missing?" />
+          <Actions />
+        </>,
+      );
+    case "thumbs-words":
+      return widget(
+        <>
+          <FeedbackTitle>Was this helpful?</FeedbackTitle>
+          <FeedbackThumbs>
+            <FeedbackChoice value={1}>Yes</FeedbackChoice>
+            <FeedbackChoice value={2}>No</FeedbackChoice>
+          </FeedbackThumbs>
+          <FeedbackNote when="negative" placeholder="What was missing?" />
+          <Actions />
+        </>,
+      );
+    case "thumbs-custom":
+      return widget(
+        <>
+          <FeedbackTitle>How was the movie?</FeedbackTitle>
+          <FeedbackThumbs>
+            <FeedbackChoice value={1} label="Fresh">
+              🍌
+            </FeedbackChoice>
+            <FeedbackChoice value={2} label="Rotten">
+              🍅
+            </FeedbackChoice>
+          </FeedbackThumbs>
+          <FeedbackNote placeholder="Tell us more (optional)" />
+          <Actions />
+        </>,
+      );
     default:
       return widget(
         <>
-          <FeedbackTitle>
-            {variant === "inline" ? "Was this helpful?" : "How was this page?"}
-          </FeedbackTitle>
-          <FeedbackFaces />
+          <FeedbackTitle>{pickerTitle[picker][variant]}</FeedbackTitle>
+          <Picker />
           <FeedbackNote placeholder="Tell us more (optional)" />
           <Actions />
         </>,
@@ -252,6 +350,7 @@ export function ComposedEmojiFeedback({
   variant = "card",
   noteWhen = "picked",
   submitOnPick = false,
+  picker = "faces",
   faces,
   className,
   disabled,
@@ -266,6 +365,7 @@ export function ComposedEmojiFeedback({
   noteWhen?: "picked" | "negative" | "always";
   /** Sends each pick at once, with no note or footer. */
   submitOnPick?: boolean;
+  picker?: FeedbackPicker;
   faces?: ReactNode;
   className?: string;
   disabled?: boolean;
@@ -274,6 +374,7 @@ export function ComposedEmojiFeedback({
   onStateChange?: (state: FeedbackState) => void;
   thanks?: ReactNode;
 }) {
+  const Picker = pickers[picker];
   return (
     <Feedback
       variant={variant}
@@ -288,7 +389,7 @@ export function ComposedEmojiFeedback({
       {description ? (
         <FeedbackDescription>{description}</FeedbackDescription>
       ) : null}
-      <FeedbackFaces>{faces}</FeedbackFaces>
+      <Picker>{faces}</Picker>
       <FeedbackNote when={noteWhen} placeholder="Tell us more (optional)" />
       <FeedbackError />
       <FeedbackFooter>

@@ -672,3 +672,24 @@ test("your own choices take any glyph, and their tone decides the note", async (
     { value: 2, label: "Rotten", tone: "negative", note: "" },
   ]);
 });
+
+test("word glyphs read as labels, while emoji glyphs grow and stay grey until picked", () => {
+  render(
+    <Picker
+      sent={[]}
+      picker={
+        <FeedbackThumbs>
+          <FeedbackChoice value={1}>Yes</FeedbackChoice>
+          <FeedbackChoice value={2}>🍅</FeedbackChoice>
+        </FeedbackThumbs>
+      }
+    />,
+  );
+
+  const word = screen.getByText("Yes").className;
+  const emoji = screen.getByText("🍅").className;
+  assert.match(word, /\bfont-medium\b/);
+  assert.doesNotMatch(word, /\btext-lg\b|\bgrayscale\b/);
+  assert.match(emoji, /\btext-lg\b/);
+  assert.match(emoji, /\bgrayscale\b/);
+});

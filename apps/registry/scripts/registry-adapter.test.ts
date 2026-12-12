@@ -277,7 +277,7 @@ describe("Registry Item Adapter", () => {
           await writeFakeShadcnOutput(options);
           builds += 1;
           if (builds !== 2) return;
-          const itemPath = path.join(options.outputRoot, "like-dislike.json");
+          const itemPath = path.join(options.outputRoot, "nps.json");
           const item: unknown = JSON.parse(await readFile(itemPath, "utf8"));
           await writeFile(itemPath, JSON.stringify(item), "utf8");
         },
@@ -326,7 +326,7 @@ describe("Registry Item Adapter", () => {
       "built output fails validation",
       async (options: Parameters<ShadcnBuildAdapter>[0]) => {
         await writeFakeShadcnOutput(options);
-        await rm(path.join(options.outputRoot, "star-rating.json"));
+        await rm(path.join(options.outputRoot, "nps.json"));
       },
       isAdapterError("output_drift"),
     ],
@@ -367,12 +367,12 @@ describe("Registry Item Adapter", () => {
       {
         name: "missing file",
         mutate: (outputRoot) =>
-          rm(path.join(outputRoot, "star-rating.json"), { force: true }),
+          rm(path.join(outputRoot, "nps.json"), { force: true }),
       },
       {
         name: "changed content",
         mutate: async (outputRoot) => {
-          const itemPath = path.join(outputRoot, "like-dislike.json");
+          const itemPath = path.join(outputRoot, "nps.json");
           const item = JSON.parse(await readFile(itemPath, "utf8")) as {
             files: Array<{ content: string }>;
           };

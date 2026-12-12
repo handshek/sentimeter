@@ -33,8 +33,6 @@ apps/registry/.generated/sentimeter/
 │   │   └── use-widget-machine.ts
 │   └── compound/
 ├── feedback.tsx
-├── like-dislike.tsx
-├── star-rating.tsx
 └── nps-score.tsx
 ```
 
