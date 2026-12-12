@@ -3,12 +3,21 @@
 import * as React from "react";
 
 import { Button } from "@workspace/ui/components/button";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerTitle,
+} from "@workspace/ui/components/drawer";
 import { IconPlaceholder } from "@workspace/ui/components/icon-placeholder";
 import { Textarea } from "@workspace/ui/components/textarea";
 import { cn } from "@workspace/ui/lib/utils";
 
 type FeedbackState = "idle" | "picked" | "sending" | "error" | "sent";
 type FeedbackVariant = "card" | "inline";
+/** Where a part renders: the widget on the page, or the drawer a pick opens. */
+type FeedbackLayout = FeedbackVariant | "drawer";
+type FeedbackDrawerMode = "auto" | "always" | "never";
 type FeedbackNoteWhen = "picked" | "negative" | "always";
 
 type FeedbackTone = "negative" | "neutral" | "positive";
@@ -27,6 +36,10 @@ type FeedbackSubmission = FeedbackChoiceData & {
 
 type FeedbackContextValue = {
   variant: FeedbackVariant;
+  layout: FeedbackLayout;
+  /** On the page while the drawer holds the note, error and buttons. */
+  handoff: boolean;
+  drawerOpen: boolean;
   state: FeedbackState;
   /** The picked choice's value, or null before a pick. */
   value: number | null;
@@ -38,7 +51,9 @@ type FeedbackContextValue = {
   noteRequired: boolean;
   submitOnPick: boolean;
   disabled: boolean;
-  ids: { title: string; description: string; error: string };
+  ids: { title: string | undefined; description: string; error: string };
+  /** In the drawer, reports the id its title was given. */
+  captureTitle?: (node: HTMLParagraphElement | null) => void;
   parts: ReadonlySet<string>;
   /** Changes the pick without sending, even with submitOnPick. */
   setValue: (value: number | null) => void;
@@ -275,51 +290,99 @@ const THUMBS: Preset = [
 const enterMotion =
   "animate-in fade-in-0 duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] has-focus-visible:animate-none";
 
-// Every class that differs between the card and the inline bar sits here, side
-// by side, so a change to one layout is made next to the other.
+// The card and the drawer share one segmented row, with the note attached
+// under it.
+const segmented =
+  "grid auto-cols-fr grid-flow-col rounded-lg border border-input bg-card dark:bg-background group-data-[note=open]/feedback:rounded-b-none group-has-[[data-slot=feedback-note]:focus-visible]/feedback:border-ring group-has-[[data-slot=feedback-note]:focus-visible]/feedback:border-b-input group-has-[[data-slot=feedback-note]:focus-visible]/feedback:ring-3 group-has-[[data-slot=feedback-note]:focus-visible]/feedback:ring-ring/50 group-has-[[data-slot=feedback-note]:focus-visible]/feedback:[clip-path:inset(-3px_-3px_0_-3px)]";
+const segment =
+  "border-s border-border first:rounded-s-[inherit] first:border-s-0 last:rounded-e-[inherit] has-focus-visible:ring-inset";
+const attachedNote =
+  "rounded-t-none border-t-0 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:[clip-path:inset(0_-3px_-3px_-3px)]";
+
+// Every class that differs between the card, the inline bar and the drawer
+// sits here, side by side, so a change to one layout is made next to the
+// others.
 const layouts = {
   // The card insets controls 12px from the sides and text 20px; the bar, 8px
-  // and 16px. The card's 12px sides and bottom match the title's visible top,
-  // which its line height pushes about 5px below the 8px padding. The bar's radius is at least half its one-line
+  // and 16px; the drawer, 16px and 20px. The card's 12px sides and bottom
+  // match the title's visible top, which its line height pushes about 5px
+  // below the 8px padding. The bar's radius is at least half its one-line
   // height, so it is still a pill, but not rounded-full, so a title that wraps
-  // to several lines clears the curve.
+  // to several lines clears the curve. The drawer clears the home indicator.
   root: {
     card: "max-w-84 flex-col gap-2 rounded-xl px-3 pt-2 pb-3 shadow-xs data-[state=sent]:justify-center",
     inline:
       "w-fit max-w-sm flex-row flex-wrap items-center gap-x-3 rounded-4xl shadow-sm shadow-black/5 dark:shadow-black/40 data-[expanded=true]:grid data-[expanded=true]:min-w-72 data-[expanded=true]:grid-cols-[minmax(0,1fr)_auto] data-[expanded=true]:rounded-xl",
+    drawer:
+      "flex-col gap-3 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]",
   },
-  title: { card: "px-2", inline: "min-w-0 flex-1 py-2 ps-4" },
+  title: {
+    card: "px-2",
+    inline: "min-w-0 flex-1 py-2 ps-4",
+    drawer: "px-1 text-base leading-6",
+  },
+  // Each touches the title: line height alone leaves about 9px under it in the
+  // card and 11px in the drawer, less than the gap down to the choices, so the
+  // two read as one header.
+  description: {
+    card: "-mt-2 px-2 text-[0.8125rem] leading-[1.125rem]",
+    inline: "",
+    drawer: "-mt-3 px-1 text-sm leading-5",
+  },
   choices: {
-    card: "grid auto-cols-fr grid-flow-col rounded-lg border border-input bg-card dark:bg-background group-data-[note=open]/feedback:rounded-b-none group-has-[[data-slot=feedback-note]:focus-visible]/feedback:border-ring group-has-[[data-slot=feedback-note]:focus-visible]/feedback:border-b-input group-has-[[data-slot=feedback-note]:focus-visible]/feedback:ring-3 group-has-[[data-slot=feedback-note]:focus-visible]/feedback:ring-ring/50 group-has-[[data-slot=feedback-note]:focus-visible]/feedback:[clip-path:inset(-3px_-3px_0_-3px)]",
+    card: segmented,
     inline: "flex items-center gap-0.5 py-2 pe-2",
+    drawer: segmented,
   },
   // The card's 40px choice and the bar's 32px circle both reach 44px through
-  // ::after.
+  // ::after; the drawer's 48px choice is a thumb's width already.
   choice: {
-    card: "h-10 border-s border-border after:absolute after:inset-x-0 after:-top-1 after:bottom-0 first:rounded-s-[inherit] first:border-s-0 last:rounded-e-[inherit] has-focus-visible:ring-inset",
+    card: cn(
+      "h-10 after:absolute after:inset-x-0 after:-top-1 after:bottom-0",
+      segment,
+    ),
     inline:
       "size-8 rounded-full after:absolute after:-inset-1.5 after:rounded-full",
+    drawer: cn("h-12 [&_svg]:size-5", segment),
   },
-  noteField: { card: "-mt-2", inline: "col-span-2 w-0 min-w-full px-2 pb-2.5" },
+  noteField: {
+    card: "-mt-2",
+    inline: "col-span-2 w-0 min-w-full px-2 pb-2.5",
+    drawer: "-mt-3",
+  },
+  // 16px text in the drawer, or iOS zooms the page when the note takes focus.
   note: {
-    card: "rounded-t-none border-t-0 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:[clip-path:inset(0_-3px_-3px_-3px)]",
+    card: attachedNote,
     inline: "rounded-lg",
+    drawer: cn("h-28 text-base md:text-base", attachedNote),
   },
-  error: { card: "px-2", inline: "col-span-2 w-0 min-w-full px-4 pb-2.5" },
+  error: {
+    card: "px-2",
+    inline: "col-span-2 w-0 min-w-full px-4 pb-2.5",
+    drawer: "px-1",
+  },
   footer: {
     card: "-mx-3 mt-0.5 -mb-3 bg-muted/60 px-3.5 py-2.5",
     inline: "col-span-2 w-0 min-w-full border-t bg-muted/50 px-2.5 py-2.5",
+    drawer: "mt-1 grid auto-cols-fr grid-flow-col",
   },
-  send: { card: "px-3.5", inline: "" },
+  cancel: {
+    card: "",
+    inline: "",
+    drawer: "h-11 border border-input bg-background text-foreground shadow-xs",
+  },
+  send: { card: "px-3.5", inline: "", drawer: "h-11" },
   thanks: {
     card: "flex-col justify-center gap-2 py-4 text-center",
     inline: "gap-2.5 py-2.5 ps-3 pe-4.5",
+    drawer: "flex-col justify-center gap-3 pt-6 pb-8 text-center text-base",
   },
   thanksBadge: {
     card: "size-8 [&_svg]:size-4",
     inline: "size-6 [&_svg]:size-3.5",
+    drawer: "size-10 [&_svg]:size-5",
   },
-} satisfies Record<string, Record<FeedbackVariant, string>>;
+} satisfies Record<string, Record<FeedbackLayout, string>>;
 
 type FeedbackProps = Omit<
   React.ComponentProps<"div">,
@@ -335,7 +398,37 @@ type FeedbackProps = Omit<
   defaultValue?: number | null;
   onValueChange?: (value: number | null) => void;
   disabled?: boolean;
+  /**
+   * `auto` (default) moves the note, error and buttons into a drawer on
+   * phones and touch screens, where the keyboard would cover them. `always`
+   * uses the drawer on every screen; `never` keeps everything in place.
+   */
+  drawer?: FeedbackDrawerMode;
 };
+
+// Phones in either orientation are under 768px; touch tablets are wider but
+// share the on-screen keyboard. The drawer caps itself at 640px there.
+const DRAWER_QUERY = "(max-width: 767px), (pointer: coarse)";
+
+function useDrawerMatch(enabled: boolean) {
+  return React.useSyncExternalStore(
+    (onChange) => {
+      if (!enabled || typeof window.matchMedia !== "function") {
+        return () => {};
+      }
+      const query = window.matchMedia(DRAWER_QUERY);
+      query.addEventListener("change", onChange);
+      return () => query.removeEventListener("change", onChange);
+    },
+    () =>
+      enabled &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia(DRAWER_QUERY).matches,
+    () => false,
+  );
+}
+
+const ignoreRegistration = () => () => {};
 
 function Feedback({
   variant = "card",
@@ -345,6 +438,7 @@ function Feedback({
   defaultValue = null,
   onValueChange,
   disabled = false,
+  drawer = "auto",
   className,
   style,
   children,
@@ -353,6 +447,17 @@ function Feedback({
 }: FeedbackProps) {
   const id = React.useId();
   const rootRef = React.useRef<HTMLDivElement | null>(null);
+  const drawerRef = React.useRef<HTMLDivElement | null>(null);
+  const drawerMatch = useDrawerMatch(drawer === "auto" && !submitOnPick);
+  const handoff = !submitOnPick && (drawer === "always" || drawerMatch);
+  // Opens on a pick, not on a default value, so a page never loads with the
+  // drawer up.
+  const [drawerOpen, setDrawerOpen] = React.useState(false);
+  const [drawerTitleId, setDrawerTitleId] = React.useState<string>();
+  const drawerBodyRef = React.useRef<HTMLDivElement | null>(null);
+  const [drawerSentHeight, setDrawerSentHeight] = React.useState<number | null>(
+    null,
+  );
   // Each send gets a number; a reset bumps it so a late reply is ignored.
   const request = React.useRef(0);
   const thanksFocus = React.useRef(false);
@@ -434,7 +539,9 @@ function Feedback({
       sending.current = true;
       const current = ++request.current;
       const root = rootRef.current;
-      const focusStarted = Boolean(root?.contains(document.activeElement));
+      const within = (node: Element | null) =>
+        Boolean(root?.contains(node) || drawerRef.current?.contains(node));
+      const focusStarted = within(document.activeElement);
       setStatus("sending");
       setError(null);
       try {
@@ -453,12 +560,14 @@ function Feedback({
         // Move focus to the thank-you only if it hasn't gone elsewhere.
         const active = document.activeElement;
         thanksFocus.current =
-          focusStarted &&
-          (active === document.body || Boolean(root?.contains(active)));
+          focusStarted && (active === document.body || within(active));
         setSentHeight(
           variant === "card" && root
             ? root.getBoundingClientRect().height
             : null,
+        );
+        setDrawerSentHeight(
+          drawerBodyRef.current?.getBoundingClientRect().height ?? null,
         );
         setStatus("sent");
       } catch (caught) {
@@ -482,9 +591,10 @@ function Feedback({
   const pick = React.useCallback(
     (next: number) => {
       setValue(next);
+      if (handoff) setDrawerOpen(true);
       if (submitOnPick) void deliver({ ...choiceFor(next), note: "" });
     },
-    [setValue, submitOnPick, deliver, choiceFor],
+    [setValue, handoff, submitOnPick, deliver, choiceFor],
   );
 
   // Cancel removes the button that had focus, so focus returns to the choices.
@@ -504,6 +614,7 @@ function Feedback({
     setNote("");
     setError(null);
     setStatus("open");
+    setDrawerOpen(false);
   }, [setValue]);
 
   const state: FeedbackState =
@@ -517,13 +628,25 @@ function Feedback({
       ?.focus();
   }, [state]);
   const expanded =
-    noteOpen ||
-    (!submitOnPick && picked !== null && status !== "sent") ||
-    status === "error";
+    !handoff &&
+    (noteOpen ||
+      (!submitOnPick && picked !== null && status !== "sent") ||
+      status === "error");
+
+  // The thank-you shows in the drawer for a moment, then the drawer leaves it
+  // on the page.
+  React.useEffect(() => {
+    if (!drawerOpen || state !== "sent") return;
+    const timer = setTimeout(() => setDrawerOpen(false), 2000);
+    return () => clearTimeout(timer);
+  }, [drawerOpen, state]);
 
   const context = React.useMemo<FeedbackContextValue>(
     () => ({
       variant,
+      layout: variant,
+      handoff,
+      drawerOpen: handoff && drawerOpen,
       state,
       value: picked,
       choice,
@@ -555,6 +678,8 @@ function Feedback({
     }),
     [
       variant,
+      handoff,
+      drawerOpen,
       state,
       picked,
       choice,
@@ -576,8 +701,90 @@ function Feedback({
     ],
   );
 
+  // The drawer renders the same parts again. They read the widget's state
+  // but don't register, so closing the drawer can't unregister the page's
+  // parts.
+  const drawerContext = React.useMemo<FeedbackContextValue>(
+    () => ({
+      ...context,
+      layout: "drawer",
+      handoff: false,
+      ids: {
+        title: drawerTitleId,
+        description: `${id}-drawer-description`,
+        error: `${id}-drawer-error`,
+      },
+      captureTitle: (node) => setDrawerTitleId(node?.id || undefined),
+      register: ignoreRegistration,
+      registerChoice: ignoreRegistration,
+    }),
+    [context, drawerTitleId, id],
+  );
+
   return (
     <FeedbackContext.Provider value={context}>
+      {handoff ? (
+        <Drawer
+          open={drawerOpen}
+          // A send can't be called back, so the drawer stays until it lands.
+          dismissible={state !== "sending"}
+          onOpenChange={(open) => {
+            if (open) return;
+            setDrawerOpen(false);
+            if (state === "picked" || state === "error") cancel();
+          }}
+        >
+          <DrawerContent
+            ref={drawerRef}
+            className="mx-auto w-full max-w-160"
+            {...(parts.has("description")
+              ? {}
+              : { "aria-describedby": undefined })}
+            // The picked choice takes focus, not the note: focusing the note
+            // would raise the keyboard before anyone asked to type.
+            onOpenAutoFocus={(event) => {
+              event.preventDefault();
+              drawerRef.current
+                ?.querySelector<HTMLInputElement>('input[type="radio"]:checked')
+                ?.focus();
+            }}
+            onCloseAutoFocus={(event) => {
+              const thanks = rootRef.current?.querySelector<HTMLElement>(
+                '[data-slot="feedback-thanks"]',
+              );
+              if (!thanks) return;
+              event.preventDefault();
+              thanks.focus();
+            }}
+          >
+            <FeedbackContext.Provider value={drawerContext}>
+              {parts.has("title") ? null : (
+                <DrawerTitle className="sr-only">Feedback</DrawerTitle>
+              )}
+              <div
+                ref={drawerBodyRef}
+                data-slot="feedback-drawer"
+                // Like the card, the drawer keeps its height for the thank-you,
+                // so it doesn't drop away under the person's thumb.
+                style={
+                  state === "sent" && drawerSentHeight
+                    ? { minHeight: drawerSentHeight }
+                    : undefined
+                }
+                data-state={state}
+                data-note={noteOpen ? "open" : "closed"}
+                aria-busy={state === "sending"}
+                className={cn(
+                  "group/feedback flex w-full text-sm data-[state=sent]:justify-center",
+                  layouts.root.drawer,
+                )}
+              >
+                {children}
+              </div>
+            </FeedbackContext.Provider>
+          </DrawerContent>
+        </Drawer>
+      ) : null}
       <div
         data-slot="feedback"
         data-variant={variant}
@@ -618,40 +825,52 @@ function Feedback({
 function FeedbackTitle({ className, ...props }: React.ComponentProps<"p">) {
   const context = usePart("title");
   if (context?.state === "sent") return null;
-  return (
+  const title = (
     <p
       data-slot="feedback-title"
-      id={context?.ids.title}
+      // The drawer's title keeps the id the drawer labels itself with: even
+      // an undefined id would replace it.
+      {...(context?.layout === "drawer" ? {} : { id: context?.ids.title })}
+      ref={context?.captureTitle}
       className={cn(
         "text-sm leading-5 font-medium text-balance [overflow-wrap:anywhere]",
-        layouts.title[context?.variant ?? "card"],
+        layouts.title[context?.layout ?? "card"],
         className,
       )}
       {...props}
     />
   );
+  return context?.layout === "drawer" ? (
+    <DrawerTitle asChild>{title}</DrawerTitle>
+  ) : (
+    title
+  );
 }
 
-/** Card only: the inline bar stays one compact line. */
+/** Card and drawer only: the inline bar stays one compact line. */
 function FeedbackDescription({
   className,
   ...props
 }: React.ComponentProps<"p">) {
   const context = usePart("description");
-  if (context?.state === "sent" || context?.variant === "inline") return null;
-  return (
+  const layout = context?.layout ?? "card";
+  if (context?.state === "sent" || layout === "inline") return null;
+  const description = (
     <p
       data-slot="feedback-description"
-      id={context?.ids.description}
-      // -mt-2 cancels the card's gap: line height alone leaves about 9px
-      // under the title, less than the 12px down to the choices, so the
-      // two read as one header.
+      {...(layout === "drawer" ? {} : { id: context?.ids.description })}
       className={cn(
-        "-mt-2 px-2 text-[0.8125rem] leading-[1.125rem] text-pretty text-muted-foreground [overflow-wrap:anywhere]",
+        "text-pretty text-muted-foreground [overflow-wrap:anywhere]",
+        layouts.description[layout],
         className,
       )}
       {...props}
     />
+  );
+  return layout === "drawer" ? (
+    <DrawerDescription asChild>{description}</DrawerDescription>
+  ) : (
+    description
   );
 }
 
@@ -663,7 +882,7 @@ type ChoicesContextValue = {
   preset: Preset;
   /** Stars mark every choice up to the pick, not just the pick. */
   through: boolean;
-  variant: FeedbackVariant;
+  layout: FeedbackLayout;
   spinning: boolean;
   /** False while disabled or sending, when a press does nothing. */
   pressable: boolean;
@@ -726,7 +945,7 @@ function ChoiceGroup({
   // are ignored instead.
   const isDisabled = Boolean(disabled || root?.disabled);
   const isSending = root?.state === "sending";
-  const variant = root?.variant ?? "card";
+  const layout = root?.layout ?? "card";
 
   const select = (next: number) => {
     if (isSending) return;
@@ -746,13 +965,18 @@ function ChoiceGroup({
   return (
     <ChoicesContext.Provider
       value={{
-        name: name ?? fallbackName,
+        // The drawer's copy gets its own name, or checking one copy's radio
+        // would uncheck the other's.
+        name:
+          layout === "drawer"
+            ? `${name ?? fallbackName}-drawer`
+            : (name ?? fallbackName),
         value: current,
         select,
         disabled: isDisabled,
         preset,
         through,
-        variant,
+        layout,
         spinning: Boolean(root?.submitOnPick && root.state === "sending"),
         pressable: !isDisabled && !isSending,
         required,
@@ -771,7 +995,7 @@ function ChoiceGroup({
         // zoom on touch screens.
         className={cn(
           "touch-manipulation aria-disabled:opacity-60",
-          layouts.choices[variant],
+          layouts.choices[layout],
           className,
         )}
         onKeyDown={(event) => {
@@ -874,7 +1098,7 @@ function FeedbackChoice({
       data-filled={filled || undefined}
       className={cn(
         "group/choice relative flex cursor-pointer items-center justify-center text-muted-foreground select-none [-webkit-tap-highlight-color:transparent] hover:text-foreground not-has-checked:hover:bg-foreground/5 has-checked:bg-foreground/10 has-checked:text-foreground has-disabled:cursor-default has-focus-visible:z-10 has-focus-visible:ring-2 has-focus-visible:ring-ring data-filled:text-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.75] data-filled:[&_svg]:fill-current",
-        layouts.choice[choices.variant],
+        layouts.choice[choices.layout],
         className,
       )}
       {...props}
@@ -936,7 +1160,7 @@ function FeedbackNote({
   ...props
 }: FeedbackNoteProps) {
   const context = usePart("note", { when, required });
-  if (!context?.noteOpen) return null;
+  if (!context?.noteOpen || context.handoff) return null;
 
   return (
     <div
@@ -944,7 +1168,7 @@ function FeedbackNote({
       className={cn(
         "flex min-w-0 flex-col",
         enterMotion,
-        layouts.noteField[context.variant],
+        layouts.noteField[context.layout],
       )}
     >
       <Textarea
@@ -966,7 +1190,7 @@ function FeedbackNote({
         // two on screen as focus moves on.
         className={cn(
           "h-24 min-h-0 resize-none field-sizing-fixed bg-card shadow-none transition-none read-only:opacity-60 dark:bg-background",
-          layouts.note[context.variant],
+          layouts.note[context.layout],
           className,
         )}
         {...props}
@@ -983,7 +1207,7 @@ type FeedbackErrorProps = Omit<React.ComponentProps<"p">, "children"> & {
 /** Sits right under the note. Wraps to any length and is never cut off. */
 function FeedbackError({ className, children, ...props }: FeedbackErrorProps) {
   const context = usePart("error");
-  if (context?.state !== "error") return null;
+  if (context?.state !== "error" || context.handoff) return null;
 
   return (
     <div
@@ -991,7 +1215,7 @@ function FeedbackError({ className, children, ...props }: FeedbackErrorProps) {
       className={cn(
         "flex min-w-0 items-start gap-1.5",
         enterMotion,
-        layouts.error[context.variant],
+        layouts.error[context.layout],
       )}
     >
       <IconPlaceholder
@@ -1035,6 +1259,7 @@ function FeedbackFooter({ className, ...props }: React.ComponentProps<"div">) {
   const context = usePart("footer");
   if (
     !context ||
+    context.handoff ||
     context.submitOnPick ||
     context.state === "sent" ||
     (context.state === "idle" && !context.noteOpen)
@@ -1048,7 +1273,7 @@ function FeedbackFooter({ className, ...props }: React.ComponentProps<"div">) {
       className={cn(
         "flex min-w-0 items-center justify-end gap-2 rounded-b-[inherit]",
         enterMotion,
-        layouts.footer[context.variant],
+        layouts.footer[context.layout],
         className,
       )}
       {...props}
@@ -1068,7 +1293,9 @@ function FeedbackCancel({
 }: React.ComponentProps<typeof Button>) {
   const context = useFeedbackContext();
   // Also hidden after a send, wherever it is placed.
-  if (context.value === null || context.state === "sent") return null;
+  if (context.value === null || context.state === "sent" || context.handoff) {
+    return null;
+  }
   return (
     <Button
       data-slot="feedback-cancel"
@@ -1086,6 +1313,7 @@ function FeedbackCancel({
       }}
       className={cn(
         "text-muted-foreground transition-[opacity,transform] hover:text-foreground not-aria-disabled:active:scale-[0.97] aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-disabled:hover:text-muted-foreground dark:aria-disabled:hover:bg-transparent",
+        layouts.cancel[context.layout],
         className,
       )}
       {...props}
@@ -1112,7 +1340,7 @@ function FeedbackSend({
   const context = useFeedbackContext();
   // A sent widget shows only its thank-you, even when Send sits outside the
   // footer.
-  if (context.state === "sent") return null;
+  if (context.state === "sent" || context.handoff) return null;
   const noteMissing = context.noteRequired && context.note.trim() === "";
   const label =
     context.state === "sending"
@@ -1142,7 +1370,7 @@ function FeedbackSend({
         // Only opacity and the press scale ease, so a keyboard focus ring
         // appears at once.
         "grid shadow-xs transition-[opacity,transform] not-aria-disabled:active:scale-[0.97] aria-disabled:opacity-70",
-        layouts.send[context.variant],
+        layouts.send[context.layout],
         className,
       )}
       {...props}
@@ -1183,9 +1411,11 @@ function FeedbackThanks({
   const takeThanksFocus = context.takeThanksFocus;
   const node = React.useRef<HTMLDivElement>(null);
   const sent = context.state === "sent";
+  // While the drawer is up, its own thank-you takes focus.
+  const covered = context.handoff && context.drawerOpen;
   React.useEffect(() => {
-    if (sent && takeThanksFocus()) node.current?.focus();
-  }, [sent, takeThanksFocus]);
+    if (sent && !covered && takeThanksFocus()) node.current?.focus();
+  }, [sent, covered, takeThanksFocus]);
   // The empty live region waits in place, so the thank-you arrives as a change
   // that screen readers announce; a region inserted with its text is often
   // missed when focus can't move to it.
@@ -1201,7 +1431,7 @@ function FeedbackThanks({
         "flex items-center text-sm leading-5 font-medium text-balance outline-none [overflow-wrap:anywhere]",
         enterMotion,
         "slide-in-from-bottom-1 motion-reduce:slide-in-from-bottom-0",
-        layouts.thanks[context.variant],
+        layouts.thanks[context.layout],
         className,
       )}
       {...props}
@@ -1211,7 +1441,7 @@ function FeedbackThanks({
         className={cn(
           // Hosts that define --success get their own green.
           "flex shrink-0 items-center justify-center rounded-full bg-[color-mix(in_oklab,var(--success,oklch(0.55_0.14_155))_14%,transparent)] text-[var(--success,oklch(0.55_0.14_155))] dark:text-[var(--success,oklch(0.77_0.13_155))]",
-          layouts.thanksBadge[context.variant],
+          layouts.thanksBadge[context.layout],
         )}
       >
         <IconPlaceholder
@@ -1244,6 +1474,7 @@ export {
   FeedbackThanks,
   useFeedback,
   type FeedbackProps,
+  type FeedbackDrawerMode,
   type FeedbackSubmission,
   type FeedbackChoiceData,
   type FeedbackTone,
