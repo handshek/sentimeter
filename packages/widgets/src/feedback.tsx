@@ -286,12 +286,12 @@ const layouts = {
   root: {
     card: "max-w-84 flex-col gap-2 rounded-xl px-3 pt-2 pb-3 shadow-xs data-[state=sent]:justify-center",
     inline:
-      "w-fit flex-row flex-wrap items-center gap-x-3 rounded-4xl shadow-sm shadow-black/5 dark:shadow-black/40 data-[expanded=true]:grid data-[expanded=true]:grid-cols-[minmax(min-content,1fr)_auto] data-[expanded=true]:rounded-xl",
+      "w-fit flex-row flex-wrap items-center rounded-4xl shadow-sm shadow-black/5 dark:shadow-black/40 data-[expanded=true]:rounded-xl",
   },
-  title: { card: "px-2", inline: "min-w-0 flex-1 py-2 ps-4" },
+  title: { card: "px-2", inline: "min-w-0 grow py-2 ps-4 pe-1" },
   choices: {
     card: "grid auto-cols-fr grid-flow-col rounded-lg border border-input bg-card dark:bg-background group-data-[note=open]/feedback:rounded-b-none group-has-[[data-slot=feedback-note]:focus-visible]/feedback:border-ring group-has-[[data-slot=feedback-note]:focus-visible]/feedback:border-b-input group-has-[[data-slot=feedback-note]:focus-visible]/feedback:ring-3 group-has-[[data-slot=feedback-note]:focus-visible]/feedback:ring-ring/50 group-has-[[data-slot=feedback-note]:focus-visible]/feedback:[clip-path:inset(-3px_-3px_0_-3px)]",
-    inline: "flex items-center gap-0.5 py-2 pe-2",
+    inline: "flex items-center gap-0.5 p-2",
   },
   // The card's 40px choice and the bar's 32px circle both reach 44px through
   // ::after.
@@ -300,15 +300,19 @@ const layouts = {
     inline:
       "size-8 rounded-full after:absolute after:-inset-1.5 after:rounded-full",
   },
-  noteField: { card: "-mt-2", inline: "col-span-2 w-0 min-w-full px-2 pb-2.5" },
+  noteField: { card: "-mt-2", inline: "w-0 min-w-full pb-2.5" },
   note: {
     card: "rounded-t-none border-t-0 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:[clip-path:inset(0_-3px_-3px_-3px)]",
-    inline: "rounded-lg",
+    inline: "mx-2 w-auto rounded-lg",
   },
-  error: { card: "px-2", inline: "col-span-2 w-0 min-w-full px-4 pb-2.5" },
+  error: {
+    card: "px-2",
+    inline: "w-0 min-w-full pb-2.5 [&>:first-child]:ms-4 [&>:last-child]:me-4",
+  },
   footer: {
     card: "-mx-3 mt-0.5 -mb-3 bg-muted/60 px-3.5 py-2.5",
-    inline: "col-span-2 w-0 min-w-full border-t bg-muted/50 px-2.5 py-2.5",
+    inline:
+      "w-0 min-w-full border-t bg-muted/50 py-2.5 [&>:first-child]:ms-2.5 [&>:last-child]:me-2.5",
   },
   send: { card: "px-3.5", inline: "" },
   thanks: {
