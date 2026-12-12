@@ -278,13 +278,13 @@ const enterMotion =
 // Every class that differs between the card and the inline bar sits here, side
 // by side, so a change to one layout is made next to the other.
 const layouts = {
-  // Both inset controls 8px from the sides and text 16px. The card's 12px
-  // bottom matches the title's visible top, which its line height pushes about
-  // 5px below the 8px padding. The bar's radius is at least half its one-line
+  // The card insets controls 12px from the sides and text 20px; the bar, 8px
+  // and 16px. The card's 12px sides and bottom match the title's visible top,
+  // which its line height pushes about 5px below the 8px padding. The bar's radius is at least half its one-line
   // height, so it is still a pill, but not rounded-full, so a title that wraps
   // to several lines clears the curve.
   root: {
-    card: "max-w-84 flex-col gap-2 rounded-xl px-2 pt-2 pb-3 shadow-xs data-[state=sent]:justify-center",
+    card: "max-w-84 flex-col gap-2 rounded-xl px-3 pt-2 pb-3 shadow-xs data-[state=sent]:justify-center",
     inline:
       "w-fit max-w-sm flex-row flex-wrap items-center gap-x-3 rounded-4xl shadow-sm shadow-black/5 dark:shadow-black/40 data-[expanded=true]:grid data-[expanded=true]:min-w-72 data-[expanded=true]:grid-cols-[minmax(0,1fr)_auto] data-[expanded=true]:rounded-xl",
   },
@@ -307,7 +307,7 @@ const layouts = {
   },
   error: { card: "px-2", inline: "col-span-2 w-0 min-w-full px-4 pb-2.5" },
   footer: {
-    card: "-mx-2 mt-0.5 -mb-3 bg-muted/60 px-2.5 py-2.5",
+    card: "-mx-3 mt-0.5 -mb-3 bg-muted/60 px-3.5 py-2.5",
     inline: "col-span-2 w-0 min-w-full border-t bg-muted/50 px-2.5 py-2.5",
   },
   send: { card: "px-3.5", inline: "" },

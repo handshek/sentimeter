@@ -294,12 +294,12 @@ The sections after this one describe the compound widgets that are not rebuilt
 yet (the old like-dislike and star-rating widgets, NPS, form, survey): their `layout` prop, `followUp`, `--feedback-*` tokens, equal
 Cancel/Send pair, 6 / 12 / 16 rhythm, and "Try again" do not apply here.
 
-| Part    | Card                                                                                                                        | Inline                                                                |
-| ------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Surface | `bg-card ring-1 ring-foreground/8`, `rounded-xl`, `shadow-xs`, `max-w-84`                                                   | Same edge, `rounded-full`, `shadow-sm`; opens into a `rounded-xl` box |
-| Insets  | `px-2 pt-2 pb-3`: controls 8 px from the sides, text 16 px (`px-2` again on text parts)                                     | Title `ps-4`, faces `pe-2`, note `px-2`                               |
-| Choices | One `border-input` outline split by `border-border` dividers, 40 px cells with a 44 px hit area, 16 px icons, note attached | 32 px circles with a 44 px hit area, 16 px icons                      |
-| Footer  | `bg-muted/60` band, no line above it; ghost Cancel beside `size="sm"` Send                                                  | `border-t bg-muted/50` band, same buttons                             |
+| Part    | Card                                                                                                                                            | Inline                                                                |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Surface | `bg-card ring-1 ring-foreground/8`, `rounded-xl`, `shadow-xs`, `max-w-84`                                                                       | Same edge, `rounded-full`, `shadow-sm`; opens into a `rounded-xl` box |
+| Insets  | `px-3 pt-2 pb-3`: controls 12 px from the sides, text 20 px (`px-2` again on text parts); the title's line height makes the 8 px top read as 13 | Title `ps-4`, faces `pe-2`, note `px-2`                               |
+| Choices | One `border-input` outline split by `border-border` dividers, 40 px cells with a 44 px hit area, 16 px icons, note attached                     | 32 px circles with a 44 px hit area, 16 px icons                      |
+| Footer  | `bg-muted/60` band, no line above it; ghost Cancel beside `size="sm"` Send                                                                      | `border-t bg-muted/50` band, same buttons                             |
 
 Each rule below traces to the user's own words, quoted in its comment.
 
