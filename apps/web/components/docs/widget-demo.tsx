@@ -3,13 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import {
   FeedbackForm,
-  LikeDislike,
   NpsScore,
   ResponseFeedback,
   SelectionFeedback,
-  StarRating,
   Survey,
-  type ThumbGlyphs,
   type WidgetState,
 } from "@workspace/widgets";
 import { Button } from "@workspace/ui/components/button";
@@ -79,25 +76,24 @@ function DemoWidget({
   };
   switch (preview) {
     case "emoji":
+    case "thumbs":
+    case "star":
       return (
         <EmojiFeedbackExample
           id={exampleId}
+          picker={
+            preview === "emoji"
+              ? "faces"
+              : preview === "star"
+                ? "stars"
+                : "thumbs"
+          }
           variant={layout === "inline" ? "inline" : "card"}
           onStateChange={(state) =>
             onStateChange(state === "sending" ? "submitting" : "idle")
           }
         />
       );
-    case "thumbs":
-      return (
-        <LikeDislike
-          {...rating}
-          {...text}
-          glyphs={options.glyphs as ThumbGlyphs | undefined}
-        />
-      );
-    case "star":
-      return <StarRating {...rating} {...text} glyph={options.glyph} />;
     case "nps":
       return <NpsScore {...rating} {...text} />;
     case "response":
