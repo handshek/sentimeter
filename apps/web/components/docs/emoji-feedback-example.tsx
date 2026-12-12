@@ -16,7 +16,6 @@ import {
   FeedbackThanks,
   FeedbackTitle,
   useFeedback,
-  type FeedbackProps,
   type FeedbackState,
   type FeedbackSubmission,
 } from "@workspace/widgets/feedback";
@@ -147,7 +146,7 @@ export function EmojiFeedbackExample({
   const report = <StateReporter onStateChange={onStateChange} />;
   const widget = (
     children: ReactNode,
-    props: Pick<FeedbackProps, "submitOnPick" | "drawer"> = {},
+    props: { submitOnPick?: boolean } = {},
   ) => (
     <Feedback variant={variant} onSubmit={pretendToSave} {...props}>
       {report}
@@ -167,16 +166,6 @@ export function EmojiFeedbackExample({
           <FeedbackNote placeholder="Tell us more (optional)" />
           <Actions />
         </>,
-      );
-    case "drawer":
-      return widget(
-        <>
-          <FeedbackTitle>How was this page?</FeedbackTitle>
-          <FeedbackFaces />
-          <FeedbackNote placeholder="Tell us more (optional)" />
-          <Actions />
-        </>,
-        { drawer: "always" },
       );
     case "negative":
       return widget(
