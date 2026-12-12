@@ -41,7 +41,6 @@ export {
   type WidgetSize,
 } from "./feedback-system";
 
-export { EmojiFeedback } from "./emoji-feedback";
 export { LikeDislike } from "./like-dislike";
 export { StarRating } from "./star-rating";
 

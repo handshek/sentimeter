@@ -53,28 +53,42 @@ import { sendFeedback } from "@/app/actions";
   location={error.digest ? \`error:\${error.digest}\` : "error"}
   submit={sendFeedback}
 />`,
-  "was-this-helpful": `${actions}
+  "was-this-helpful": `// app/actions.ts
+"use server";
+
+import type { FeedbackSubmission } from "@/components/ui/feedback";
+
+export async function saveAnswer({ value, note }: FeedbackSubmission) {
+  // Save the answer (1 is Yes, 2 is No) and the optional note with the page.
+}
 
 // app/docs/[slug]/page.tsx
-import { sendFeedback } from "@/app/actions";
+import { saveAnswer } from "@/app/actions";
 import { WasThisHelpful } from "@/components/sentimeter/blocks/was-this-helpful";
 
 export default function DocPage() {
   return (
     <article>
       {/* …your content */}
-      <WasThisHelpful location="docs/getting-started" submit={sendFeedback} />
+      <WasThisHelpful onSubmit={saveAnswer} />
     </article>
   );
 }`,
-  "after-task-rating": `${actions}
+  "after-task-rating": `// app/actions.ts
+"use server";
+
+import type { FeedbackSubmission } from "@/components/ui/feedback";
+
+export async function saveRating({ value, note }: FeedbackSubmission) {
+  // Save the rating (value, 1 to 5) and the optional note with the order.
+}
 
 // app/checkout/success/page.tsx
-import { sendFeedback } from "@/app/actions";
+import { saveRating } from "@/app/actions";
 import { AfterTaskRating } from "@/components/sentimeter/blocks/after-task-rating";
 
 export default function CheckoutSuccess() {
-  return <AfterTaskRating submit={sendFeedback} />;
+  return <AfterTaskRating onSubmit={saveRating} />;
 }`,
   "cancel-flow-survey": `// app/actions.ts
 "use server";

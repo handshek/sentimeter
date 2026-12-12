@@ -84,22 +84,26 @@ const blockProps: Record<BlockSlug, WidgetDocRow[]> = {
     ),
   ],
   "was-this-helpful": [
-    submitRow("RatingPayload"),
     row(
-      "title",
-      "ReactNode",
+      "onSubmit",
+      "(feedback: FeedbackSubmission) => void | Promise<void>",
+      "-",
+      "Saves { value, label, tone, note }: Yes is 1, No is 2. Throw to show the error and Retry. Without it, the answer finishes locally.",
+    ),
+    row(
+      "question",
+      "string",
       '"Was this helpful?"',
       "The question beside the thumbs.",
     ),
-    row(
-      "location",
-      "string",
-      '"was-this-helpful"',
-      "Identifier sent with every rating, such as the page slug.",
-    ),
   ],
   "after-task-rating": [
-    submitRow("RatingPayload"),
+    row(
+      "onSubmit",
+      "(feedback: FeedbackSubmission) => void | Promise<void>",
+      "-",
+      "Saves { value, label, tone, note }: value is 1 to 5. Throw to show the error and Retry. Without it, the rating finishes locally.",
+    ),
     row(
       "done",
       "string",
@@ -107,12 +111,6 @@ const blockProps: Record<BlockSlug, WidgetDocRow[]> = {
       "The success line above the rating.",
     ),
     row("question", "string", '"How was checkout?"', "The rating question."),
-    row(
-      "location",
-      "string",
-      '"after-task"',
-      "Identifier sent with every rating.",
-    ),
   ],
   "cancel-flow-survey": [
     row(

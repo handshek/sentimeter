@@ -22,6 +22,7 @@ apps/
   web/                     Next.js 16 site, docs, design system, waitlist
     app/(site)/            Public routes: /, /components, /design-system, /privacy, /llms.txt
     app/(hosted)/          Unreleased: /dashboard, /sign-in, /sign-up, /widgets lab
+    app/(dev)/             Local only: /spec, the widget spec sheet (404 in production)
     components/            Shared site components (landing, docs, providers)
     lib/                   Widget catalog, Markdown/llms renderers, hosted-mode config
     convex/                Convex backend: waitlist (production) + hosted analytics

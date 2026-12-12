@@ -23,7 +23,13 @@ test("every launch widget has a complete, compatible registry install", () => {
     "selection-feedback",
   ]);
 
-  for (const widget of widgetDocs) {
+  const emoji = getWidgetDoc("emoji-feedback")!.installMetadata;
+  expect(emoji.targetFiles).toEqual(["components/ui/feedback.tsx"]);
+  expect(emoji.sharedFolder).toBe("");
+  expect(emoji.shadcnDependencies).toEqual(["button", "textarea"]);
+  expect(emoji.packageDependencies).toEqual([]);
+
+  for (const widget of widgetDocs.filter((doc) => !doc.primitive)) {
     const metadata = widget.installMetadata;
     expect(metadata.targetFiles).toContain(metadata.widgetFiles[0]!);
     expect(metadata.targetFiles).toContain(
@@ -57,9 +63,9 @@ test("install metadata names each widget's own file, plus the Feedback Form that
       ]),
     ),
   ).toEqual({
-    "emoji-feedback": ["components/sentimeter/emoji-feedback.tsx"],
-    "like-dislike": ["components/sentimeter/like-dislike.tsx"],
-    "star-rating": ["components/sentimeter/star-rating.tsx"],
+    "emoji-feedback": ["components/ui/feedback.tsx"],
+    "like-dislike": ["components/ui/feedback.tsx"],
+    "star-rating": ["components/ui/feedback.tsx"],
     nps: ["components/sentimeter/nps-score.tsx"],
     "feedback-form": ["components/sentimeter/feedback-form.tsx"],
     survey: ["components/sentimeter/survey.tsx"],
@@ -82,7 +88,7 @@ test("generated examples keep submission options and stay free of hosted details
     ),
   ).toEqual({
     "emoji-feedback": false,
-    "like-dislike": true,
+    "like-dislike": false,
     "star-rating": false,
     nps: false,
     "feedback-form": false,
@@ -92,7 +98,10 @@ test("generated examples keep submission options and stay free of hosted details
     "selection-feedback": false,
   });
   expect(getWidgetMarkdown(getWidgetDoc("like-dislike")!)).toContain(
-    'layout="inline"',
+    "<FeedbackThumbs />",
+  );
+  expect(getWidgetMarkdown(getWidgetDoc("star-rating")!)).toContain(
+    "<FeedbackStars />",
   );
   for (const widget of widgetDocs) {
     const example = getUsageSnippet(
@@ -254,4 +263,21 @@ test("Selection Feedback docs wrap content and describe the quoted payload", () 
     name: "Selection Feedback",
     url: "/components/selection-feedback",
   });
+});
+
+test("every emoji snippet defines the handlers it uses, so a copy runs", () => {
+  const primitive = getWidgetDoc("emoji-feedback")!.primitive!;
+  const snippets = [
+    primitive.previewCode.card,
+    primitive.previewCode.inline,
+    primitive.backendCode.card,
+    primitive.backendCode.inline,
+    ...primitive.examples.map((example) => example.code),
+  ];
+  for (const code of snippets) {
+    for (const [, handler] of code.matchAll(/(?:onSubmit|action)=\{(\w+)\}/g)) {
+      expect(code).toContain(`function ${handler}(`);
+    }
+  }
+  expect(primitive.previewCode.card).not.toContain("onSubmit");
 });

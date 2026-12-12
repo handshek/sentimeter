@@ -56,7 +56,7 @@ const componentCopy: Record<
   },
   emoji: {
     description:
-      "Five faces. A sad pick asks what went wrong; a happy pick says thanks.",
+      "Five faces. Any pick opens an optional note, then Send or Cancel.",
     situation: "After something works",
   },
   thumbs: {

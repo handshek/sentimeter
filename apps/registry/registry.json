@@ -99,50 +99,17 @@
       ]
     },
     {
-      "name": "emoji-feedback",
-      "type": "registry:block",
-      "title": "Emoji Feedback",
-      "description": "Emoji-based feedback widget with a 5-point scale.",
-      "registryDependencies": [
-        "https://registry.handshek.workers.dev/r/feedback-system.json"
-      ],
+      "name": "feedback",
+      "type": "registry:ui",
+      "title": "Feedback",
+      "description": "A feedback primitive in one file (components/ui/feedback.tsx). Compose Feedback with Title, Description, one picker (Faces, Stars, Thumbs, or your own Choices), Note, Error, Footer, Cancel, Send and Thanks, and pass onSubmit({ value, label, tone, note }). Icons follow the project's icon library (lucide, tabler, hugeicons, phosphor or remixicon); faces can also use emoji.",
+      "registryDependencies": ["button", "textarea"],
+      "docs": "Added components/ui/feedback.tsx. Compose it, and delete any part you don't need:\n\n<Feedback\n  onSubmit={async (feedback) => {\n    // feedback is { value, label, tone, note }. Throw to show the error and Try again.\n    const response = await fetch(\"/api/feedback\", {\n      method: \"POST\",\n      body: JSON.stringify(feedback),\n    })\n    if (!response.ok) throw new Error(\"Couldn't save your feedback.\")\n  }}\n>\n  <FeedbackTitle>Please leave feedback</FeedbackTitle>\n  <FeedbackFaces />\n  <FeedbackNote placeholder=\"Tell us more (optional)\" />\n  <FeedbackError />\n  <FeedbackFooter>\n    <FeedbackCancel />\n    <FeedbackSend />\n  </FeedbackFooter>\n  <FeedbackThanks />\n</Feedback>\n\nDocs: https://try-sentimeter.vercel.app/components/emoji-feedback",
       "files": [
         {
-          "path": ".generated/sentimeter/emoji-feedback.tsx",
-          "type": "registry:component",
-          "target": "components/sentimeter/emoji-feedback.tsx"
-        }
-      ]
-    },
-    {
-      "name": "like-dislike",
-      "type": "registry:block",
-      "title": "Like Dislike",
-      "description": "Thumbs up or thumbs down feedback widget.",
-      "registryDependencies": [
-        "https://registry.handshek.workers.dev/r/feedback-system.json"
-      ],
-      "files": [
-        {
-          "path": ".generated/sentimeter/like-dislike.tsx",
-          "type": "registry:component",
-          "target": "components/sentimeter/like-dislike.tsx"
-        }
-      ]
-    },
-    {
-      "name": "star-rating",
-      "type": "registry:block",
-      "title": "Star Rating",
-      "description": "Five-star rating feedback widget.",
-      "registryDependencies": [
-        "https://registry.handshek.workers.dev/r/feedback-system.json"
-      ],
-      "files": [
-        {
-          "path": ".generated/sentimeter/star-rating.tsx",
-          "type": "registry:component",
-          "target": "components/sentimeter/star-rating.tsx"
+          "path": ".generated/sentimeter/feedback.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/feedback.tsx"
         }
       ]
     },
@@ -150,7 +117,7 @@
       "name": "nps",
       "type": "registry:block",
       "title": "NPS",
-      "description": "A 0\u201310 recommendation scale with optional follow-up.",
+      "description": "A 0–10 recommendation scale with optional follow-up.",
       "registryDependencies": [
         "https://registry.handshek.workers.dev/r/feedback-system.json"
       ],
@@ -308,7 +275,7 @@
       "title": "Was this helpful?",
       "description": "Inline thumbs feedback below docs, help articles, or AI answers.",
       "registryDependencies": [
-        "https://registry.handshek.workers.dev/r/like-dislike.json"
+        "https://registry.handshek.workers.dev/r/feedback.json"
       ],
       "files": [
         {
@@ -325,7 +292,7 @@
       "description": "A checkout success message followed by an emoji rating.",
       "dependencies": ["lucide-react"],
       "registryDependencies": [
-        "https://registry.handshek.workers.dev/r/emoji-feedback.json"
+        "https://registry.handshek.workers.dev/r/feedback.json"
       ],
       "files": [
         {

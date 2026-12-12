@@ -9,11 +9,11 @@ export type SourceMapping = Readonly<{
   source: string;
   staged: string;
   target: string;
+  /** Defaults to registry:component. Primitives that land in components/ui use registry:ui. */
+  type?: "registry:ui" | "registry:component";
   item:
     | "feedback-system"
-    | "emoji-feedback"
-    | "like-dislike"
-    | "star-rating"
+    | "feedback"
     | "nps"
     | "feedback-form"
     | "survey"
@@ -148,22 +148,11 @@ export const SOURCE_MAPPINGS: readonly SourceMapping[] = [
     item: "feedback-system",
   },
   {
-    source: "emoji-feedback.tsx",
-    staged: "emoji-feedback.tsx",
-    target: "components/sentimeter/emoji-feedback.tsx",
-    item: "emoji-feedback",
-  },
-  {
-    source: "like-dislike.tsx",
-    staged: "like-dislike.tsx",
-    target: "components/sentimeter/like-dislike.tsx",
-    item: "like-dislike",
-  },
-  {
-    source: "star-rating.tsx",
-    staged: "star-rating.tsx",
-    target: "components/sentimeter/star-rating.tsx",
-    item: "star-rating",
+    source: "feedback.tsx",
+    staged: "feedback.tsx",
+    target: "components/ui/feedback.tsx",
+    type: "registry:ui",
+    item: "feedback",
   },
   {
     source: "nps-score.tsx",
@@ -239,8 +228,38 @@ export const SOURCE_MAPPINGS: readonly SourceMapping[] = [
   },
 ] as const;
 
+const EMOJI_FEEDBACK_DOCS = `Added components/ui/feedback.tsx. Compose it, and delete any part you don't need:
+
+<Feedback
+  onSubmit={async (feedback) => {
+    // feedback is { value, label, tone, note }. Throw to show the error and Try again.
+    const response = await fetch("/api/feedback", {
+      method: "POST",
+      body: JSON.stringify(feedback),
+    })
+    if (!response.ok) throw new Error("Couldn't save your feedback.")
+  }}
+>
+  <FeedbackTitle>Please leave feedback</FeedbackTitle>
+  <FeedbackFaces />
+  <FeedbackNote placeholder="Tell us more (optional)" />
+  <FeedbackError />
+  <FeedbackFooter>
+    <FeedbackCancel />
+    <FeedbackSend />
+  </FeedbackFooter>
+  <FeedbackThanks />
+</Feedback>
+
+Docs: ${SITE_URL}/components/emoji-feedback`;
+
 const IMPORT_REWRITES = new Map<string, string>([
   ["@workspace/ui/components/button", "@/components/ui/button"],
+  // Removed at install: shadcn swaps each placeholder for the host's icons.
+  [
+    "@workspace/ui/components/icon-placeholder",
+    "@/components/icon-placeholder",
+  ],
   ["@workspace/ui/components/textarea", "@/components/ui/textarea"],
   ["@workspace/ui/components/label", "@/components/ui/label"],
   ["@workspace/ui/components/popover", "@/components/ui/popover"],
@@ -278,7 +297,7 @@ export function createExpectedRegistry(
       .filter((mapping) => mapping.item === item)
       .map((mapping) => ({
         path: `.generated/sentimeter/${mapping.staged}`,
-        type: "registry:component" as const,
+        type: mapping.type ?? ("registry:component" as const),
         target: mapping.target,
       }));
 
@@ -298,28 +317,14 @@ export function createExpectedRegistry(
         files: filesFor("feedback-system"),
       },
       {
-        name: "emoji-feedback",
-        type: "registry:block",
-        title: "Emoji Feedback",
-        description: "Emoji-based feedback widget with a 5-point scale.",
-        registryDependencies: [`${REGISTRY_BASE_URL}/feedback-system.json`],
-        files: filesFor("emoji-feedback"),
-      },
-      {
-        name: "like-dislike",
-        type: "registry:block",
-        title: "Like Dislike",
-        description: "Thumbs up or thumbs down feedback widget.",
-        registryDependencies: [`${REGISTRY_BASE_URL}/feedback-system.json`],
-        files: filesFor("like-dislike"),
-      },
-      {
-        name: "star-rating",
-        type: "registry:block",
-        title: "Star Rating",
-        description: "Five-star rating feedback widget.",
-        registryDependencies: [`${REGISTRY_BASE_URL}/feedback-system.json`],
-        files: filesFor("star-rating"),
+        name: "feedback",
+        type: "registry:ui",
+        title: "Feedback",
+        description:
+          "A feedback primitive in one file (components/ui/feedback.tsx). Compose Feedback with Title, Description, one picker (Faces, Stars, Thumbs, or your own Choices), Note, Error, Footer, Cancel, Send and Thanks, and pass onSubmit({ value, label, tone, note }). Icons follow the project's icon library (lucide, tabler, hugeicons, phosphor or remixicon); faces can also use emoji.",
+        registryDependencies: ["button", "textarea"],
+        docs: EMOJI_FEEDBACK_DOCS,
+        files: filesFor("feedback"),
       },
       {
         name: "nps",
@@ -422,7 +427,7 @@ export function createExpectedRegistry(
         title: "Was this helpful?",
         description:
           "Inline thumbs feedback below docs, help articles, or AI answers.",
-        registryDependencies: [`${REGISTRY_BASE_URL}/like-dislike.json`],
+        registryDependencies: [`${REGISTRY_BASE_URL}/feedback.json`],
         files: filesFor("was-this-helpful"),
       },
       {
@@ -431,7 +436,7 @@ export function createExpectedRegistry(
         title: "After-task rating",
         description: "A checkout success message followed by an emoji rating.",
         dependencies: ["lucide-react"],
-        registryDependencies: [`${REGISTRY_BASE_URL}/emoji-feedback.json`],
+        registryDependencies: [`${REGISTRY_BASE_URL}/feedback.json`],
         files: filesFor("after-task-rating"),
       },
       {

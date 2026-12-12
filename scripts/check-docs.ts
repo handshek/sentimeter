@@ -16,6 +16,7 @@ const hostPaths = new Set([
   "feedback-system/index.ts",
   "./feedback-system",
   "components.json",
+  "components/ui/feedback.tsx",
 ]);
 
 function readScripts(path: string): string[] {

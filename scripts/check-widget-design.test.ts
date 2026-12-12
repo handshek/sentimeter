@@ -121,6 +121,28 @@ describe("widget design guard", () => {
     ).toEqual([]);
   });
 
+  test("accepts a native radio inside its label, which no primitive covers on every base", () => {
+    expect(
+      rules(
+        '<label className="relative"><input type="radio" name="face" className="sr-only" />{glyph}</label>',
+      ),
+    ).toEqual([]);
+    expect(rules('<input type="checkbox" aria-label="Agree" />')).toEqual([
+      "widget/raw-control",
+    ]);
+  });
+
+  test("accepts inherited corners and a literal only as a host variable's fallback", () => {
+    expect(
+      rules(
+        '<div className="first:rounded-s-[inherit] text-[var(--success,oklch(0.55_0.14_155))]" />',
+      ),
+    ).toEqual([]);
+    expect(rules('<div className="text-[oklch(0.55_0.14_155)]" />')).toEqual([
+      "widget/raw-color",
+    ]);
+  });
+
   test("ignores comments and JSX prose rather than treating examples as controls", () => {
     expect(
       rules(`
@@ -128,6 +150,68 @@ describe("widget design guard", () => {
         /* <textarea /> rounded-[13px] */
         const help = <p>Previously bg-violet-500.</p>;
       `),
+    ).toEqual([]);
+  });
+
+  test.each([
+    `function FeedbackTitle() {
+      return <p className={cn("min-w-0", context?.variant === "inline"
+        ? "text-sm font-medium" : "text-[0.9375rem] font-semibold")} />;
+    }`,
+    `function FeedbackTitle({ layout }) {
+      return <p className={cn("text-sm font-medium", layout === "card" && "font-semibold")} />;
+    }`,
+    `const RatingTitle = ({ inline }) =>
+      <p className={inline ? "text-sm" : "text-base"} />;`,
+  ])("rejects titles whose type differs by layout: %s", (source) => {
+    expect(rules(source)).toEqual(["widget/title-type"]);
+  });
+
+  test.each([
+    `function FeedbackTitle() {
+      return <p className={cn("text-sm font-medium", context?.variant === "inline"
+        ? "min-w-0 flex-1 py-2 ps-4" : "px-2 text-muted-foreground")} />;
+    }`,
+    `function FeedbackTitle({ layout }) {
+      return <p className={cn("font-medium", layout === "inline" ? "text-sm ps-4" : "text-sm px-2")} />;
+    }`,
+  ])("accepts titles that share type across layouts: %s", (source) => {
+    expect(rules(source)).toEqual([]);
+  });
+
+  test.each([
+    '<Textarea className="rounded-t-none focus-visible:ring-3 focus-visible:[clip-path:inset(0_-3px_-3px_-3px)]" />',
+    '<div className="transition-shadow group-has-[:focus-visible]/w:ring-3 group-has-[:focus-visible]/w:[clip-path:inset(-3px_-3px_0_-3px)]" />',
+  ])("rejects a split focus ring that fades in: %s", (source) => {
+    expect(rules(source)).toEqual(["widget/focus-motion"]);
+  });
+
+  test.each([
+    '<Textarea className="transition-none focus-visible:ring-3 focus-visible:[clip-path:inset(0_-3px_-3px_-3px)]" />',
+    '<div className="group-has-[:focus-visible]/w:ring-3 group-has-[:focus-visible]/w:[clip-path:inset(-3px_-3px_0_-3px)]" />',
+    '<Textarea className="focus-visible:ring-3" />',
+  ])(
+    "accepts split rings that appear at once and whole rings: %s",
+    (source) => {
+      expect(rules(source)).toEqual([]);
+    },
+  );
+
+  test.each([
+    '<div data-slot="feedback-choice" className="has-checked:bg-primary has-checked:text-primary-foreground" />',
+    '<div data-slot="thumb-face" className="text-muted-foreground"><span className="group-has-checked/face:text-primary" /></div>',
+  ])("rejects a primary-colored face pick: %s", (source) => {
+    expect(rules(source)).toEqual(["widget/face-pick"]);
+  });
+
+  test("accepts a neutral face pick and primary on other parts", () => {
+    expect(
+      rules(
+        '<div data-slot="feedback-choice" className="has-checked:bg-foreground/10 has-checked:text-foreground has-focus-visible:ring-ring" />',
+      ),
+    ).toEqual([]);
+    expect(
+      rules('<div data-slot="star" className="has-checked:text-primary" />'),
     ).toEqual([]);
   });
 

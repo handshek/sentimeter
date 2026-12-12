@@ -66,6 +66,7 @@ type RegistryItem = Readonly<{
   type: string;
   title: string;
   description: string;
+  docs?: string;
   dependencies?: readonly string[];
   registryDependencies?: readonly string[];
   files: readonly RegistryFile[];
@@ -453,6 +454,77 @@ export function HostExample() {
         );
       }
 
+      if (installedTargets.has("components/ui/feedback.tsx")) {
+        await writeFile(
+          path.join(fixtureRoot, "components", "host-emoji-example.tsx"),
+          `import {
+  Feedback,
+  FeedbackDescription,
+  FeedbackError,
+  FeedbackChoice,
+  FeedbackChoices,
+  FeedbackFaces,
+  FeedbackStars,
+  FeedbackThumbs,
+  FeedbackFooter,
+  FeedbackNote,
+  FeedbackSend,
+  FeedbackCancel,
+  FeedbackThanks,
+  FeedbackTitle,
+  useFeedback,
+  type FeedbackSubmission,
+} from "@/components/ui/feedback";
+
+function NoteCount() {
+  const { note, state } = useFeedback();
+  return <span data-state={state}>{note.length}/500</span>;
+}
+
+export function HostEmojiExample() {
+  return (
+    <>
+      <Feedback onSubmit={async ({ value, label, tone, note }: FeedbackSubmission) => {
+        JSON.stringify({ value, label, tone, note });
+      }}>
+        <FeedbackTitle>Please leave feedback</FeedbackTitle>
+        <FeedbackDescription>We read every note.</FeedbackDescription>
+        <FeedbackFaces variant="emoji" />
+        <FeedbackNote when="negative" required placeholder="What went wrong?" />
+        <FeedbackError>{(error) => String(error)}</FeedbackError>
+        <FeedbackFooter>
+          <NoteCount />
+          <FeedbackCancel />
+          <FeedbackSend pendingLabel="Saving" />
+        </FeedbackFooter>
+        <FeedbackThanks>Thanks!</FeedbackThanks>
+      </Feedback>
+      <Feedback variant="inline" submitOnPick>
+        <FeedbackTitle>Was this helpful?</FeedbackTitle>
+        <FeedbackChoices>
+          <FeedbackChoice value={1} label="Fresh" tone="positive">🍌</FeedbackChoice>
+          <FeedbackChoice value={2} label="Rotten" tone="negative">🍅</FeedbackChoice>
+        </FeedbackChoices>
+      </Feedback>
+      <Feedback variant="inline">
+        <FeedbackTitle>Rate this answer</FeedbackTitle>
+        <FeedbackStars />
+      </Feedback>
+      <Feedback>
+        <FeedbackTitle>Was this helpful?</FeedbackTitle>
+        <FeedbackThumbs />
+      </Feedback>
+      <form>
+        <FeedbackFaces name="experience" aria-label="How was Acme?" required />
+      </form>
+    </>
+  );
+}
+`,
+          "utf8",
+        );
+      }
+
       if (installedTargets.has("components/sentimeter/feedback-form.tsx")) {
         await writeFile(
           path.join(fixtureRoot, "components", "host-form-example.tsx"),
@@ -564,6 +636,9 @@ export function HostSurveyExample() {
                 ],
                 "@/components/ui/dialog": [
                   path.join(uiRoot, "components", "dialog.tsx"),
+                ],
+                "@/components/icon-placeholder": [
+                  path.join(uiRoot, "components", "icon-placeholder.tsx"),
                 ],
                 "@/components/ui/button": [
                   path.join(uiRoot, "components", "button.tsx"),
@@ -748,6 +823,7 @@ function assertItemMetadata(
     type: actual.type,
     title: actual.title,
     description: actual.description,
+    docs: actual.docs,
     dependencies: actual.dependencies,
     registryDependencies: actual.registryDependencies,
   };
@@ -756,6 +832,7 @@ function assertItemMetadata(
     type: expected.type,
     title: expected.title,
     description: expected.description,
+    docs: expected.docs,
     dependencies: expected.dependencies,
     registryDependencies: expected.registryDependencies,
   };
@@ -805,6 +882,7 @@ function parseRegistryItem(value: unknown, label: string): RegistryItem {
     type: value.type,
     title: value.title,
     description: value.description,
+    ...(typeof value.docs === "string" ? { docs: value.docs } : {}),
     ...(isStringArray(value.dependencies)
       ? { dependencies: value.dependencies }
       : {}),

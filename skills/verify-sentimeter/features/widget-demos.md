@@ -20,14 +20,14 @@ account and no network request. Each preview has its own Reset button.
 
 ## How to get to it (user POV)
 
-| Page                         | Group (repeats per example) | Reactions                                                                                    |
-| ---------------------------- | --------------------------- | -------------------------------------------------------------------------------------------- |
-| `/components/emoji-feedback` | "Emoji Feedback example"    | "Angry (1 of 5)", "Sad (2 of 5)", "Neutral (3 of 5)", "Happy (4 of 5)", "Delighted (5 of 5)" |
-| `/components/like-dislike`   | "Like / Dislike example"    | "Yes", "No"                                                                                  |
-| `/components/star-rating`    | "Star Rating example"       | "Rate 1 star", "Rate 2 stars" … "Rate 5 stars"                                               |
-| `/components/nps`            | "NPS example"               | "Not likely", "Maybe", "Very likely", then "Score 0 of 10" … "Score 10 of 10"                |
-| `/components/feedback-form`  | "Feedback Form example"     | `textbox "What happened?"` and `button "Send"`                                               |
-| `/components/survey`         | "Survey example"            | radiogroup "Why are you leaving?" with "Too expensive" … "Other", then `button "Send"`       |
+| Page                         | Group (repeats per example) | Reactions                                                                              |
+| ---------------------------- | --------------------------- | -------------------------------------------------------------------------------------- |
+| `/components/emoji-feedback` | "Emoji Feedback example"    | radios "Awful", "Bad", "Okay", "Good", "Great" in a radiogroup named by the title      |
+| `/components/like-dislike`   | "Like / Dislike example"    | radios "Yes", "No" in a radiogroup named by the title                                  |
+| `/components/star-rating`    | "Star Rating example"       | radios "1 star", "2 stars" … "5 stars" in a radiogroup named by the title              |
+| `/components/nps`            | "NPS example"               | "Not likely", "Maybe", "Very likely", then "Score 0 of 10" … "Score 10 of 10"          |
+| `/components/feedback-form`  | "Feedback Form example"     | `textbox "What happened?"` and `button "Send"`                                         |
+| `/components/survey`         | "Survey example"            | radiogroup "Why are you leaving?" with "Too expensive" … "Other", then `button "Send"` |
 
 - The docs sidebar (a `complementary` landmark, not `navigation`) links "Emoji Feedback", "Like / Dislike", "Star Rating", "NPS", "Feedback Form" and "Survey" to the same pages.
 - The main preview sits in `region "Live Preview"`, above a note "Examples run locally. Nothing is sent or stored." The examples sit in `region "Examples"`.
@@ -39,16 +39,14 @@ Preconditions:
 - `$SV doctor` passes.
 - Set `P=(--within-role region --within-name "Live Preview")` for the main preview and `E=(--within-role region --within-name "Examples")` for the examples.
 
-- **Open.** `$SV open /components/emoji-feedback`, then `$SV snapshot "${P[@]}" --out emoji/01-idle.aria.txt`. It shows the toolbar and `group "Emoji Feedback example"` with all five faces and no state.
-- **Select.** `$SV hover --role button --name "Sad (2 of 5)" "${P[@]}"`, then `$SV click --role button --name "Sad (2 of 5)" "${P[@]}"` and `$SV wait --role button --name "Sad (2 of 5)" --state pressed "${P[@]}"`. The snapshot shows `button "Sad (2 of 5)" [pressed, focused]`, then `textbox "Additional feedback"`, `Cancel` and `Send`.
-- **Comment.** `$SV type --role textbox --name "Additional feedback" --text "Checkout froze twice" "${P[@]}"`. The snapshot shows `textbox "Additional feedback" value="Checkout froze twice" [focused]`.
-- **Send.** `$SV click --role button --name "Send" "${P[@]}"`, then `$SV wait --text "Thanks, we'll look into it."`. The snapshot shows the card replaced by `status [focused]` with "Thanks, we'll look into it." and "Your note went straight to the team.". Take `$SV screenshot --role region --name "Live Preview" --out emoji/03-done.png`.
-- **Reset.** `$SV click --role button --name "Reset" "${P[@]}"`. The snapshot shows the idle faces with `"Angry (1 of 5)" [focused]`.
-- **Confirm.** `$SV click --role button --name "Happy (4 of 5)" "${P[@]}"`. No note appears; the card shows Cancel and Send. `$SV click --role button --name "Send" "${P[@]}"`, then `$SV wait --text "Thanks for the feedback!"`; the second line reads "Glad it went well.". Reset again.
-- **Cancel.** `$SV click --role button --name "Sad (2 of 5)" "${P[@]}"`, then `$SV click --role button --name "Cancel" "${P[@]}"`. No face is pressed, the textbox, Cancel and Send are gone, and focus is on `"Angry (1 of 5)" [focused]`.
-- **Keyboard.** `$SV click --role button --name "Reset" "${P[@]}"` focuses "Angry (1 of 5)". `$SV press ArrowRight` moves focus to "Sad (2 of 5)", then `$SV press Space`. The snapshot shows `button "Sad (2 of 5)" [pressed, focused]`, then `Cancel` and `Send`.
-- **An example.** `$SV open /components/emoji-feedback`, then `$SV click --role button --name "Sad (2 of 5)" "${E[@]}" --nth 3`. That is the fourth match, under the heading "Send every pick at once". `$SV wait --text "We'll use it to make things better."`, and `$SV snapshot "${E[@]}"` shows `status [focused]` under that heading while the other examples stay idle. `$SV click --role button --name "Reset" "${E[@]}" --nth 3` brings it back.
-- **Thumbs.** `$SV open /components/like-dislike`. The main preview opens in the inline layout. `$SV click --role button --name "No" "${P[@]}"` shows the note, Cancel and Send; after Cancel, `$SV click --role button --name "Yes" "${P[@]}"` shows the round `button "Send"` in the bar; click it, then `$SV wait --text "Glad it worked!"`.
+- **Open.** `$SV open /components/emoji-feedback`, then `$SV snapshot "${P[@]}" --out emoji/01-idle.aria.txt`. It shows the Card/Inline switch and `group "Emoji Feedback example"` with `radiogroup "How was this page?"` and five unchecked radios.
+- **Pick.** `$SV click --role radio --name "Bad" "${P[@]}"`. The snapshot shows `radio "Bad" [checked]`, `textbox "Note"`, `button "Cancel"` and the Send button.
+- **Note and Send.** `$SV type --role textbox --name "Note" --text "Checkout froze twice" "${P[@]}"`, click Send, and `$SV wait --text "Thanks for the feedback!"`. During the short pretend save, Send shows a spinner and "Sending" at the same width. Take `$SV screenshot --role region --name "Live Preview" --out emoji/03-done.png`.
+- **Cancel.** Pick "Bad", type a note, then click "Cancel". The pick and the note close and nothing is sent; pick "Bad" again and the typed note is back.
+- **Inline.** Click `radio "Inline"` in the toolbar. The preview becomes a one-line pill; a pick opens the note and footer below it, with no description.
+- **Keyboard.** After Reset, Tab into the faces, `$SV press ArrowRight` moves and checks the next face, and Space checks the focused one.
+- **An example.** In "Ask why only after a low pick", `radio "Great"` shows only Send; `radio "Awful"` opens the note. In "Show why a send failed", the first Send shows the error under the note and Send becomes "Try again"; the second succeeds.
+- **Thumbs and stars.** `/components/like-dislike` and `/components/star-rating` are the same primitive with `FeedbackThumbs` and `FeedbackStars`, so Pick, Note and Send, Cancel and Inline work as above. `$SV click --role radio --name "No" "${P[@]}"` opens the note; on the stars page, `radio "4 stars"` checks and fills stars 1 to 4. In "Ask why only after No", `radio "Yes"` shows only Send.
 - **NPS.** `$SV open /components/nps`, then `$SV click --role button --name "Not likely" "${P[@]}"`. The snapshot shows `button "Not likely" [pressed]` and `group "Recommendation score"` with "Score 0 of 10" … "Score 6 of 10", the first one `[focused]`. `$SV click --role button --name "Score 3 of 10" "${P[@]}"` shows the note and Send; Send with the note empty leads to "Thanks for the feedback!", and with a note to "Thanks, we'll look into it.". After Reset, "Maybe" shows "Score 7 of 10" and "Score 8 of 10", and "Very likely" shows "Score 9 of 10" and "Score 10 of 10"; any of these shows Cancel and Send without a note.
 - **Feedback Form.** `$SV open /components/feedback-form`. `button "Send"` is `[disabled]`. `$SV type --role textbox --name "What happened?" --text "Export button does nothing" "${P[@]}"` enables it. `$SV click --role button --name "Send" "${P[@]}"`, then `$SV wait --text "Got it. Sorry about that."`.
 - **Survey.** `$SV open /components/survey`, then `$SV click --role radio --name "Too expensive" "${P[@]}"`. The snapshot shows `radio "Too expensive" [checked, focused]`, `textbox "What would make it worth the price? (optional)"` and an enabled `Send`. Send, then `$SV wait --text "Thanks for telling us."`.
@@ -56,11 +54,20 @@ Preconditions:
 
 ## Gotchas
 
-- Names repeat on every component page: each example is another `group "<Widget> example"` with the same reaction names. Scope the main preview with `region "Live Preview"`. A `--within-role group --within-name "Emoji Feedback example"` scope also reaches the main preview in `click`, `hover`, `type` and `wait`, because a scope resolves to its first match, but `snapshot` with a repeated scope name exits with "N elements match".
+- Names repeat on every component page: each example is another `group "<Widget> example"` with the same reaction names. Scope the main preview with `region "Live Preview"`. A `--within-role group --within-name "Like / Dislike example"` scope also reaches the main preview in `click`, `hover`, `type` and `wait`, because a scope resolves to its first match, but `snapshot` with a repeated scope name exits with "N elements match".
 - `--nth` counts the matches present now. When an example sends, its reactions leave the tree and every later example's index drops by one. Open the page again, or Reset, before targeting another example, and count from a fresh snapshot. Reset buttons and Code tabs never disappear, so their indices stay stable. An example's own tabs can also be scoped by its tablist, which carries the example heading, for example `--within-role tablist --within-name "Send every pick at once"`.
-- Only negative picks open the note. Use "Sad (2 of 5)", "No", "Rate 2 stars" or a low NPS score to reach Cancel and Send. The examples "Ask for a note after every pick" and "Inline with a note every time" open it for every pick.
+- On the faces, stars and thumbs pages any pick opens the note, except in the `when="negative"` examples, where only "Awful", "Bad", "1 star", "2 stars" or "No" do. On NPS, only a low score opens it.
 - The thank-you is the status's text child; the `status` itself has no name. Wait with `--text "Glad it worked!"` (or whichever line the outcome shows), not with `--role status --name …`. Feedback Form and Survey use their own thank-you text.
 - The example "Your own faces" names its faces "Rating 1 of 5" … "Rating 5 of 5", and "Hearts instead of stars" uses "Rate 1 heart" … "Rate 5 hearts".
 - Reset keeps its name in every state; there is no "Try again". In the Preview tab it moves focus to the first reaction.
 - Tab leaves the reaction group in one step. Use the arrow keys to move between reactions, including Yes and No.
 - Changing the layout remounts the main preview and drops its state. Set the toolbar first, then interact (see [preview toolbar](./preview-toolbar.md)).
+
+## Spec sheet
+
+`/spec` renders every picker in both layouts and all five states (idle, picked,
+sending, error, sent) at natural width and in a 288px container, with a
+measurements table and parity checks between card and inline. It is local
+only: `next dev` serves it, and a production build returns 404 unless it was
+built with `SENTIMETER_SPEC=1`. The `status` reads "All N parity checks pass"
+or "N parity checks fail", and each failing row names the part and both values.

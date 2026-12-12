@@ -1,19 +1,26 @@
 "use client";
 
 import { CircleCheck } from "lucide-react";
-import { EmojiFeedback, type EmojiFeedbackProps } from "../emoji-feedback";
+import {
+  Feedback,
+  FeedbackFaces,
+  FeedbackFooter,
+  FeedbackNote,
+  FeedbackError,
+  FeedbackSend,
+  FeedbackCancel,
+  FeedbackThanks,
+  FeedbackTitle,
+  type FeedbackProps,
+} from "../feedback";
 
-export type AfterTaskRatingProps = Pick<
-  EmojiFeedbackProps,
-  "submit" | "location"
-> & {
+export type AfterTaskRatingProps = Pick<FeedbackProps, "onSubmit"> & {
   done?: string;
   question?: string;
 };
 
 export function AfterTaskRating({
-  submit,
-  location = "after-task",
+  onSubmit,
   done = "Order placed",
   question = "How was checkout?",
 }: AfterTaskRatingProps) {
@@ -23,7 +30,17 @@ export function AfterTaskRating({
         <CircleCheck aria-hidden="true" className="size-4 text-primary" />
         {done}
       </p>
-      <EmojiFeedback title={question} submit={submit} location={location} />
+      <Feedback onSubmit={onSubmit}>
+        <FeedbackTitle>{question}</FeedbackTitle>
+        <FeedbackFaces />
+        <FeedbackNote when="negative" placeholder="What went wrong?" />
+        <FeedbackError />
+        <FeedbackFooter>
+          <FeedbackCancel />
+          <FeedbackSend />
+        </FeedbackFooter>
+        <FeedbackThanks />
+      </Feedback>
     </section>
   );
 }

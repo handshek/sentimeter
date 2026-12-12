@@ -26,10 +26,78 @@ const code = (language: string, source: string) =>
   `\`\`\`${language}\n${source}\n\`\`\``;
 const cell = (value: string) => value.replace(/\|/g, "\\|").replace(/\n/g, " ");
 
+function getPrimitiveMarkdown(
+  widget: WidgetDocConfig,
+  environment: InstallEnvironment,
+) {
+  const primitive = widget.primitive!;
+  const metadata = widget.installMetadata;
+  const commands = installCommandsFor(widget.registryName, environment);
+  return `# ${widget.name}
+
+${widget.description}
+
+Documentation: ${SITE_URL}/components/${widget.slug}
+Source: ${REPOSITORY_URL} (MIT)
+
+## Prerequisites
+
+React, TypeScript, Tailwind CSS, and a configured shadcn project. See https://ui.shadcn.com/docs/installation.
+No Sentimeter account or runtime package is required.
+
+## Installation
+
+${commands ? packageManagers.map((manager) => `### ${manager}\n\n${code("sh", commands[manager])}`).join("\n\n") : INSTALL_COMING_SOON}
+
+Adds one file: ${metadata.targetFiles.map((path) => `\`${path}\``).join(", ")}.
+shadcn dependencies: ${metadata.shadcnDependencies.join(", ")}. No other packages.
+The built-in icons follow the project's shadcn icon library (iconLibrary in components.json: lucide, tabler, hugeicons, phosphor or remixicon). For any other setup, pass emoji with <FeedbackFaces variant="emoji" /> or your own FeedbackChoice children.
+
+## Usage
+
+Compose the parts you want, in the order you want, and delete the rest.
+Swap the picker part, <FeedbackFaces />, <FeedbackStars /> or <FeedbackThumbs />, to change what people pick; every other part stays the same. For your own picker, write <FeedbackChoices> with a <FeedbackChoice value label tone> per answer and any glyph as its child.
+
+${code("tsx", primitive.previewCode.card)}
+
+Inline bar, from the same parts:
+
+${code("tsx", primitive.previewCode.inline)}
+
+Without onSubmit, nothing is sent or stored: the widget finishes locally and logs the feedback to the console.
+
+## Your backend
+
+${code("tsx", primitive.backendCode.card)}
+
+onSubmit receives { value: number, label: string, tone: "negative" | "neutral" | "positive", note: string }. Faces send 1 (Awful) to 5 (Great), stars 1 to 5, thumbs 1 (Yes) or 2 (No), or the value of your own FeedbackChoice; note is trimmed and empty when skipped. Implement /api/feedback in your own app: validate untrusted input, enforce authentication and abuse protection, and store the feedback before returning. Throw to show the error and Retry.
+
+## Behavior
+
+${primitive.behavior.join("\n\n")}
+
+## Examples
+
+${primitive.examples.map((example) => `### ${example.title}\n\n${example.description}\n\n${code("tsx", example.code)}`).join("\n\n")}
+
+## Parts
+
+| Part | Props | Description |
+| --- | --- | --- |
+${primitive.parts.map((row) => `| ${[row.part, row.props, row.description].map(cell).join(" | ")} |`).join("\n")}
+
+## Accessibility and Layout
+
+${primitive.accessibility}
+Preserve the native radios, accessible names, visible focus and the error and status roles when you edit the installed source.
+`;
+}
+
 export function getWidgetMarkdown(
   widget: WidgetDocConfig,
   environment: InstallEnvironment = process.env,
 ) {
+  if (widget.primitive) return getPrimitiveMarkdown(widget, environment);
   const metadata = widget.installMetadata;
   const commands = installCommandsFor(widget.registryName, environment);
   const rating = isRatingWidget(widget);

@@ -83,7 +83,7 @@ const typeRoles = [
     className: "ds-code",
     size: "13 / 1.6",
     use: "Commands, identifiers, and source",
-    sample: '<EmojiFeedback followUp="always" />',
+    sample: '<FeedbackNote when="always" />',
   },
   {
     name: "Eyebrow",
