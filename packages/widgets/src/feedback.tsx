@@ -286,7 +286,7 @@ const layouts = {
   root: {
     card: "max-w-84 flex-col gap-2 rounded-xl px-3 pt-2 pb-3 shadow-xs data-[state=sent]:justify-center",
     inline:
-      "w-fit max-w-sm flex-row flex-wrap items-center gap-x-3 rounded-4xl shadow-sm shadow-black/5 dark:shadow-black/40 data-[expanded=true]:grid data-[expanded=true]:min-w-72 data-[expanded=true]:grid-cols-[minmax(0,1fr)_auto] data-[expanded=true]:rounded-xl",
+      "w-fit flex-row flex-wrap items-center gap-x-3 rounded-4xl shadow-sm shadow-black/5 dark:shadow-black/40 data-[expanded=true]:grid data-[expanded=true]:grid-cols-[minmax(min-content,1fr)_auto] data-[expanded=true]:rounded-xl",
   },
   title: { card: "px-2", inline: "min-w-0 flex-1 py-2 ps-4" },
   choices: {
@@ -623,7 +623,7 @@ function FeedbackTitle({ className, ...props }: React.ComponentProps<"p">) {
       data-slot="feedback-title"
       id={context?.ids.title}
       className={cn(
-        "text-sm leading-5 font-medium text-balance [overflow-wrap:anywhere]",
+        "text-sm leading-5 font-medium text-balance break-words",
         layouts.title[context?.variant ?? "card"],
         className,
       )}
