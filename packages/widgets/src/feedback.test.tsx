@@ -694,16 +694,27 @@ test("word glyphs read as labels, while emoji glyphs grow and stay grey until pi
   assert.match(emoji, /\bgrayscale\b/);
 });
 
+// A phone-width screen, for the drawer tests. Only the widget's own query
+// matches, so a changed breakpoint fails them.
+const realMatchMedia = window.matchMedia;
+afterEach(() => {
+  window.matchMedia = realMatchMedia;
+});
+function onPhone() {
+  window.matchMedia = ((query: string) => ({
+    matches: query === "(max-width: 767px)",
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+  })) as unknown as typeof window.matchMedia;
+}
+
 function DrawerWidget(
   props: Partial<FeedbackProps> & { sent?: FeedbackSubmission[] },
 ) {
   const { sent = [], ...rest } = props;
   return (
-    <Feedback
-      drawer="always"
-      onSubmit={(feedback) => void sent.push(feedback)}
-      {...rest}
-    >
+    <Feedback onSubmit={(feedback) => void sent.push(feedback)} {...rest}>
       <FeedbackTitle>How was this page?</FeedbackTitle>
       <FeedbackDescription>We read every note.</FeedbackDescription>
       <FeedbackFaces />
@@ -719,6 +730,7 @@ function DrawerWidget(
 }
 
 test("in the drawer, a pick opens a dialog named by the title that holds the note and Send", async () => {
+  onPhone();
   const sent: FeedbackSubmission[] = [];
   render(<DrawerWidget sent={sent} />);
   assert.equal(screen.queryByRole("dialog"), null);
@@ -750,6 +762,7 @@ test("in the drawer, a pick opens a dialog named by the title that holds the not
 });
 
 test("closing the drawer undoes the pick without sending", async () => {
+  onPhone();
   const sent: FeedbackSubmission[] = [];
   render(<DrawerWidget sent={sent} />);
   fireEvent.click(screen.getByRole("radio", { name: "Great" }));
@@ -762,11 +775,13 @@ test("closing the drawer undoes the pick without sending", async () => {
 });
 
 test("a default value leaves the drawer shut until someone picks", () => {
+  onPhone();
   render(<DrawerWidget defaultValue={4} />);
   assert.equal(screen.queryByRole("dialog"), null);
 });
 
 test("submitOnPick sends in place and never opens the drawer", async () => {
+  onPhone();
   const sent: FeedbackSubmission[] = [];
   render(<DrawerWidget sent={sent} submitOnPick />);
   await act(async () => {
@@ -774,4 +789,18 @@ test("submitOnPick sends in place and never opens the drawer", async () => {
   });
   assert.equal(screen.queryByRole("dialog"), null);
   assert.equal(sent.length, 1);
+});
+
+test("tablets and desktops keep the note in place, and drawer={false} does on phones", () => {
+  const { unmount } = render(<DrawerWidget />);
+  fireEvent.click(screen.getByRole("radio", { name: "Bad" }));
+  assert.equal(screen.queryByRole("dialog"), null);
+  assert.ok(screen.getByRole("textbox", { name: "Note" }));
+  unmount();
+
+  onPhone();
+  render(<DrawerWidget drawer={false} />);
+  fireEvent.click(screen.getByRole("radio", { name: "Bad" }));
+  assert.equal(screen.queryByRole("dialog"), null);
+  assert.ok(screen.getByRole("textbox", { name: "Note" }));
 });

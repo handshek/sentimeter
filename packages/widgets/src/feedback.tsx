@@ -17,7 +17,6 @@ type FeedbackState = "idle" | "picked" | "sending" | "error" | "sent";
 type FeedbackVariant = "card" | "inline";
 /** Where a part renders: the widget on the page, or the drawer a pick opens. */
 type FeedbackLayout = FeedbackVariant | "drawer";
-type FeedbackDrawerMode = "auto" | "always" | "never";
 type FeedbackNoteWhen = "picked" | "negative" | "always";
 
 type FeedbackTone = "negative" | "neutral" | "positive";
@@ -399,16 +398,16 @@ type FeedbackProps = Omit<
   onValueChange?: (value: number | null) => void;
   disabled?: boolean;
   /**
-   * `auto` (default) moves the note, error and buttons into a drawer on
-   * phones and touch screens, where the keyboard would cover them. `always`
-   * uses the drawer on every screen; `never` keeps everything in place.
+   * On screens under 768px wide, a pick moves the note, error and buttons
+   * into a drawer, where the keyboard can't cover them. `false` keeps
+   * everything in place.
    */
-  drawer?: FeedbackDrawerMode;
+  drawer?: boolean;
 };
 
-// Phones in either orientation are under 768px; touch tablets are wider but
-// share the on-screen keyboard. The drawer caps itself at 640px there.
-const DRAWER_QUERY = "(max-width: 767px), (pointer: coarse)";
+// Phones held upright are under 768px. Tablets have room for the card, and a
+// bottom sheet that wide is far bigger than a short form, so they keep it.
+const DRAWER_QUERY = "(max-width: 767px)";
 
 function useDrawerMatch(enabled: boolean) {
   return React.useSyncExternalStore(
@@ -438,7 +437,7 @@ function Feedback({
   defaultValue = null,
   onValueChange,
   disabled = false,
-  drawer = "auto",
+  drawer = true,
   className,
   style,
   children,
@@ -448,8 +447,7 @@ function Feedback({
   const id = React.useId();
   const rootRef = React.useRef<HTMLDivElement | null>(null);
   const drawerRef = React.useRef<HTMLDivElement | null>(null);
-  const drawerMatch = useDrawerMatch(drawer === "auto" && !submitOnPick);
-  const handoff = !submitOnPick && (drawer === "always" || drawerMatch);
+  const handoff = useDrawerMatch(drawer && !submitOnPick);
   // Opens on a pick, not on a default value, so a page never loads with the
   // drawer up.
   const [drawerOpen, setDrawerOpen] = React.useState(false);
@@ -736,7 +734,6 @@ function Feedback({
         >
           <DrawerContent
             ref={drawerRef}
-            className="mx-auto w-full max-w-160"
             {...(parts.has("description")
               ? {}
               : { "aria-describedby": undefined })}
@@ -1474,7 +1471,6 @@ export {
   FeedbackThanks,
   useFeedback,
   type FeedbackProps,
-  type FeedbackDrawerMode,
   type FeedbackSubmission,
   type FeedbackChoiceData,
   type FeedbackTone,
