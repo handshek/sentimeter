@@ -12,10 +12,8 @@ import {
 } from "lucide-react";
 import {
   FeedbackForm,
-  LikeDislike,
   NpsScore,
   ResponseFeedback,
-  StarRating,
   Survey,
 } from "@workspace/widgets";
 import { cn } from "@workspace/ui/lib/utils";
@@ -67,11 +65,17 @@ const previews: Record<PreviewId, { scale: string; node: ReactNode }> = {
   },
   thumbs: {
     scale: "scale-[0.85]",
-    node: <LikeDislike layout="inline" title="Was this helpful?" />,
+    node: (
+      <ComposedEmojiFeedback
+        picker="thumbs"
+        variant="inline"
+        title="Was this helpful?"
+      />
+    ),
   },
   star: {
     scale: "scale-[0.7]",
-    node: <StarRating title="Rate your onboarding" />,
+    node: <ComposedEmojiFeedback picker="stars" title="Rate your onboarding" />,
   },
   nps: {
     scale: "scale-[0.68]",
@@ -208,7 +212,11 @@ const previews: Record<PreviewId, { scale: string; node: ReactNode }> = {
       <div className="flex w-full flex-col gap-4 text-left">
         <p className="ds-label">Connect your backend</p>
         <Lines widths={["w-full", "w-11/12", "w-3/5"]} />
-        <LikeDislike layout="inline" title="Was this helpful?" />
+        <ComposedEmojiFeedback
+          picker="thumbs"
+          variant="inline"
+          title="Was this helpful?"
+        />
       </div>
     ),
   },

@@ -19,7 +19,7 @@ Line counts come from those files. Registry facts come from the JSON that
 Today `emoji-feedback` is one file that depends on a `feedback-system` registry
 item of 17 files, so an install writes 18 files, about 2,660 lines, plus the
 shadcn `button`, `textarea` and `label` ([registry.json](../../apps/registry/registry.json),
-[emoji-feedback.tsx](../../packages/widgets/src/emoji-feedback.tsx)). The
+[emoji-feedback.tsx](../../packages/widgets/src/feedback.tsx)). The
 17 files split one widget into `core/` hooks, `compound/` parts, a design
 system and types. The sources below show that none of the reference primitives
 ship like that.

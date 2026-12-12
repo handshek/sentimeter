@@ -9,8 +9,8 @@ published to npm.
 
 ```text
 src/
-  emoji-feedback.tsx      One-file parts primitive; installs to components/ui
-  like-dislike.tsx        Widget wrappers on the shared feedback system
+  feedback.tsx            One-file parts primitive (faces, stars, thumbs); installs to components/ui
+  like-dislike.tsx        Old wrappers, kept only for the hosted lab and shared-system tests
   star-rating.tsx
   feedback-system.ts      Shared entry: types, parts, and helpers
   design-system.ts        Widget recipes and FeedbackStyle tokens

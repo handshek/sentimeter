@@ -2,21 +2,23 @@
 
 import * as React from "react";
 import {
-  EmojiFeedback,
-  EmojiFeedbackCancel,
-  EmojiFeedbackError,
-  EmojiFeedbackFaces,
-  EmojiFeedbackFooter,
-  EmojiFeedbackNote,
-  EmojiFeedbackSend,
-  EmojiFeedbackThanks,
-  EmojiFeedbackTitle,
-} from "@workspace/widgets";
+  Feedback,
+  FeedbackCancel,
+  FeedbackError,
+  FeedbackFaces,
+  FeedbackStars,
+  FeedbackThumbs,
+  FeedbackFooter,
+  FeedbackNote,
+  FeedbackSend,
+  FeedbackThanks,
+  FeedbackTitle,
+} from "@workspace/widgets/feedback";
 import { Button } from "@workspace/ui/components/button";
 import { cn } from "@workspace/ui/lib/utils";
 import { ThemeToggle } from "@/components/theme-toggle";
 
-const SLOT = "emoji-feedback";
+const SLOT = "feedback";
 const LAYOUTS = ["card", "inline"] as const;
 const STATES = ["idle", "picked", "sending", "error", "sent"] as const;
 const WIDTHS = ["natural", "288"] as const;
@@ -25,11 +27,9 @@ type Layout = (typeof LAYOUTS)[number];
 type SpecState = (typeof STATES)[number];
 
 const PICKERS = [
-  {
-    name: "Faces",
-    title: "How was this page?",
-    picker: <EmojiFeedbackFaces />,
-  },
+  { name: "Faces", title: "How was this page?", picker: <FeedbackFaces /> },
+  { name: "Stars", title: "Rate this answer", picker: <FeedbackStars /> },
+  { name: "Thumbs", title: "Was this helpful?", picker: <FeedbackThumbs /> },
 ];
 
 const neverSettles = () => new Promise<void>(() => {});
@@ -66,21 +66,21 @@ function Specimen({
 
   return (
     <div ref={ref} className="flex min-w-0">
-      <EmojiFeedback
+      <Feedback
         variant={layout}
         defaultValue={state === "idle" ? null : 2}
         onSubmit={SUBMIT[state]}
       >
-        <EmojiFeedbackTitle>{title}</EmojiFeedbackTitle>
+        <FeedbackTitle>{title}</FeedbackTitle>
         {picker}
-        <EmojiFeedbackNote placeholder="What could be better? (optional)" />
-        <EmojiFeedbackError />
-        <EmojiFeedbackFooter>
-          <EmojiFeedbackCancel />
-          <EmojiFeedbackSend />
-        </EmojiFeedbackFooter>
-        <EmojiFeedbackThanks />
-      </EmojiFeedback>
+        <FeedbackNote placeholder="What could be better? (optional)" />
+        <FeedbackError />
+        <FeedbackFooter>
+          <FeedbackCancel />
+          <FeedbackSend />
+        </FeedbackFooter>
+        <FeedbackThanks />
+      </Feedback>
     </div>
   );
 }
@@ -115,7 +115,7 @@ function measure(picker: string, layout: Layout): Measured {
   const idle = specimen(picker, layout, "idle");
   const open = specimen(picker, layout, "picked");
   const title = idle?.querySelector(`[data-slot="${SLOT}-title"]`);
-  const cell = idle?.querySelector(`[data-slot="${SLOT}-face"]`);
+  const cell = idle?.querySelector(`[data-slot="${SLOT}-choice"]`);
   const type = title ? getComputedStyle(title) : null;
   const after = cell ? getComputedStyle(cell, "::after") : null;
   const cellBox = box(cell);

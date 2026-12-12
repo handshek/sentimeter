@@ -6,12 +6,7 @@ import type {
 } from "@workspace/widgets";
 import { REGISTRY_URL } from "registry/site.config";
 import {
-  emojiAccessibility,
-  emojiBackendCode,
-  emojiBehavior,
-  emojiExamples,
-  emojiParts,
-  emojiPreviewCode,
+  primitiveDocs,
   type PrimitiveExample,
   type PrimitivePart,
   type PrimitiveVariant,
@@ -165,9 +160,7 @@ export type WidgetDocConfig = {
     | "toast"
     | "selection";
   componentName:
-    | "EmojiFeedback"
-    | "LikeDislike"
-    | "StarRating"
+    | "Feedback"
     | "NpsScore"
     | "FeedbackForm"
     | "Survey"
@@ -204,8 +197,6 @@ export type WidgetGuide = {
 };
 
 const ratingComponents: readonly WidgetDocConfig["componentName"][] = [
-  "LikeDislike",
-  "StarRating",
   "NpsScore",
 ];
 
@@ -736,11 +727,11 @@ const widgetDefinitions: Record<
     name: "Emoji Feedback",
     description:
       "A five-face feedback primitive for React and shadcn/ui, built from parts you place yourself. One file in components/ui.",
-    registryName: "emoji-feedback",
+    registryName: "feedback",
     tabLabel: "Emoji",
     icon: "emoji",
     preview: "emoji",
-    componentName: "EmojiFeedback",
+    componentName: "Feedback",
     examples: [],
     example: {
       layout: "stacked",
@@ -748,142 +739,45 @@ const widgetDefinitions: Record<
       followUp: "negative",
     },
     props: [],
-    primitive: {
-      previewCode: {
-        card: emojiPreviewCode("card"),
-        inline: emojiPreviewCode("inline"),
-      },
-      backendCode: {
-        card: emojiBackendCode("card"),
-        inline: emojiBackendCode("inline"),
-      },
-      examples: emojiExamples,
-      parts: emojiParts,
-      behavior: emojiBehavior,
-      accessibility: emojiAccessibility,
-    },
+    primitive: primitiveDocs("faces"),
   },
   "like-dislike": {
     slug: "like-dislike",
     name: "Like / Dislike",
     description:
-      "A thumbs up/down feedback component for React and shadcn/ui. Thumbs down asks what went wrong.",
-    registryName: "like-dislike",
+      "Thumbs up and down for React and shadcn/ui, built from the same parts as Emoji Feedback. One file in components/ui.",
+    registryName: "feedback",
     tabLabel: "Thumbs",
     icon: "thumbs",
     preview: "thumbs",
-    componentName: "LikeDislike",
-    examples: [
-      {
-        id: "stacked",
-        title: "Stacked",
-        description: "A card with Yes and No, for the end of a task.",
-        props: { layout: "stacked", title: "Did setup go smoothly?" },
-      },
-      {
-        id: "always",
-        title: "A note after every answer",
-        description: "Yes opens the note box too.",
-        props: { followUp: "always" },
-      },
-      {
-        id: "never",
-        title: "Send every answer at once",
-        description: "No note box. Yes and No both send straight away.",
-        props: { followUp: "never" },
-      },
-      {
-        id: "glyphs",
-        title: "Your own glyphs",
-        description: "Pass two glyphs: like, then dislike.",
-        props: { glyphs: ["👍", "👎"] },
-      },
-      {
-        id: "question",
-        title: "Your own question",
-        description: "Set the title to fit the page.",
-        props: { title: "Did this answer your question?" },
-      },
-    ],
-    example: {
-      layout: "inline",
-      size: "default",
-      followUp: "negative",
-    },
-    props: [
-      ...propsForTitle("Was this helpful?"),
-      {
-        prop: "glyphs",
-        type: "ThumbGlyphs",
-        defaultValue: "-",
-        description:
-          "Two custom glyphs, replacing the built-in thumb icons: like (value 1), then dislike (value 0). Pass emoji, icons, images, or { glyph, label } to name each one.",
-      },
-    ],
-  },
-  "star-rating": {
-    slug: "star-rating",
-    name: "Star Rating",
-    description:
-      "A 1–5 star rating component for React and shadcn/ui. One or two stars ask what went wrong.",
-    registryName: "star-rating",
-    tabLabel: "Stars",
-    icon: "star",
-    preview: "star",
-    componentName: "StarRating",
-    examples: [
-      {
-        id: "inline",
-        title: "Inline",
-        description:
-          "A one-line bar. One or two stars open a note; three to five show a check to send.",
-        props: { layout: "inline", title: "Rate this page" },
-      },
-      {
-        id: "inline-note",
-        title: "Inline with a note every time",
-        description: "Every rating opens the note box.",
-        props: {
-          layout: "inline",
-          followUp: "always",
-          title: "Rate this page",
-        },
-      },
-      {
-        id: "always",
-        title: "Ask for a note after every rating",
-        description: "Five stars open the note box too.",
-        props: { followUp: "always" },
-      },
-      {
-        id: "hearts",
-        title: "Hearts instead of stars",
-        description:
-          "Pass one glyph and its name. Controls read “Rate 3 hearts”.",
-        props: { glyph: { glyph: "❤️", label: "heart" } },
-      },
-      {
-        id: "question",
-        title: "Your own question",
-        description: "Set the title to fit the moment.",
-        props: { title: "Rate your onboarding" },
-      },
-    ],
+    componentName: "Feedback",
+    examples: [],
     example: {
       layout: "stacked",
       size: "default",
       followUp: "negative",
     },
-    props: [
-      ...propsForTitle("Rate your experience"),
-      {
-        prop: "glyph",
-        type: "FeedbackGlyph",
-        defaultValue: "-",
-        description:
-          'One custom glyph repeated five times, replacing the built-in star, such as a heart. Pass { glyph, label: "heart" } so controls read “Rate 3 hearts”.',
-      },
-    ],
+    props: [],
+    primitive: primitiveDocs("thumbs"),
+  },
+  "star-rating": {
+    slug: "star-rating",
+    name: "Star Rating",
+    description:
+      "A 1–5 star rating for React and shadcn/ui, built from the same parts as Emoji Feedback. One file in components/ui.",
+    registryName: "feedback",
+    tabLabel: "Stars",
+    icon: "star",
+    preview: "star",
+    componentName: "Feedback",
+    examples: [],
+    example: {
+      layout: "stacked",
+      size: "default",
+      followUp: "negative",
+    },
+    props: [],
+    primitive: primitiveDocs("stars"),
   },
   nps: {
     slug: "nps",

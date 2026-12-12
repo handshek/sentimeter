@@ -454,57 +454,68 @@ export function HostExample() {
         );
       }
 
-      if (installedTargets.has("components/ui/emoji-feedback.tsx")) {
+      if (installedTargets.has("components/ui/feedback.tsx")) {
         await writeFile(
           path.join(fixtureRoot, "components", "host-emoji-example.tsx"),
           `import {
-  EmojiFeedback,
-  EmojiFeedbackDescription,
-  EmojiFeedbackError,
-  EmojiFeedbackFace,
-  EmojiFeedbackFaces,
-  EmojiFeedbackFooter,
-  EmojiFeedbackNote,
-  EmojiFeedbackSend,
-  EmojiFeedbackCancel,
-  EmojiFeedbackThanks,
-  EmojiFeedbackTitle,
-  useEmojiFeedback,
-  type EmojiFeedbackSubmission,
-} from "@/components/ui/emoji-feedback";
+  Feedback,
+  FeedbackDescription,
+  FeedbackError,
+  FeedbackChoice,
+  FeedbackChoices,
+  FeedbackFaces,
+  FeedbackStars,
+  FeedbackThumbs,
+  FeedbackFooter,
+  FeedbackNote,
+  FeedbackSend,
+  FeedbackCancel,
+  FeedbackThanks,
+  FeedbackTitle,
+  useFeedback,
+  type FeedbackSubmission,
+} from "@/components/ui/feedback";
 
 function NoteCount() {
-  const { note, state } = useEmojiFeedback();
+  const { note, state } = useFeedback();
   return <span data-state={state}>{note.length}/500</span>;
 }
 
 export function HostEmojiExample() {
   return (
     <>
-      <EmojiFeedback onSubmit={async ({ rating, note }: EmojiFeedbackSubmission) => {
-        JSON.stringify({ rating, note });
+      <Feedback onSubmit={async ({ value, label, tone, note }: FeedbackSubmission) => {
+        JSON.stringify({ value, label, tone, note });
       }}>
-        <EmojiFeedbackTitle>Please leave feedback</EmojiFeedbackTitle>
-        <EmojiFeedbackDescription>We read every note.</EmojiFeedbackDescription>
-        <EmojiFeedbackFaces variant="emoji" />
-        <EmojiFeedbackNote when="negative" required placeholder="What went wrong?" />
-        <EmojiFeedbackError>{(error) => String(error)}</EmojiFeedbackError>
-        <EmojiFeedbackFooter>
+        <FeedbackTitle>Please leave feedback</FeedbackTitle>
+        <FeedbackDescription>We read every note.</FeedbackDescription>
+        <FeedbackFaces variant="emoji" />
+        <FeedbackNote when="negative" required placeholder="What went wrong?" />
+        <FeedbackError>{(error) => String(error)}</FeedbackError>
+        <FeedbackFooter>
           <NoteCount />
-          <EmojiFeedbackCancel />
-          <EmojiFeedbackSend pendingLabel="Saving" />
-        </EmojiFeedbackFooter>
-        <EmojiFeedbackThanks>Thanks!</EmojiFeedbackThanks>
-      </EmojiFeedback>
-      <EmojiFeedback variant="inline" submitOnPick>
-        <EmojiFeedbackTitle>Was this helpful?</EmojiFeedbackTitle>
-        <EmojiFeedbackFaces>
-          <EmojiFeedbackFace value={1} label="No">👎</EmojiFeedbackFace>
-          <EmojiFeedbackFace value={5} label="Yes">👍</EmojiFeedbackFace>
-        </EmojiFeedbackFaces>
-      </EmojiFeedback>
+          <FeedbackCancel />
+          <FeedbackSend pendingLabel="Saving" />
+        </FeedbackFooter>
+        <FeedbackThanks>Thanks!</FeedbackThanks>
+      </Feedback>
+      <Feedback variant="inline" submitOnPick>
+        <FeedbackTitle>Was this helpful?</FeedbackTitle>
+        <FeedbackChoices>
+          <FeedbackChoice value={1} label="Fresh" tone="positive">🍌</FeedbackChoice>
+          <FeedbackChoice value={2} label="Rotten" tone="negative">🍅</FeedbackChoice>
+        </FeedbackChoices>
+      </Feedback>
+      <Feedback variant="inline">
+        <FeedbackTitle>Rate this answer</FeedbackTitle>
+        <FeedbackStars />
+      </Feedback>
+      <Feedback>
+        <FeedbackTitle>Was this helpful?</FeedbackTitle>
+        <FeedbackThumbs />
+      </Feedback>
       <form>
-        <EmojiFeedbackFaces name="experience" aria-label="How was Acme?" required />
+        <FeedbackFaces name="experience" aria-label="How was Acme?" required />
       </form>
     </>
   );

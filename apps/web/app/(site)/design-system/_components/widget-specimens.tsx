@@ -2,12 +2,7 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import {
-  LikeDislike,
-  StarRating,
-  type WidgetSize,
-  type WidgetFollowUp,
-} from "@workspace/widgets";
+import { type WidgetSize, type WidgetFollowUp } from "@workspace/widgets";
 import { Button } from "@workspace/ui/components/button";
 import { Label } from "@workspace/ui/components/label";
 import {
@@ -27,7 +22,7 @@ import { ArrowUpRight, Flame, Heart, RotateCcw, Snowflake } from "lucide-react";
 import { isCardWidget, widgetDocs } from "@/lib/widget-catalog";
 import { WidgetDemo } from "@/components/docs/widget-demo";
 import { ComposedEmojiFeedback } from "@/components/docs/emoji-feedback-example";
-import { EmojiFeedbackFace } from "@workspace/widgets";
+import { FeedbackChoice } from "@workspace/widgets/feedback";
 import { SystemSection, UsageNote } from "./system-section";
 
 const cardWidgets = widgetDocs.filter(isCardWidget);
@@ -51,12 +46,12 @@ function SubmissionSpecimen() {
   return (
     <div className="grid items-start gap-8 lg:grid-cols-2">
       <div className="ds-inset flex min-w-0 flex-col items-center gap-4 px-3 py-4 sm:p-6">
-        <StarRating
+        <ComposedEmojiFeedback
           key={instance}
+          picker="stars"
           title="How did the release go?"
           description="Every detail helps us improve the next one."
-          followUp="always"
-          submit={submit}
+          onSubmit={submit}
         />
         <Button
           variant="ghost"
@@ -145,27 +140,43 @@ function GlyphSpecimen() {
             ["😀", "Good"],
             ["🔥", "On fire"],
           ].map(([glyph, label], index) => (
-            <EmojiFeedbackFace key={label} value={index + 1} label={label!}>
+            <FeedbackChoice key={label} value={index + 1} label={label!}>
               {glyph}
-            </EmojiFeedbackFace>
+            </FeedbackChoice>
           ))}
         />
       </div>
       <div className="ds-inset flex min-w-0 justify-center px-3 py-5 sm:p-5">
-        <StarRating
+        <ComposedEmojiFeedback
+          picker="stars"
           title="Rate this recipe"
-          glyph={{ glyph: <Heart aria-hidden="true" />, label: "heart" }}
           className="w-full"
+          faces={[1, 2, 3, 4, 5].map((value) => (
+            <FeedbackChoice
+              key={value}
+              value={value}
+              label={value === 1 ? "1 heart" : `${value} hearts`}
+            >
+              <Heart aria-hidden="true" />
+            </FeedbackChoice>
+          ))}
         />
       </div>
       <div className="ds-inset flex min-w-0 justify-center px-3 py-5 sm:p-5">
-        <LikeDislike
+        <ComposedEmojiFeedback
+          picker="thumbs"
           title="Was the demo useful?"
-          glyphs={[
-            { glyph: <Flame aria-hidden="true" />, label: "Useful" },
-            { glyph: <Snowflake aria-hidden="true" />, label: "Not useful" },
-          ]}
           className="w-full"
+          faces={
+            <>
+              <FeedbackChoice value={1} label="Useful">
+                <Flame aria-hidden="true" />
+              </FeedbackChoice>
+              <FeedbackChoice value={2} label="Not useful">
+                <Snowflake aria-hidden="true" />
+              </FeedbackChoice>
+            </>
+          }
         />
       </div>
     </div>
@@ -332,7 +343,7 @@ export function WidgetSpecimens() {
               tabIndex={0}
               aria-label="Widget usage example"
             >
-              <code>{`<EmojiFeedback onSubmit={saveFeedback}>\n  <EmojiFeedbackTitle>How was your experience?</EmojiFeedbackTitle>\n  <EmojiFeedbackFaces />\n  <EmojiFeedbackNote />\n  <EmojiFeedbackFooter>\n    <EmojiFeedbackCancel />\n    <EmojiFeedbackSend />\n  </EmojiFeedbackFooter>\n  <EmojiFeedbackThanks />\n</EmojiFeedback>`}</code>
+              <code>{`<Feedback onSubmit={saveFeedback}>\n  <FeedbackTitle>How was your experience?</FeedbackTitle>\n  <FeedbackFaces />\n  <FeedbackNote />\n  <FeedbackFooter>\n    <FeedbackCancel />\n    <FeedbackSend />\n  </FeedbackFooter>\n  <FeedbackThanks />\n</Feedback>`}</code>
             </pre>
             <p className="ds-body-sm text-muted-foreground">
               Use the wrappers for a quick start, or compose the header,

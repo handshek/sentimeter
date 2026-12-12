@@ -84,26 +84,25 @@ const blockProps: Record<BlockSlug, WidgetDocRow[]> = {
     ),
   ],
   "was-this-helpful": [
-    submitRow("RatingPayload"),
     row(
-      "title",
-      "ReactNode",
-      '"Was this helpful?"',
-      "The question beside the thumbs.",
+      "onSubmit",
+      "(feedback: FeedbackSubmission) => void | Promise<void>",
+      "-",
+      "Saves { value, label, tone, note }: Yes is 1, No is 2. Throw to show the error and Retry. Without it, the answer finishes locally.",
     ),
     row(
-      "location",
+      "question",
       "string",
-      '"was-this-helpful"',
-      "Identifier sent with every rating, such as the page slug.",
+      '"Was this helpful?"',
+      "The question beside the thumbs.",
     ),
   ],
   "after-task-rating": [
     row(
       "onSubmit",
-      "(feedback: { rating: number; note: string }) => void | Promise<void>",
+      "(feedback: FeedbackSubmission) => void | Promise<void>",
       "-",
-      "Saves the rating (1 to 5) and the optional note. Throw to show the error and Try again. Without it, the rating finishes locally.",
+      "Saves { value, label, tone, note }: value is 1 to 5. Throw to show the error and Retry. Without it, the rating finishes locally.",
     ),
     row(
       "done",

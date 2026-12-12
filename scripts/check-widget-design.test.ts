@@ -154,7 +154,7 @@ describe("widget design guard", () => {
   });
 
   test.each([
-    `function EmojiFeedbackTitle() {
+    `function FeedbackTitle() {
       return <p className={cn("min-w-0", context?.variant === "inline"
         ? "text-sm font-medium" : "text-[0.9375rem] font-semibold")} />;
     }`,
@@ -168,7 +168,7 @@ describe("widget design guard", () => {
   });
 
   test.each([
-    `function EmojiFeedbackTitle() {
+    `function FeedbackTitle() {
       return <p className={cn("text-sm font-medium", context?.variant === "inline"
         ? "min-w-0 flex-1 py-2 ps-4" : "px-2 text-muted-foreground")} />;
     }`,
@@ -198,7 +198,7 @@ describe("widget design guard", () => {
   );
 
   test.each([
-    '<div data-slot="emoji-feedback-face" className="has-checked:bg-primary has-checked:text-primary-foreground" />',
+    '<div data-slot="feedback-choice" className="has-checked:bg-primary has-checked:text-primary-foreground" />',
     '<div data-slot="thumb-face" className="text-muted-foreground"><span className="group-has-checked/face:text-primary" /></div>',
   ])("rejects a primary-colored face pick: %s", (source) => {
     expect(rules(source)).toEqual(["widget/face-pick"]);
@@ -207,7 +207,7 @@ describe("widget design guard", () => {
   test("accepts a neutral face pick and primary on other parts", () => {
     expect(
       rules(
-        '<div data-slot="emoji-feedback-face" className="has-checked:bg-foreground/10 has-checked:text-foreground has-focus-visible:ring-ring" />',
+        '<div data-slot="feedback-choice" className="has-checked:bg-foreground/10 has-checked:text-foreground has-focus-visible:ring-ring" />',
       ),
     ).toEqual([]);
     expect(
