@@ -10,7 +10,6 @@ import {
   Inbox,
   RotateCcw,
 } from "lucide-react";
-import { LikeDislike } from "@workspace/widgets";
 import { ComposedEmojiFeedback } from "@/components/docs/emoji-feedback-example";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
@@ -152,10 +151,11 @@ function DocumentationPattern() {
             .
           </p>
           <div className="border-t border-border pt-6">
-            <LikeDislike
+            <ComposedEmojiFeedback
               key={example}
+              picker="thumbs"
+              variant="inline"
               title="Was this page useful?"
-              layout="inline"
             />
             <Button
               variant="ghost"
