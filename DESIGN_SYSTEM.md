@@ -291,9 +291,11 @@ that changes between widgets: `FeedbackFaces`, `FeedbackStars`,
 with any glyph. A value is a number or a stable string id. Stars fill every
 choice up to the pick. Every class that differs between card and inline lives in the file's
 `layouts` table, and `/spec` checks the two against each other in a browser.
-The sections after this one describe the compound widgets that are not rebuilt
-yet (NPS, form, survey): their `layout` prop, `followUp`, `--feedback-*` tokens, equal
-Cancel/Send pair, 6 / 12 / 16 rhythm, and "Try again" do not apply here.
+NPS, Survey, and the Feedback Form, Response, Toast and Selection blocks are
+built from it too. The sections after this one describe the old compound
+widgets that some blocks still use: their `layout` prop, `followUp`,
+`--feedback-*` tokens, equal Cancel/Send pair, 6 / 12 / 16 rhythm, and "Try
+again" do not apply here.
 
 | Part    | Card                                                                                                                                            | Inline                                                                |
 | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
@@ -512,7 +514,7 @@ import { NpsScore } from "@workspace/widgets";
 />;
 ```
 
-Emoji Feedback, Star Rating and Like / Dislike are one parts primitive
+Emoji Feedback, Star Rating, Like / Dislike and NPS are one parts primitive
 (`packages/widgets/src/feedback.tsx`, installed at
 `components/ui/feedback.tsx`). It does not use the `--feedback-*` tokens:
 it styles itself with the host's shadcn tokens, follows the host icon library
