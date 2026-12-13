@@ -66,7 +66,7 @@ test("agent and Markdown documents describe every installable block", async () =
     }
   }
   expect(getBlockMarkdown(getBlockDoc("cancel-flow-survey")!)).toContain(
-    "neither callback cancels a subscription by itself",
+    "Keep my plan closes the dialog and neither saves nor cancels anything",
   );
   expect(getBlockMarkdown(getBlockDoc("error-feedback")!)).toContain(
     "Try again calls reset",

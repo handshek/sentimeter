@@ -218,7 +218,7 @@
       "description": "A floating Feedback pill with a desktop popover and mobile bottom sheet.",
       "dependencies": ["lucide-react"],
       "registryDependencies": [
-        "https://registry.handshek.workers.dev/r/feedback-form.json",
+        "https://registry.handshek.workers.dev/r/feedback.json",
         "button",
         "popover",
         "sheet"
@@ -238,7 +238,7 @@
       "description": "A header button that opens a feedback form in a dialog.",
       "dependencies": ["lucide-react"],
       "registryDependencies": [
-        "https://registry.handshek.workers.dev/r/feedback-form.json",
+        "https://registry.handshek.workers.dev/r/feedback.json",
         "button",
         "dialog"
       ],
@@ -257,7 +257,7 @@
       "description": "A Next.js error boundary with inline feedback and a retry action.",
       "dependencies": ["lucide-react"],
       "registryDependencies": [
-        "https://registry.handshek.workers.dev/r/feedback-form.json",
+        "https://registry.handshek.workers.dev/r/feedback.json",
         "button"
       ],
       "files": [
@@ -307,7 +307,7 @@
       "title": "Cancel-flow survey",
       "description": "A cancellation dialog with reasons and a host-owned cancel action.",
       "registryDependencies": [
-        "https://registry.handshek.workers.dev/r/survey.json",
+        "https://registry.handshek.workers.dev/r/feedback.json",
         "button",
         "dialog"
       ],

@@ -26,7 +26,9 @@ export function AfterTaskRating({
 }: AfterTaskRatingProps) {
   return (
     <section className="flex w-full max-w-sm flex-col gap-3">
-      <p className="flex items-center gap-2 text-sm font-medium">
+      {/* Inset to the card's 12px edge, so the line and the card start
+          together. */}
+      <p className="flex items-center gap-2 px-3 text-sm font-medium">
         <CircleCheck aria-hidden="true" className="size-4 text-primary" />
         {done}
       </p>

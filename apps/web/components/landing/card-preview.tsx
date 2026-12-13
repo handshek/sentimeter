@@ -10,10 +10,12 @@ import {
   TriangleAlert,
   X,
 } from "lucide-react";
-import { Survey as CancelSurvey } from "@workspace/widgets";
 import {
   Feedback,
+  FeedbackDescription,
   FeedbackNote,
+  FeedbackOption,
+  FeedbackOptions,
   FeedbackScale,
   FeedbackTitle,
 } from "@workspace/widgets/feedback";
@@ -23,11 +25,6 @@ import { ResponseFeedback } from "@workspace/widgets/blocks/response-feedback";
 import { cn } from "@workspace/ui/lib/utils";
 import type { PreviewId } from "@/lib/directory";
 import { ComposedEmojiFeedback } from "@/components/docs/emoji-feedback-example";
-
-const twoReasons = [
-  { label: "Too expensive", value: "too-expensive" },
-  { label: "Something didn’t work", value: "not-working" },
-];
 
 function Lines({ widths }: { widths: string[] }) {
   return (
@@ -258,14 +255,16 @@ const previews: Record<PreviewId, { scale: string; node: ReactNode }> = {
   "cancel-flow-survey": {
     scale: "scale-[0.6]",
     node: (
-      <CancelSurvey
-        title="Cancel your Pro plan?"
-        description="You’ll keep Pro until 30 Nov."
-        options={twoReasons}
-        submitLabel="Cancel plan"
-        skipLabel="Keep my plan"
-        onSkip={() => {}}
-      />
+      <Feedback className="text-left">
+        <FeedbackTitle>Cancel your Pro plan?</FeedbackTitle>
+        <FeedbackDescription>You’ll keep Pro until 30 Nov.</FeedbackDescription>
+        <FeedbackOptions>
+          <FeedbackOption value="too-expensive">Too expensive</FeedbackOption>
+          <FeedbackOption value="not-working">
+            Something didn’t work
+          </FeedbackOption>
+        </FeedbackOptions>
+      </Feedback>
     ),
   },
 };

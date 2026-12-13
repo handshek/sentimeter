@@ -1,23 +1,22 @@
 import type { BlockSlug } from "./block-catalog";
 
 // Server Components can pass server actions to these Client Components, but
-// not ordinary functions, so every example imports its handlers from a
-// "use server" file such as this one:
-const actions = `// app/actions.ts
-"use server";
-
-import type { WidgetPayload } from "@/components/sentimeter/feedback-system";
-
-export async function sendFeedback(payload: WidgetPayload) {
-  // Save the payload to your database or forward it to your tools.
-}`;
+// not ordinary functions, so every example keeps its handlers in a
+// "use server" file.
 
 /** Where each block goes in a host app, shown in the block page's Code tab. */
 export const blockUsage: Record<BlockSlug, string> = {
-  "floating-feedback": `${actions}
+  "floating-feedback": `// app/actions.ts
+"use server";
+
+import type { FloatingFeedbackReport } from "@/components/sentimeter/blocks/floating-feedback";
+
+export async function saveReport({ value, note, page }: FloatingFeedbackReport) {
+  // Save the kind (bug, idea or other), the note and the page it came from.
+}
 
 // app/layout.tsx
-import { sendFeedback } from "@/app/actions";
+import { saveReport } from "@/app/actions";
 import { FloatingFeedback } from "@/components/sentimeter/blocks/floating-feedback";
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -25,34 +24,44 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body>
         {children}
-        <FloatingFeedback submit={sendFeedback} />
+        <FloatingFeedback onSubmit={saveReport} />
       </body>
     </html>
   );
 }`,
-  "report-problem": `${actions}
+  "report-problem": `// app/actions.ts
+"use server";
+
+import type { ProblemReport } from "@/components/sentimeter/blocks/report-problem";
+
+export async function saveReport({ value, note, page }: ProblemReport) {
+  // Save the kind (broken, confusing or other), the note and the page.
+}
 
 // components/site-header.tsx
-import { sendFeedback } from "@/app/actions";
+import { saveReport } from "@/app/actions";
 import { ReportProblem } from "@/components/sentimeter/blocks/report-problem";
 
 export function SiteHeader() {
   return (
     <header className="flex items-center justify-between">
       <Logo />
-      <ReportProblem submit={sendFeedback} />
+      <ReportProblem onSubmit={saveReport} />
     </header>
   );
 }`,
-  "error-feedback": `// app/error.tsx is installed for you as a Client Component.
-// Import your server action there and pass it to the form:
-import { sendFeedback } from "@/app/actions";
+  "error-feedback": `// app/actions.ts
+"use server";
 
-<FeedbackForm
-  title="What were you trying to do?"
-  location={error.digest ? \`error:\${error.digest}\` : "error"}
-  submit={sendFeedback}
-/>`,
+import type { ErrorReport } from "@/app/error";
+
+export async function saveErrorReport({ note, digest }: ErrorReport) {
+  // Save the note; the digest matches the error in your server logs.
+}
+
+// app/error.tsx is installed for you as a Client Component. Delete its
+// placeholder sendReport and import your server action in its place:
+import { saveErrorReport as sendReport } from "@/app/actions";`,
   "was-this-helpful": `// app/actions.ts
 "use server";
 
@@ -93,10 +102,10 @@ export default function CheckoutSuccess() {
   "cancel-flow-survey": `// app/actions.ts
 "use server";
 
-import type { WidgetPayload } from "@/components/sentimeter/feedback-system";
+import type { FeedbackSubmission } from "@/components/ui/feedback";
 
-export async function sendFeedback(payload: WidgetPayload) {
-  // Save the reason with the account.
+export async function saveReason({ value, note }: FeedbackSubmission) {
+  // Save the reason (such as "too-expensive") and the optional note.
 }
 
 export async function cancelSubscription() {
@@ -104,14 +113,14 @@ export async function cancelSubscription() {
 }
 
 // app/settings/billing/page.tsx
-import { cancelSubscription, sendFeedback } from "@/app/actions";
+import { cancelSubscription, saveReason } from "@/app/actions";
 import { CancelFlowSurvey } from "@/components/sentimeter/blocks/cancel-flow-survey";
 
 export default function Billing() {
   return (
     <CancelFlowSurvey
       endsOn="30 Nov"
-      submit={sendFeedback}
+      onSubmit={saveReason}
       cancelPlan={cancelSubscription}
     />
   );

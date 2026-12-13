@@ -393,7 +393,7 @@ export function createExpectedRegistry(
           "A floating Feedback pill with a desktop popover and mobile bottom sheet.",
         dependencies: ["lucide-react"],
         registryDependencies: [
-          `${REGISTRY_BASE_URL}/feedback-form.json`,
+          `${REGISTRY_BASE_URL}/feedback.json`,
           "button",
           "popover",
           "sheet",
@@ -407,7 +407,7 @@ export function createExpectedRegistry(
         description: "A header button that opens a feedback form in a dialog.",
         dependencies: ["lucide-react"],
         registryDependencies: [
-          `${REGISTRY_BASE_URL}/feedback-form.json`,
+          `${REGISTRY_BASE_URL}/feedback.json`,
           "button",
           "dialog",
         ],
@@ -420,10 +420,7 @@ export function createExpectedRegistry(
         description:
           "A Next.js error boundary with inline feedback and a retry action.",
         dependencies: ["lucide-react"],
-        registryDependencies: [
-          `${REGISTRY_BASE_URL}/feedback-form.json`,
-          "button",
-        ],
+        registryDependencies: [`${REGISTRY_BASE_URL}/feedback.json`, "button"],
         files: filesFor("error-feedback"),
       },
       {
@@ -451,7 +448,7 @@ export function createExpectedRegistry(
         description:
           "A cancellation dialog with reasons and a host-owned cancel action.",
         registryDependencies: [
-          `${REGISTRY_BASE_URL}/survey.json`,
+          `${REGISTRY_BASE_URL}/feedback.json`,
           "button",
           "dialog",
         ],

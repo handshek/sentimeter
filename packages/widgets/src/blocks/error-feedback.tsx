@@ -2,7 +2,28 @@
 
 import { TriangleAlert } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
-import { FeedbackForm } from "../feedback-form";
+import {
+  Feedback,
+  FeedbackError,
+  FeedbackFooter,
+  FeedbackNote,
+  FeedbackSend,
+  FeedbackThanks,
+  FeedbackTitle,
+  type FeedbackSubmission,
+} from "../feedback";
+
+/** What a report holds: the note, plus the digest Next.js gave the error. */
+export type ErrorReport = FeedbackSubmission & { digest?: string };
+
+// Replace this with your own save, such as a server action. Throw to show the
+// error and Retry.
+async function sendReport(report: ErrorReport) {
+  console.info(
+    "[Error page] sendReport saves nothing yet. Replace it to store",
+    report,
+  );
+}
 
 export default function ErrorPage({
   error,
@@ -19,21 +40,38 @@ export default function ErrorPage({
           className="size-5 text-muted-foreground"
         />
         <h1 className="text-lg font-semibold">Something broke on our side.</h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-balance text-muted-foreground">
           Try again, or tell us what you were doing so we can fix it.
         </p>
       </div>
       <Button variant="outline" onClick={reset}>
         Try again
       </Button>
-      {/* The digest matches this error in your server logs; the message and
-          stack stay out of the report. Add `submit` to send it. */}
-      <FeedbackForm
-        title="What were you trying to do?"
-        placeholder="I was exporting my invoices when…"
-        location={error.digest ? `error:${error.digest}` : "error"}
+      {/* The error is the subject, so the pick is fixed and only the note is
+          asked. The digest matches this error in your server logs; the
+          message and stack stay out of the report. */}
+      <Feedback
+        defaultValue="error"
+        onSubmit={(feedback) =>
+          sendReport({ ...feedback, digest: error.digest })
+        }
         className="text-left"
-      />
+      >
+        <FeedbackTitle>What were you trying to do?</FeedbackTitle>
+        {/* With no picker above it, the note takes its own top edge. */}
+        <FeedbackNote
+          when="always"
+          required
+          aria-label="What were you trying to do?"
+          placeholder="I was exporting my invoices when…"
+          className="mt-2 rounded-lg border-t focus-visible:[clip-path:none]"
+        />
+        <FeedbackError />
+        <FeedbackFooter>
+          <FeedbackSend />
+        </FeedbackFooter>
+        <FeedbackThanks>Thanks. We’ll look into it.</FeedbackThanks>
+      </Feedback>
     </main>
   );
 }
