@@ -278,8 +278,9 @@ const enterMotion =
 // Every class that differs between the card and the inline bar sits here, side
 // by side, so a change to one layout is made next to the other.
 const layouts = {
-  // The card insets controls 12px from the sides and text 20px; the bar, 8px
-  // and 16px. The card's 12px sides and bottom match the title's visible top,
+  // The card starts text and controls on one edge, 12px in. The bar insets
+  // controls 8px and text 16px, so the title clears the pill's round end. The
+  // card's 12px sides and bottom match the title's visible top,
   // which its line height pushes about 5px below the 8px padding. On one line
   // the bar is a pill; once its choices wrap under the title, or the note
   // opens, it takes the card's corners.
@@ -288,7 +289,7 @@ const layouts = {
     inline:
       "w-fit flex-row flex-wrap items-center rounded-4xl py-2 shadow-sm shadow-black/5 dark:shadow-black/40 data-[expanded=true]:rounded-xl data-[expanded=true]:pb-0 data-[wrapped=true]:rounded-xl",
   },
-  title: { card: "px-2", inline: "min-w-0 grow py-0.5 ps-4 pe-1" },
+  title: { card: "", inline: "min-w-0 grow py-0.5 ps-4 pe-1" },
   choices: {
     card: "grid auto-cols-fr grid-flow-col rounded-lg border border-input bg-card dark:bg-background group-data-[note=open]/feedback:rounded-b-none group-has-[[data-slot=feedback-note]:focus-visible]/feedback:border-ring group-has-[[data-slot=feedback-note]:focus-visible]/feedback:border-b-input group-has-[[data-slot=feedback-note]:focus-visible]/feedback:ring-3 group-has-[[data-slot=feedback-note]:focus-visible]/feedback:ring-ring/50 group-has-[[data-slot=feedback-note]:focus-visible]/feedback:[clip-path:inset(-3px_-3px_0_-3px)]",
     inline: "flex items-center gap-0.5 px-2",
@@ -306,11 +307,11 @@ const layouts = {
     inline: "mx-2 w-auto rounded-lg",
   },
   error: {
-    card: "px-2",
+    card: "",
     inline: "w-0 min-w-full pb-2.5 [&>:first-child]:ms-4 [&>:last-child]:me-4",
   },
   footer: {
-    card: "-mx-3 mt-0.5 -mb-3 bg-muted/60 px-3.5 py-2.5",
+    card: "-mx-3 mt-0.5 -mb-3 bg-muted/60 px-3 py-2.5",
     inline:
       "w-0 min-w-full border-t bg-muted/50 py-2.5 [&>:first-child]:ms-2.5 [&>:last-child]:me-2.5",
   },
@@ -679,7 +680,7 @@ function FeedbackDescription({
       // under the title, less than the 12px down to the choices, so the
       // two read as one header.
       className={cn(
-        "-mt-2 px-2 text-[0.8125rem] leading-[1.125rem] text-pretty text-muted-foreground [overflow-wrap:anywhere]",
+        "-mt-2 text-[0.8125rem] leading-[1.125rem] text-pretty text-muted-foreground [overflow-wrap:anywhere]",
         className,
       )}
       {...props}

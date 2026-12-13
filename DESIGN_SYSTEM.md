@@ -297,7 +297,7 @@ Cancel/Send pair, 6 / 12 / 16 rhythm, and "Try again" do not apply here.
 | Part    | Card                                                                                                                                            | Inline                                                                |
 | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | Surface | `bg-card ring-1 ring-foreground/8`, `rounded-xl`, `shadow-xs`, `max-w-84`                                                                       | Same edge, `rounded-full`, `shadow-sm`; opens into a `rounded-xl` box |
-| Insets  | `px-3 pt-2 pb-3`: controls 12 px from the sides, text 20 px (`px-2` again on text parts); the title's line height makes the 8 px top read as 13 | Title `ps-4`, faces `pe-2`, note `px-2`                               |
+| Insets  | `px-3 pt-2 pb-3`: text, controls and the footer's buttons all start 12 px from the sides; the title's line height makes the 8 px top read as 13 | Title `ps-4`, faces `pe-2`, note `px-2`                               |
 | Choices | One `border-input` outline split by `border-border` dividers, 40 px cells with a 44 px hit area, 16 px icons, note attached                     | 32 px circles with a 44 px hit area, 16 px icons                      |
 | Footer  | `bg-muted/60` band, no line above it; ghost Cancel beside `size="sm"` Send                                                                      | `border-t bg-muted/50` band, same buttons                             |
 
@@ -317,10 +317,14 @@ Each rule below traces to the user's own words, quoted in its comment.
   separation between the pickers, the border" and chose the fewer-lines
   variant.
   <!-- 2026-12-08: "Things are just busier. It looks bad." "I'm happy with the stacked style, as in the separation layer, the separation between the pickers, the border. They're cool." Chose prototype "E · Fewer lines": "Yes update it to E." This replaces the 2026-12-03 suggestion of a separator under the picker. -->
-- **Faces and note sit 8 px from the card's sides, the same as the inline
-  bar. Text (title, description, error) sits 16 px.**
-  Why: the card is judged against the inline bar's spacing.
-  <!-- 2026-12-08, on a screenshot of the card's 16 px side padding: "what about this padding??? compare it with the inline styles!!" -->
+- **Everything in the card starts on one edge, 12 px from its sides: title,
+  description, faces, note, error and the footer's buttons. Never inset text
+  deeper than the controls under it.** The inline bar keeps its title at 16 px
+  so the text clears the pill's round end.
+  Why: a deeper text inset lined up with nothing (20 px against boxes at 12
+  and the note's text at 23), and that near-miss read as a mistake. 12 px is
+  the card's existing padding, so aligning changed no size.
+  <!-- 2026-12-08, on a screenshot of the card's 16 px side padding: "what about this padding??? compare it with the inline styles!!" 2026-12-13, design board: "what's with the space here? Why isn't every element aligned to the left." "what's the problem with alignment!!!" On a 16 px draft: "Can this not be done with 12 in?" Then: "go with 12px, update the spec rule too". -->
 - **Balance the card's top and bottom by the visible letters, not the line
   boxes: the space under the faces (`pb-3`, 12 px) equals the title's visible
   top (8 px padding plus the half-leading of its 20 px line).** Re-measure
