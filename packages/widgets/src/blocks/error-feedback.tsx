@@ -40,7 +40,7 @@ export default function ErrorPage({
           className="size-5 text-muted-foreground"
         />
         <h1 className="text-lg font-semibold">Something broke on our side.</h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-balance text-muted-foreground">
           Try again, or tell us what you were doing so we can fix it.
         </p>
       </div>
