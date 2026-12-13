@@ -94,8 +94,8 @@ function useFeedback() {
     throw new Error("useFeedback must be used within <Feedback>.");
   }
   const { variant, state, value, values, choice, choices } = context;
-  const { note, error, noteOpen, setValue, setValues, setNote } = context;
-  const { send, cancel, reset } = context;
+  const { note, error, noteOpen, noteRequired } = context;
+  const { setValue, setValues, setNote, send, cancel, reset } = context;
   return {
     variant,
     state,
@@ -106,6 +106,8 @@ function useFeedback() {
     note,
     error,
     noteOpen,
+    /** True while an open note must have text before Send. */
+    noteRequired,
     setValue,
     setValues,
     setNote,

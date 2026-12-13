@@ -1,157 +1,603 @@
 "use client";
 
 import * as React from "react";
-import {
-  FeedbackFormActions,
-  FeedbackFormCard,
-  FeedbackRadioGroup,
-  FeedbackResponse,
-  FeedbackTextField,
-  useFeedbackDone,
-  useFeedbackSubmission,
-  type FeedbackStyle,
-  type SurveyPayload,
-  type WidgetCallbacks,
-  type WidgetSubmit,
-} from "./feedback-system";
 
-export type SurveyOption = {
-  label: string;
-  value: string;
-  notePlaceholder?: string;
+import { Button } from "@workspace/ui/components/button";
+import { IconPlaceholder } from "@workspace/ui/components/icon-placeholder";
+import { cn } from "@workspace/ui/lib/utils";
+
+import {
+  Feedback,
+  useFeedback,
+  type FeedbackProps,
+  type FeedbackSubmission,
+} from "./feedback";
+
+/** One step's answer, or null when the person skipped it. */
+type SurveyAnswer = FeedbackSubmission | null;
+
+type SurveyStatus = "open" | "sending" | "error" | "sent";
+
+/** What a step holds right now, read from its picker and note. */
+type StepSnapshot = {
+  choice: ReturnType<typeof useFeedback>["choice"];
+  choices: ReturnType<typeof useFeedback>["choices"];
+  note: string;
+  noteOpen: boolean;
+  noteRequired: boolean;
+  optional: boolean;
 };
 
-const DEFAULT_OPTIONS = [
-  {
-    label: "Too expensive",
-    value: "too-expensive",
-    notePlaceholder: "What would make it worth the price?",
-  },
-  {
-    label: "Something didn't work",
-    value: "not-working",
-    notePlaceholder: "What didn't work?",
-  },
-  {
-    label: "Missing a feature I need",
-    value: "missing-feature",
-    notePlaceholder: "What's missing?",
-  },
-  {
-    label: "Switching to another tool",
-    value: "switching",
-    notePlaceholder: "What are you switching to?",
-  },
-  {
-    label: "Other",
-    value: "other",
-    notePlaceholder: "Tell us more",
-  },
-] as const satisfies readonly SurveyOption[];
+type SurveyContextValue = {
+  /** The shown step, counted from 0. */
+  index: number;
+  count: number;
+  status: SurveyStatus;
+  error: unknown;
+  /** True once the person has moved between steps, so steps fade in. */
+  moved: boolean;
+  /** The shown step can be left with Next or Finish. */
+  ready: boolean;
+  optional: boolean;
+  report: (index: number, snapshot: StepSnapshot) => void;
+  next: () => void;
+  skip: () => void;
+  back: () => void;
+  takeThanksFocus: () => boolean;
+};
 
-export type SurveyProps = {
-  title?: string;
-  submitLabel?: string;
-  thankYouMessage?: React.ReactNode;
-  location?: string;
-  disabled?: boolean;
-  className?: string;
-  style?: FeedbackStyle;
-  submit?: WidgetSubmit<SurveyPayload>;
-  onDone?: () => void;
-  description?: string;
-  /** Values must be unique. Each reason can supply its own note prompt. */
-  options?: readonly SurveyOption[];
-  /** Skip saves nothing; the host decides whether to dismiss or continue. */
-  onSkip?: () => void;
-  skipLabel?: string;
-} & Pick<
-  WidgetCallbacks<SurveyPayload>,
-  "onStateChange" | "onSubmitStart" | "onSubmitSuccess" | "onSubmitError"
->;
+const SurveyContext = React.createContext<SurveyContextValue | null>(null);
+const StepIndexContext = React.createContext<number | null>(null);
 
-export function Survey({
-  title = "Why are you leaving?",
-  description = "One click helps us improve.",
-  options = DEFAULT_OPTIONS,
-  submitLabel = "Send",
-  thankYouMessage = "Thanks for telling us.",
-  location = "/",
-  disabled = false,
-  className,
-  style,
-  submit,
-  onDone,
-  onSkip,
-  skipLabel,
-  ...callbacks
-}: SurveyProps) {
-  const machine = useFeedbackSubmission({ submit, ...callbacks });
-  const [value, setValue] = React.useState<string | null>(null);
-  const [text, setText] = React.useState("");
-  const titleId = React.useId();
-  const errorId = React.useId();
-  useFeedbackDone(machine.state, onDone);
-  const selectedOption = options.find((option) => option.value === value);
-  const pending = disabled || machine.state === "submitting";
-  const locked = pending || machine.state === "done";
-  const notePrompt = selectedOption?.notePlaceholder ?? "Tell us more";
+function useSurveyContext(part: string) {
+  const context = React.useContext(SurveyContext);
+  if (!context) throw new Error(`${part} must be used within <Survey>.`);
+  return context;
+}
+
+// Host handlers run through this, so one that throws is logged and the survey
+// keeps working.
+function notify<Args extends unknown[]>(
+  callback: ((...args: Args) => unknown) | undefined,
+  ...args: Args
+) {
+  try {
+    callback?.(...args);
+  } catch (error) {
+    console.error("Survey: a handler threw", error);
+  }
+}
+
+const useIsomorphicLayoutEffect =
+  typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
+
+// The same entrance as the feedback card's note: a short fade, no movement.
+const enterMotion =
+  "animate-in fade-in-0 duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] has-focus-visible:animate-none";
+
+function sameChoice(a: StepSnapshot["choice"], b: StepSnapshot["choice"]) {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  const keys = Object.keys(a) as (keyof typeof a)[];
   return (
-    <FeedbackFormCard
-      state={machine.state}
-      disabled={disabled}
-      title={title}
-      description={description}
-      titleId={titleId}
-      className={className}
-      style={style}
-    >
-      <FeedbackResponse>
-        <FeedbackRadioGroup
-          options={options}
-          value={selectedOption?.value ?? null}
-          disabled={locked}
-          labelledBy={titleId}
-          selectOption={(next) => {
-            if (locked) return;
-            if (next !== value) setText("");
-            setValue(next);
-            machine.clearError();
-            machine.setStateSafe("selected");
-          }}
-        />
-        {selectedOption && machine.state !== "done" ? (
-          <FeedbackTextField
-            label={`${notePrompt} (optional)`}
-            placeholder={notePrompt}
-            text={text}
-            setText={setText}
-            disabled={pending}
-            describedBy={machine.submitError ? errorId : undefined}
-          />
-        ) : null}
-      </FeedbackResponse>
-      <FeedbackFormActions
-        state={machine.state}
-        submitError={machine.submitError}
-        disabled={disabled}
-        canSubmit={!!selectedOption}
-        submitLabel={submitLabel}
-        errorId={errorId}
-        thankYouMessage={thankYouMessage}
-        thankYouDescription="Your feedback helps us improve."
-        onSkip={onSkip}
-        skipLabel={skipLabel}
-        onSubmit={() => {
-          if (pending || !selectedOption) return;
-          void machine.submitPayload({
-            widgetType: "survey",
-            location,
-            value: selectedOption.value,
-            ...(text.trim() ? { text: text.trim() } : {}),
-          });
-        }}
-      />
-    </FeedbackFormCard>
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => Object.is(a[key], b[key]))
   );
 }
+
+function sameSnapshot(a: StepSnapshot, b: StepSnapshot) {
+  return (
+    sameChoice(a.choice, b.choice) &&
+    a.choices.length === b.choices.length &&
+    a.choices.every((choice, i) => sameChoice(choice, b.choices[i] ?? null)) &&
+    a.note === b.note &&
+    a.noteOpen === b.noteOpen &&
+    a.noteRequired === b.noteRequired &&
+    a.optional === b.optional
+  );
+}
+
+// The same answer Send would deliver: a note the person can no longer see is
+// never kept.
+function answerOf(step: StepSnapshot): SurveyAnswer {
+  if (step.choice === null) return null;
+  return {
+    ...step.choice,
+    choices: step.choices,
+    note: step.noteOpen ? step.note.trim() : "",
+  };
+}
+
+function isReady(step: StepSnapshot | undefined) {
+  return Boolean(
+    step &&
+    step.choice !== null &&
+    !(step.noteRequired && step.note.trim() === ""),
+  );
+}
+
+type SurveyProps = Omit<React.ComponentProps<"div">, "onSubmit"> & {
+  /**
+   * Saves every answer at Finish, one per step in order (null for a skipped
+   * step). Throw or reject to show the error and Retry. Nothing is sent if
+   * the person leaves before Finish.
+   */
+  onSubmit?: (answers: SurveyAnswer[]) => void | Promise<void>;
+  /** Reports each answer as the person moves on with Next, Skip or Finish. */
+  onStep?: (answer: SurveyAnswer, index: number) => void;
+};
+
+/**
+ * A card that asks one question at a time. Write each SurveyStep directly
+ * inside Survey (an array from map works too), then SurveyFooter and
+ * SurveyThanks.
+ */
+function Survey({
+  onSubmit,
+  onStep,
+  className,
+  style,
+  children,
+  ref,
+  ...props
+}: SurveyProps) {
+  const rootRef = React.useRef<HTMLDivElement | null>(null);
+  const [index, setIndex] = React.useState(0);
+  const [status, setStatus] = React.useState<SurveyStatus>("open");
+  const [error, setError] = React.useState<unknown>(null);
+  const [moved, setMoved] = React.useState(false);
+  const [steps, setSteps] = React.useState<ReadonlyMap<number, StepSnapshot>>(
+    new Map(),
+  );
+  // The thank-you keeps the card's height, so the page around it does not
+  // jump up.
+  const [sentHeight, setSentHeight] = React.useState<number | null>(null);
+  const answers = React.useRef<SurveyAnswer[]>([]);
+  const sending = React.useRef(false);
+  const focusStep = React.useRef(false);
+  const thanksFocus = React.useRef(false);
+
+  let count = 0;
+  const content = React.Children.map(children, (child) => {
+    if (!React.isValidElement(child) || child.type !== SurveyStep) return child;
+    return (
+      <StepIndexContext.Provider value={count++}>
+        {child}
+      </StepIndexContext.Provider>
+    );
+  });
+
+  const report = React.useCallback((step: number, snapshot: StepSnapshot) => {
+    setSteps((current) => {
+      const previous = current.get(step);
+      if (previous && sameSnapshot(previous, snapshot)) return current;
+      return new Map(current).set(step, snapshot);
+    });
+  }, []);
+
+  const current = steps.get(index);
+  const last = index === count - 1;
+
+  const deliver = async () => {
+    if (sending.current) return;
+    sending.current = true;
+    const root = rootRef.current;
+    const focusStarted = Boolean(root?.contains(document.activeElement));
+    const submitted = Array.from(
+      { length: count },
+      (_, step) => answers.current[step] ?? null,
+    );
+    setStatus("sending");
+    setError(null);
+    try {
+      if (onSubmit) {
+        // onSubmit is the save itself, not an observer: its failure is the
+        // error state, so it is awaited rather than isolated.
+        // eslint-disable-next-line no-restricted-syntax
+        await onSubmit(submitted);
+      } else {
+        console.info(
+          "[Survey] No onSubmit, so nothing was saved. Pass onSubmit={(answers) => …} to store",
+          submitted,
+        );
+      }
+      // Move focus to the thank-you only if it hasn't gone elsewhere.
+      const active = document.activeElement;
+      thanksFocus.current =
+        focusStarted &&
+        (active === document.body || Boolean(root?.contains(active)));
+      setSentHeight(root ? root.getBoundingClientRect().height : null);
+      setStatus("sent");
+    } catch (caught) {
+      setError(caught);
+      setStatus("error");
+    } finally {
+      sending.current = false;
+    }
+  };
+
+  const go = (step: number) => {
+    // The button pressed may vanish or turn disabled on the new step, so focus
+    // moves to the step itself.
+    focusStep.current = true;
+    setMoved(true);
+    setIndex(step);
+  };
+
+  const leave = (answer: SurveyAnswer) => {
+    if (status !== "open") return;
+    answers.current[index] = answer;
+    notify(onStep, answer, index);
+    if (last) void deliver();
+    else go(index + 1);
+  };
+
+  const next = () => {
+    // Retry sends the same answers again.
+    if (status === "error") return void deliver();
+    if (current && isReady(current)) leave(answerOf(current));
+  };
+
+  const skip = () => {
+    if (current?.optional) leave(null);
+  };
+
+  const back = () => {
+    if (index === 0 || status === "sending" || status === "sent") return;
+    setStatus("open");
+    setError(null);
+    go(index - 1);
+  };
+
+  React.useEffect(() => {
+    if (!focusStep.current) return;
+    focusStep.current = false;
+    rootRef.current
+      ?.querySelector<HTMLElement>('[data-slot="survey-step"]:not([hidden])')
+      ?.focus();
+  }, [index]);
+
+  const context: SurveyContextValue = {
+    index,
+    count,
+    status,
+    error,
+    moved,
+    ready: isReady(current),
+    optional: current?.optional ?? false,
+    report,
+    next,
+    skip,
+    back,
+    takeThanksFocus: () => {
+      const take = thanksFocus.current;
+      thanksFocus.current = false;
+      return take;
+    },
+  };
+
+  const sent = status === "sent";
+
+  return (
+    <SurveyContext.Provider value={context}>
+      <div
+        data-slot="survey"
+        data-state={status}
+        aria-busy={status === "sending"}
+        style={sent && sentHeight ? { minHeight: sentHeight, ...style } : style}
+        ref={(node) => {
+          rootRef.current = node;
+          if (typeof ref === "function") return ref(node);
+          if (ref) ref.current = node;
+        }}
+        // The same surface and 12px edge as the feedback card.
+        className={cn(
+          "relative flex w-full max-w-84 flex-col gap-2 rounded-xl bg-card px-3 pt-2 pb-3 text-sm text-card-foreground shadow-xs ring-1 ring-foreground/8 data-[state=sent]:justify-center",
+          className,
+        )}
+        {...props}
+      >
+        {!sent && count > 0 ? (
+          // A wrapper with the card's corners clips the line to its rounding.
+          <div
+            aria-hidden="true"
+            data-slot="survey-progress"
+            className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
+          >
+            <div className="h-0.5 bg-foreground/5">
+              <div
+                className="h-full origin-left bg-foreground/35 transition-transform duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none rtl:origin-right"
+                style={{ transform: `scaleX(${(index + 1) / count})` }}
+              />
+            </div>
+          </div>
+        ) : null}
+        {content}
+      </div>
+    </SurveyContext.Provider>
+  );
+}
+
+// Reads the step's pick and note for the survey around it.
+function StepReport({ index, optional }: { index: number; optional: boolean }) {
+  const { choice, choices, note, noteOpen, noteRequired } = useFeedback();
+  const report = useSurveyContext("SurveyStep").report;
+  useIsomorphicLayoutEffect(() => {
+    report(index, { choice, choices, note, noteOpen, noteRequired, optional });
+  });
+  return null;
+}
+
+type SurveyStepProps = Omit<
+  FeedbackProps,
+  "variant" | "onSubmit" | "submitOnPick"
+> & {
+  /** Shows Skip, so the step can be passed without an answer. */
+  optional?: boolean;
+};
+
+/**
+ * One question. Holds the same parts as a Feedback card (Title, Description,
+ * a picker, Note) without the card's own surface, footer or thank-you.
+ */
+function SurveyStep({
+  optional = false,
+  className,
+  children,
+  ...props
+}: SurveyStepProps) {
+  const survey = useSurveyContext("SurveyStep");
+  const index = React.useContext(StepIndexContext);
+  if (index === null) {
+    throw new Error("SurveyStep must be written directly inside <Survey>.");
+  }
+  // Steps stay mounted while hidden, so Back finds each answer as it was.
+  const shown = survey.status !== "sent" && index === survey.index;
+
+  return (
+    <Feedback
+      data-slot="survey-step"
+      hidden={!shown}
+      // Answers hold still while they are being sent and while Retry is
+      // offered; Back unlocks them.
+      inert={shown && survey.status !== "open"}
+      tabIndex={-1}
+      className={cn(
+        "max-w-none rounded-none bg-transparent p-0 shadow-none ring-0 outline-none",
+        survey.moved && enterMotion,
+        !shown && "hidden",
+        className,
+      )}
+      {...props}
+    >
+      <StepReport index={index} optional={optional} />
+      {children}
+    </Feedback>
+  );
+}
+
+type SurveyFooterProps = React.ComponentProps<"div"> & {
+  nextLabel?: React.ReactNode;
+  finishLabel?: React.ReactNode;
+  backLabel?: React.ReactNode;
+  skipLabel?: React.ReactNode;
+  retryLabel?: React.ReactNode;
+  /** Replaces "Couldn't send.". A function receives what onSubmit threw. */
+  errorLabel?: React.ReactNode | ((error: unknown) => React.ReactNode);
+};
+
+/**
+ * "2 of 4" on the left, then Back (after the first step), Skip (on optional
+ * steps) and Next, which reads Finish on the last step. A failed send shows
+ * its error just above.
+ */
+function SurveyFooter({
+  nextLabel = "Next",
+  finishLabel = "Finish",
+  backLabel = "Back",
+  skipLabel = "Skip",
+  retryLabel = "Retry",
+  errorLabel,
+  className,
+  ...props
+}: SurveyFooterProps) {
+  const survey = useSurveyContext("SurveyFooter");
+  if (survey.status === "sent" || survey.count === 0) return null;
+  const sending = survey.status === "sending";
+  const last = survey.index === survey.count - 1;
+  const label = sending
+    ? "pending"
+    : survey.status === "error"
+      ? "retry"
+      : "idle";
+  // Every label shares one grid cell, so the widest sets the width and the
+  // button never resizes between Finish, the spinner and Retry.
+  const cellClass =
+    "col-start-1 row-start-1 inline-flex items-center justify-center gap-1.5 data-[active=false]:invisible";
+  const secondaryClass =
+    "text-muted-foreground transition-[opacity,transform] hover:text-foreground not-aria-disabled:active:scale-[0.97] aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-disabled:hover:text-muted-foreground dark:aria-disabled:hover:bg-transparent";
+
+  return (
+    <>
+      {survey.status === "error" ? (
+        <div
+          data-slot="survey-error"
+          className={cn("flex min-w-0 items-start gap-1.5", enterMotion)}
+        >
+          <IconPlaceholder
+            lucide="CircleAlertIcon"
+            tabler="IconAlertCircle"
+            hugeicons="AlertCircleIcon"
+            phosphor="WarningCircleIcon"
+            remixicon="RiErrorWarningLine"
+            aria-hidden="true"
+            className="mt-0.5 size-3.5 shrink-0 text-destructive"
+          />
+          <p
+            role="alert"
+            className="min-w-0 flex-1 text-[0.8125rem] leading-[1.125rem] text-pretty text-destructive [overflow-wrap:anywhere]"
+          >
+            {typeof errorLabel === "function"
+              ? errorLabel(survey.error)
+              : (errorLabel ?? "Couldn’t send.")}
+          </p>
+        </div>
+      ) : null}
+      <div
+        data-slot="survey-footer"
+        className={cn(
+          "-mx-3 mt-0.5 -mb-3 flex min-w-0 items-center justify-end gap-2 rounded-b-[inherit] bg-muted/60 px-3 py-2.5",
+          className,
+        )}
+        {...props}
+      >
+        <span
+          data-slot="survey-count"
+          className="me-auto text-xs whitespace-nowrap text-muted-foreground tabular-nums"
+        >
+          {survey.index + 1} of {survey.count}
+        </span>
+        {survey.index > 0 ? (
+          <Button
+            data-slot="survey-back"
+            type="button"
+            variant="ghost"
+            size="sm"
+            // Stays clickable while sending so the click doesn't fall through
+            // and pull focus out; it does nothing until the send settles.
+            aria-disabled={sending || undefined}
+            onClick={() => survey.back()}
+            className={secondaryClass}
+          >
+            <IconPlaceholder
+              lucide="ChevronLeftIcon"
+              tabler="IconChevronLeft"
+              hugeicons="ArrowLeft01Icon"
+              phosphor="CaretLeftIcon"
+              remixicon="RiArrowLeftSLine"
+              aria-hidden="true"
+              data-icon="inline-start"
+            />
+            {backLabel}
+          </Button>
+        ) : null}
+        {survey.optional && survey.status !== "error" ? (
+          <Button
+            data-slot="survey-skip"
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-disabled={sending || undefined}
+            onClick={() => survey.skip()}
+            className={secondaryClass}
+          >
+            {skipLabel}
+          </Button>
+        ) : null}
+        <Button
+          data-slot="survey-next"
+          type="button"
+          size="sm"
+          disabled={!survey.ready && survey.status !== "error"}
+          // Sending keeps the button focusable, so focus stays on it for Retry.
+          aria-disabled={sending || undefined}
+          onClick={() => survey.next()}
+          // Only opacity and the press scale ease, so a keyboard focus ring
+          // appears at once.
+          className="grid px-3.5 shadow-xs transition-[opacity,transform] not-aria-disabled:active:scale-[0.97] aria-disabled:opacity-70"
+        >
+          <span data-active={label === "idle"} className={cellClass}>
+            {last ? finishLabel : nextLabel}
+          </span>
+          <span data-active={label === "pending"} className={cellClass}>
+            <IconPlaceholder
+              lucide="LoaderCircleIcon"
+              tabler="IconLoader2"
+              hugeicons="Loading03Icon"
+              phosphor="SpinnerGapIcon"
+              remixicon="RiLoader4Line"
+              aria-hidden="true"
+              className={cn(
+                "size-3.5 motion-reduce:animate-none",
+                label === "pending" && "animate-spin",
+              )}
+            />
+            <span className="sr-only">Sending</span>
+          </span>
+          <span data-active={label === "retry"} className={cellClass}>
+            {retryLabel}
+          </span>
+        </Button>
+      </div>
+    </>
+  );
+}
+
+/**
+ * Replaces the steps once the answers are saved. Children are free-form (a
+ * reward, a code, a link); without them it shows a check and a thank-you line.
+ */
+function SurveyThanks({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"div">) {
+  const survey = useSurveyContext("SurveyThanks");
+  const takeThanksFocus = survey.takeThanksFocus;
+  const node = React.useRef<HTMLDivElement>(null);
+  const sent = survey.status === "sent";
+  React.useEffect(() => {
+    if (sent && takeThanksFocus()) node.current?.focus();
+  }, [sent, takeThanksFocus]);
+  // The empty live region waits in place, so the thank-you arrives as a change
+  // that screen readers announce.
+  if (!sent) return <div ref={node} role="status" className="sr-only" />;
+
+  return (
+    <div
+      ref={node}
+      data-slot="survey-thanks"
+      role="status"
+      tabIndex={-1}
+      className={cn(
+        "flex min-w-0 flex-col outline-none",
+        enterMotion,
+        "slide-in-from-bottom-1 motion-reduce:slide-in-from-bottom-0",
+        children === undefined &&
+          "items-center justify-center gap-2 py-4 text-center text-sm leading-5 font-medium text-balance [overflow-wrap:anywhere]",
+        className,
+      )}
+      {...props}
+    >
+      {children ?? (
+        <>
+          <span
+            aria-hidden="true"
+            // Hosts that define --success get their own green.
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_oklab,var(--success,oklch(0.55_0.14_155))_14%,transparent)] text-[var(--success,oklch(0.55_0.14_155))] dark:text-[var(--success,oklch(0.77_0.13_155))] [&_svg]:size-4"
+          >
+            <IconPlaceholder
+              lucide="CheckIcon"
+              tabler="IconCheck"
+              hugeicons="Tick02Icon"
+              phosphor="CheckIcon"
+              remixicon="RiCheckLine"
+            />
+          </span>
+          Thanks for the feedback!
+        </>
+      )}
+    </div>
+  );
+}
+
+export {
+  Survey,
+  SurveyStep,
+  SurveyFooter,
+  SurveyThanks,
+  type SurveyProps,
+  type SurveyStepProps,
+  type SurveyFooterProps,
+  type SurveyAnswer,
+};

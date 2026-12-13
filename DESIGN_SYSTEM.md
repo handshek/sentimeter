@@ -381,6 +381,36 @@ Each rule below traces to the user's own words, quoted in its comment.
   the card, not shadcn's default `dark:bg-input/30` field.**
   <!-- 2026-12-03, design board: "I like this dark background. Why isn't this what's being used on the components on the site?" No reason given. -->
 
+### Survey card
+
+`packages/widgets/src/survey.tsx` asks several questions in one card, one
+step at a time. It is built on the Feedback primitive: each `SurveyStep` holds
+the primitive's own Title, Description, picker and Note, without drawing a card,
+footer or thank-you of its own. The survey is card only, with no inline layout,
+and the host places it: no fixed position and no close button. It is not the
+single-choice reasons survey described further down.
+
+- **Progress is a 2 px line along the card's top edge, clipped by its rounded
+  corners: a `bg-foreground/5` track with a `bg-foreground/35` fill that grows
+  one step at a time, plus "2 of 4" at the footer's left. No dots.**
+- **The footer is the Feedback card's tinted band: the count on the left, then
+  Back from the second step on, Skip only on a step marked `optional`, and
+  Next. Next stays disabled until the step has an answer, and reads "Finish"
+  on the last step.**
+- **Everything starts on the card's 12 px edge, as in the Feedback card: each
+  step's title, description, picker and note, and the footer's contents.**
+- **Answers are saved together at Finish through `onSubmit(answers)`; `onStep`
+  reports each answer as the person moves on. Leaving halfway sends nothing.
+  Sending and failure look like Send's: a spinner, then the error above the
+  footer and Retry.**
+- **Steps change with at most an opacity fade, never a slide. Focus moves to
+  the new step, so the whole survey can be finished from the keyboard.**
+- **`SurveyThanks` takes any children, such as a reward with a code and a
+  call to action; without them it shows the primitive's check and thank-you
+  line. A reward is a block a host writes, not a survey part.**
+
+<!-- 2026-12-13: decided with the user on the approved v2-survey draft (one survey with steps inside, top progress line, Back/Skip/Next, save at Finish, free-form thanks). No quote recorded. -->
+
 ### Composition
 
 Two layouts share every part and state:

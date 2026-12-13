@@ -48,7 +48,7 @@ export { NpsScore } from "./nps-score";
 
 export { FeedbackForm, type FeedbackFormProps } from "./feedback-form";
 
-export { Survey, type SurveyProps, type SurveyOption } from "./survey";
+export { Survey, type SurveyProps, type SurveyOption } from "./reasons-survey";
 export { FloatingFeedback } from "./blocks/floating-feedback";
 export { ReportProblem } from "./blocks/report-problem";
 export { WasThisHelpful } from "./blocks/was-this-helpful";

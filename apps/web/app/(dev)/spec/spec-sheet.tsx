@@ -22,6 +22,7 @@ import {
 import { Button } from "@workspace/ui/components/button";
 import { cn } from "@workspace/ui/lib/utils";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { SurveySheet } from "./survey-sheet";
 
 const SLOT = "feedback";
 const LAYOUTS = ["card", "inline"] as const;
@@ -434,6 +435,7 @@ export function SpecSheet() {
         </div>
       </header>
       <Measurements />
+      <SurveySheet />
       {PICKERS.map((spec) =>
         spec.layouts.map((layout) => (
           <section key={`${spec.name}-${layout}`} className="grid gap-4">
