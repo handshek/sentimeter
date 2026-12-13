@@ -17,6 +17,13 @@ import {
   Survey,
 } from "@workspace/widgets";
 import { cn } from "@workspace/ui/lib/utils";
+import {
+  Feedback,
+  FeedbackDescription,
+  FeedbackOption,
+  FeedbackOptions,
+  FeedbackTitle,
+} from "@workspace/widgets/feedback";
 import type { PreviewId } from "@/lib/directory";
 import { ComposedEmojiFeedback } from "@/components/docs/emoji-feedback-example";
 
@@ -235,14 +242,16 @@ const previews: Record<PreviewId, { scale: string; node: ReactNode }> = {
   "cancel-flow-survey": {
     scale: "scale-[0.6]",
     node: (
-      <Survey
-        title="Cancel your Pro plan?"
-        description="You’ll keep Pro until 30 Nov."
-        options={twoReasons}
-        submitLabel="Cancel plan"
-        skipLabel="Keep my plan"
-        onSkip={() => {}}
-      />
+      <Feedback className="text-left">
+        <FeedbackTitle>Cancel your Pro plan?</FeedbackTitle>
+        <FeedbackDescription>You’ll keep Pro until 30 Nov.</FeedbackDescription>
+        <FeedbackOptions>
+          <FeedbackOption value="too-expensive">Too expensive</FeedbackOption>
+          <FeedbackOption value="not-working">
+            Something didn’t work
+          </FeedbackOption>
+        </FeedbackOptions>
+      </Feedback>
     ),
   },
 };
