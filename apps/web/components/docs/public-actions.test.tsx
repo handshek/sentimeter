@@ -127,7 +127,7 @@ test("a package manager chosen once is used by every install command, including 
     render(
       <>
         <WidgetInstallCommand commands={getInstallCommands("feedback")} />
-        <WidgetInstallCommand commands={getInstallCommands("nps")} />
+        <WidgetInstallCommand commands={getInstallCommands("feedback-form")} />
       </>,
     );
     fireEvent.mouseDown(screen.getAllByRole("tab", { name: "pnpm" })[0]!, {
@@ -135,7 +135,7 @@ test("a package manager chosen once is used by every install command, including 
     });
     expect(
       screen.getByText(
-        `pnpm dlx shadcn@latest add "${REGISTRY_BASE_URL}/nps.json"`,
+        `pnpm dlx shadcn@latest add "${REGISTRY_BASE_URL}/feedback-form.json"`,
       ),
     ).toBeTruthy();
 
@@ -163,7 +163,7 @@ test("a new package manager choice still applies when storage rejects writes", (
     },
   });
   try {
-    render(<WidgetInstallCommand commands={getInstallCommands("nps")} />);
+    render(<WidgetInstallCommand commands={getInstallCommands("survey")} />);
     fireEvent.mouseDown(screen.getByRole("tab", { name: "pnpm" }), {
       button: 0,
     });
@@ -175,40 +175,65 @@ test("a new package manager choice still applies when storage rejects writes", (
   }
 });
 
-test("FeedbackForm preview completes locally and Reset restores the empty field and focus", async () => {
+test("FeedbackForm preview completes locally and Reset restores the empty card and focus", async () => {
   const form = widgetDocs.find((widget) => widget.slug === "feedback-form")!;
   render(<WidgetDemo widget={form} />);
-  fireEvent.change(screen.getByRole("textbox"), {
+  fireEvent.click(screen.getByRole("radio", { name: "Bug" }));
+  fireEvent.change(await screen.findByRole("textbox"), {
     target: { value: "The save button did nothing." },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Send" }));
-  await screen.findByText("Got it. Sorry about that.");
+  fireEvent.click(screen.getByRole("button", { name: /^Send/ }));
+  await screen.findByText("Got it. We read every message.");
   fireEvent.click(screen.getByRole("button", { name: "Reset" }));
-  const field = screen.getByRole("textbox") as HTMLTextAreaElement;
-  expect(field.value).toBe("");
-  expect(document.activeElement).toBe(field);
+  const bug = screen.getByRole("radio", { name: "Bug" }) as HTMLInputElement;
+  expect(bug.checked).toBe(false);
+  expect(document.activeElement).toBe(bug);
+  expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("");
   expect(
-    screen.getByRole("button", { name: "Send" }).hasAttribute("disabled"),
+    screen.getByRole("button", { name: /^Send/ }).hasAttribute("disabled"),
   ).toBe(true);
 });
 
-test("Survey preview resets its reason and restores keyboard focus", async () => {
+test("Survey preview moves step by step and Reset returns to the first", () => {
   const survey = widgetDocs.find((widget) => widget.slug === "survey")!;
   render(<WidgetDemo widget={survey} />);
-  fireEvent.click(screen.getByRole("radio", { name: "Something didn't work" }));
-  fireEvent.change(screen.getByRole("textbox"), {
-    target: { value: "Exports kept timing out." },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Send" }));
-  await screen.findByText("Thanks for telling us.");
-  fireEvent.click(screen.getByRole("button", { name: "Reset" }));
-  const firstReason = screen.getByRole("radio", { name: "Too expensive" });
-  expect(firstReason.getAttribute("aria-checked")).toBe("false");
-  expect(document.activeElement).toBe(firstReason);
-  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(screen.getByText("1 of 4")).toBeTruthy();
+  fireEvent.click(screen.getByRole("radio", { name: "Great" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Next/ }));
+  expect(screen.getByText("2 of 4")).toBeTruthy();
   expect(
-    screen.getByRole("button", { name: "Send" }).hasAttribute("disabled"),
-  ).toBe(true);
+    screen.getByText("How likely are you to recommend Acme?"),
+  ).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+  expect(screen.getByText("1 of 4")).toBeTruthy();
+  const first = screen.getAllByRole("radio")[0] as HTMLInputElement;
+  expect(document.activeElement).toBe(first);
+  expect(
+    (screen.getAllByRole("radio") as HTMLInputElement[]).some(
+      (radio) => radio.checked,
+    ),
+  ).toBe(false);
+});
+
+test("every NPS and survey example has a live preview", () => {
+  for (const slug of ["nps", "survey"]) {
+    const doc = widgetDocs.find((widget) => widget.slug === slug)!;
+    for (const example of doc.primitive!.examples) {
+      const view = render(
+        <WidgetDemo widget={doc} exampleId={example.id} framed={false} />,
+      );
+      expect(
+        view.container.querySelector(
+          '[data-slot="feedback"], [data-slot="survey"], [role="radiogroup"]',
+        ),
+      ).toBeTruthy();
+      const title = example.code.match(
+        /<FeedbackTitle>(.+)<\/FeedbackTitle>/,
+      )?.[1];
+      if (title) expect(view.container.textContent).toContain(title);
+      view.unmount();
+    }
+  }
 });
 
 test("variant switch moves with arrow keys, keeps one tab stop, and changes the code", () => {
@@ -301,24 +326,21 @@ test("a copy result for the previous text clears when the text changes", async (
   expect(screen.getByRole("status").textContent).toBe("");
 });
 
-test("Response preview sits under a mock answer and Reset clears a Bad vote", () => {
+test("Response preview sits under a mock answer and Reset clears a thumbs down", () => {
   const response = widgetDocs.find((doc) => doc.slug === "response-feedback")!;
   render(<WidgetDemo widget={response} />);
   expect(
-    screen.getByText(/The source lands in components\/sentimeter/),
+    screen.getByText(/The source lands in your components folder/),
   ).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Bad response" }));
-  expect(screen.getByRole("button", { name: "Too long" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("radio", { name: "No" }));
+  expect(screen.getByRole("checkbox", { name: "Too long" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Reset" }));
-  expect(screen.queryByRole("button", { name: "Too long" })).toBeNull();
+  expect(screen.queryByRole("checkbox", { name: "Too long" })).toBeNull();
+  const yes = screen.getByRole("radio", { name: "Yes" }) as HTMLInputElement;
   expect(
-    screen
-      .getByRole("button", { name: "Bad response" })
-      .getAttribute("aria-pressed"),
-  ).toBe("false");
-  expect(document.activeElement).toBe(
-    screen.getByRole("button", { name: "Good response" }),
-  );
+    (screen.getByRole("radio", { name: "No" }) as HTMLInputElement).checked,
+  ).toBe(false);
+  expect(document.activeElement).toBe(yes);
 });
 
 test("Toast pages load each example in its own frame and Reset reloads it", () => {
