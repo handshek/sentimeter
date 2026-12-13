@@ -75,6 +75,13 @@ test("report a problem asks in a dialog with each kind's own prompt", async () =
   assert.equal(reports[0]?.note, "Where is export?");
 });
 
+test("Cancel closes the report dialog before any pick", () => {
+  render(<ReportProblem />);
+  fireEvent.click(screen.getByRole("button", { name: "Report a problem" }));
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  assert.equal(screen.queryByRole("dialog"), null);
+});
+
 test("error page retries, and its report carries the digest but not the message", async () => {
   let resets = 0;
   const logged: unknown[] = [];

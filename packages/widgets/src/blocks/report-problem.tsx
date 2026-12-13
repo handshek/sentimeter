@@ -5,6 +5,7 @@ import { MessageSquareWarning } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogTitle,
   DialogTrigger,
@@ -14,7 +15,6 @@ import {
   FeedbackChoice,
   FeedbackChoices,
   FeedbackError,
-  FeedbackFooter,
   FeedbackNote,
   FeedbackSend,
   FeedbackThanks,
@@ -41,6 +41,27 @@ export type ReportProblemProps = {
   onSubmit?: (report: ProblemReport) => void | Promise<void>;
   label?: string;
 };
+
+// Cancel stays in reach before a kind is picked, unlike the card's own
+// footer, which waits for a pick.
+function DialogActions() {
+  const { state } = useFeedback();
+  if (state === "sent") return null;
+  return (
+    <div className="-mx-3 mt-0.5 -mb-3 flex min-w-0 items-center justify-end gap-2 rounded-b-[inherit] bg-muted/60 px-3 py-2.5">
+      <DialogClose asChild>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-muted-foreground hover:text-foreground"
+        >
+          Cancel
+        </Button>
+      </DialogClose>
+      <FeedbackSend />
+    </div>
+  );
+}
 
 // The thank-you stays up long enough to read, then the dialog closes.
 function CloseAfterThanks({ close }: { close: () => void }) {
@@ -69,6 +90,7 @@ export function ReportProblem({
       </DialogTrigger>
       <DialogContent
         className="max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto bg-transparent p-0 ring-0 sm:max-w-sm"
+        showCloseButton={false}
         aria-describedby={undefined}
       >
         <DialogTitle className="sr-only">{label}</DialogTitle>
@@ -97,9 +119,7 @@ export function ReportProblem({
             }
           />
           <FeedbackError />
-          <FeedbackFooter>
-            <FeedbackSend />
-          </FeedbackFooter>
+          <DialogActions />
           <FeedbackThanks>Got it. Sorry about that.</FeedbackThanks>
           <CloseAfterThanks close={close} />
         </Feedback>
