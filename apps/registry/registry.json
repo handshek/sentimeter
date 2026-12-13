@@ -95,6 +95,16 @@
           "path": ".generated/sentimeter/feedback-system/compound/index.ts",
           "type": "registry:component",
           "target": "components/sentimeter/feedback-system/compound/index.ts"
+        },
+        {
+          "path": ".generated/sentimeter/feedback-form.tsx",
+          "type": "registry:component",
+          "target": "components/sentimeter/feedback-form.tsx"
+        },
+        {
+          "path": ".generated/sentimeter/reasons-survey.tsx",
+          "type": "registry:component",
+          "target": "components/sentimeter/reasons-survey.tsx"
         }
       ]
     },
@@ -102,7 +112,7 @@
       "name": "feedback",
       "type": "registry:ui",
       "title": "Feedback",
-      "description": "A feedback primitive in one file (components/ui/feedback.tsx). Compose Feedback with Title, Description, one picker (Faces, Stars, Thumbs, or your own Choices), Note, Error, Footer, Cancel, Send and Thanks, and pass onSubmit({ value, label, tone, note }). Icons follow the project's icon library (lucide, tabler, hugeicons, phosphor or remixicon); faces can also use emoji.",
+      "description": "A feedback primitive in one file (components/ui/feedback.tsx). Compose Feedback with Title, Description, one picker (Faces, Stars, Thumbs, Scale, Options, or your own Choices), Note, Error, Footer, Cancel, Send and Thanks, and pass onSubmit({ value, label, tone, note, choices }). Icons follow the project's icon library (lucide, tabler, hugeicons, phosphor or remixicon); faces can also use emoji.",
       "registryDependencies": ["button", "textarea"],
       "docs": "Added components/ui/feedback.tsx. Compose it, and delete any part you don't need:\n\n<Feedback\n  onSubmit={async (feedback) => {\n    // feedback is { value, label, tone, note }. Throw to show the error and Try again.\n    const response = await fetch(\"/api/feedback\", {\n      method: \"POST\",\n      body: JSON.stringify(feedback),\n    })\n    if (!response.ok) throw new Error(\"Couldn't save your feedback.\")\n  }}\n>\n  <FeedbackTitle>Please leave feedback</FeedbackTitle>\n  <FeedbackFaces />\n  <FeedbackNote placeholder=\"Tell us more (optional)\" />\n  <FeedbackError />\n  <FeedbackFooter>\n    <FeedbackCancel />\n    <FeedbackSend />\n  </FeedbackFooter>\n  <FeedbackThanks />\n</Feedback>\n\nDocs: https://try-sentimeter.vercel.app/components/emoji-feedback",
       "files": [
@@ -114,50 +124,37 @@
       ]
     },
     {
-      "name": "nps",
-      "type": "registry:block",
-      "title": "NPS",
-      "description": "A 0–10 recommendation scale with optional follow-up.",
-      "registryDependencies": [
-        "https://registry.handshek.workers.dev/r/feedback-system.json"
-      ],
-      "files": [
-        {
-          "path": ".generated/sentimeter/nps-score.tsx",
-          "type": "registry:component",
-          "target": "components/sentimeter/nps-score.tsx"
-        }
-      ]
-    },
-    {
       "name": "feedback-form",
       "type": "registry:block",
       "title": "Feedback Form",
-      "description": "Free-text feedback with page and browser context.",
+      "description": "A feedback card built from the Feedback parts: Bug, Idea or Other, then a note.",
+      "dependencies": ["lucide-react"],
       "registryDependencies": [
-        "https://registry.handshek.workers.dev/r/feedback-system.json"
+        "https://registry.handshek.workers.dev/r/feedback.json",
+        "button"
       ],
       "files": [
         {
-          "path": ".generated/sentimeter/feedback-form.tsx",
+          "path": ".generated/sentimeter/blocks/feedback-form.tsx",
           "type": "registry:component",
-          "target": "components/sentimeter/feedback-form.tsx"
+          "target": "components/sentimeter/blocks/feedback-form.tsx"
         }
       ]
     },
     {
       "name": "survey",
-      "type": "registry:block",
+      "type": "registry:ui",
       "title": "Survey",
-      "description": "Single-choice reasons with an optional follow-up note.",
+      "description": "A card that asks several questions one step at a time (components/ui/survey.tsx). Each SurveyStep holds the Feedback parts; onSubmit(answers) saves every answer at Finish.",
       "registryDependencies": [
-        "https://registry.handshek.workers.dev/r/feedback-system.json"
+        "https://registry.handshek.workers.dev/r/feedback.json",
+        "button"
       ],
       "files": [
         {
           "path": ".generated/sentimeter/survey.tsx",
-          "type": "registry:component",
-          "target": "components/sentimeter/survey.tsx"
+          "type": "registry:ui",
+          "target": "components/ui/survey.tsx"
         }
       ]
     },
@@ -165,16 +162,16 @@
       "name": "response-feedback",
       "type": "registry:block",
       "title": "Response Feedback",
-      "description": "Two thumbs under an AI or chat answer; a bad vote asks why.",
-      "dependencies": ["lucide-react"],
+      "description": "Thumbs under an AI or chat answer; thumbs down asks why with reason chips and a note.",
       "registryDependencies": [
-        "https://registry.handshek.workers.dev/r/feedback-system.json"
+        "https://registry.handshek.workers.dev/r/feedback.json",
+        "button"
       ],
       "files": [
         {
-          "path": ".generated/sentimeter/response-feedback.tsx",
+          "path": ".generated/sentimeter/blocks/response-feedback.tsx",
           "type": "registry:component",
-          "target": "components/sentimeter/response-feedback.tsx"
+          "target": "components/sentimeter/blocks/response-feedback.tsx"
         }
       ]
     },
@@ -182,16 +179,17 @@
       "name": "toast-feedback",
       "type": "registry:block",
       "title": "Toast Feedback",
-      "description": "A once-per-session toast after a failure that opens the feedback form.",
+      "description": "A once-per-session toast after a failure that opens the feedback card.",
       "dependencies": ["lucide-react"],
       "registryDependencies": [
-        "https://registry.handshek.workers.dev/r/feedback-form.json"
+        "https://registry.handshek.workers.dev/r/feedback-form.json",
+        "button"
       ],
       "files": [
         {
-          "path": ".generated/sentimeter/toast-feedback.tsx",
+          "path": ".generated/sentimeter/blocks/toast-feedback.tsx",
           "type": "registry:component",
-          "target": "components/sentimeter/toast-feedback.tsx"
+          "target": "components/sentimeter/blocks/toast-feedback.tsx"
         }
       ]
     },
@@ -202,13 +200,14 @@
       "description": "Select text to suggest an edit or report it, with the quote attached.",
       "dependencies": ["lucide-react"],
       "registryDependencies": [
-        "https://registry.handshek.workers.dev/r/feedback-system.json"
+        "https://registry.handshek.workers.dev/r/feedback.json",
+        "button"
       ],
       "files": [
         {
-          "path": ".generated/sentimeter/selection-feedback.tsx",
+          "path": ".generated/sentimeter/blocks/selection-feedback.tsx",
           "type": "registry:component",
-          "target": "components/sentimeter/selection-feedback.tsx"
+          "target": "components/sentimeter/blocks/selection-feedback.tsx"
         }
       ]
     },

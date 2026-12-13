@@ -5,7 +5,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./feedback": "./src/feedback.tsx",
-    "./survey": "./src/survey.tsx"
+    "./survey": "./src/survey.tsx",
+    "./blocks/*": "./src/blocks/*.tsx"
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",

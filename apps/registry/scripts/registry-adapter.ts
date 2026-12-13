@@ -438,22 +438,6 @@ async function validateHostFixture(options: {
         }),
       );
 
-      if (installedTargets.has("components/sentimeter/nps-score.tsx")) {
-        await writeFile(
-          path.join(fixtureRoot, "components", "host-example.tsx"),
-          `import { NpsScore } from "./sentimeter/nps-score";
-import type { WidgetPayload } from "./sentimeter/feedback-system";
-
-export function HostExample() {
-  return <NpsScore layout="inline" followUp="negative" submit={async (payload: WidgetPayload) => {
-    JSON.stringify({ ...payload, source: "host-example" });
-  }} />;
-}
-`,
-          "utf8",
-        );
-      }
-
       if (installedTargets.has("components/ui/feedback.tsx")) {
         await writeFile(
           path.join(fixtureRoot, "components", "host-emoji-example.tsx"),
@@ -545,25 +529,83 @@ export function HostFormExample() {
         );
       }
 
-      if (installedTargets.has("components/sentimeter/survey.tsx")) {
+      if (installedTargets.has("components/ui/survey.tsx")) {
         await writeFile(
           path.join(fixtureRoot, "components", "host-survey-example.tsx"),
-          `import { Survey } from "./sentimeter/survey";
-import type { WidgetPayload } from "./sentimeter/feedback-system";
-
-const options = [
-  { label: "Missing a feature", value: "missing-feature", notePlaceholder: "Which feature? (optional)" },
-  { label: "Other", value: "other" },
-] as const;
+          `import {
+  FeedbackNote,
+  FeedbackOption,
+  FeedbackOptions,
+  FeedbackScale,
+  FeedbackTitle,
+} from "@/components/ui/feedback";
+import {
+  Survey,
+  SurveyFooter,
+  SurveyStep,
+  SurveyThanks,
+  type SurveyAnswer,
+} from "@/components/ui/survey";
 
 export function HostSurveyExample() {
-  return <Survey options={options} onSkip={() => {}} onDone={() => {}} submit={async (payload: WidgetPayload) => {
-    if (payload.widgetType === "survey") {
-      const reason: string = payload.value;
-      const note: string | undefined = payload.text;
-      JSON.stringify({ reason, note });
-    }
-  }} />;
+  return (
+    <Survey
+      onStep={(answer: SurveyAnswer, index: number) => JSON.stringify({ answer, index })}
+      onSubmit={async (answers: SurveyAnswer[]) => {
+        JSON.stringify(answers.map((answer) => answer?.choices.map((choice) => choice.value)));
+      }}
+    >
+      <SurveyStep>
+        <FeedbackTitle>How likely are you to recommend us?</FeedbackTitle>
+        <FeedbackScale />
+      </SurveyStep>
+      <SurveyStep optional>
+        <FeedbackTitle>What do you use?</FeedbackTitle>
+        <FeedbackOptions multiple>
+          <FeedbackOption value="reports" notePlaceholder="Which report?">Reports</FeedbackOption>
+          <FeedbackOption value="exports">Exports</FeedbackOption>
+        </FeedbackOptions>
+        <FeedbackNote />
+      </SurveyStep>
+      <SurveyFooter finishLabel="Done" />
+      <SurveyThanks>Thanks!</SurveyThanks>
+    </Survey>
+  );
+}
+`,
+          "utf8",
+        );
+      }
+
+      if (
+        installedTargets.has("components/sentimeter/blocks/toast-feedback.tsx")
+      ) {
+        await writeFile(
+          path.join(fixtureRoot, "components", "host-blocks-example.tsx"),
+          `import { FeedbackForm } from "./sentimeter/blocks/feedback-form";
+import { ResponseFeedback } from "./sentimeter/blocks/response-feedback";
+import { SelectionFeedback } from "./sentimeter/blocks/selection-feedback";
+import { ToastFeedback, reportProblem } from "./sentimeter/blocks/toast-feedback";
+
+export function HostBlocksExample() {
+  return (
+    <>
+      <FeedbackForm defaultKind="idea" onClose={() => {}} onSubmit={async ({ value, note }) => {
+        JSON.stringify({ value, note });
+      }} />
+      <ResponseFeedback responseId="msg_42" onSubmit={async ({ helpful, reasons, note, responseId }) => {
+        JSON.stringify({ helpful, reasons, note, responseId });
+      }} />
+      <ToastFeedback detectDeadClicks={false} onSubmit={async ({ note, error }) => {
+        JSON.stringify({ note, error: error?.message });
+      }} />
+      <SelectionFeedback onSubmit={async ({ kind, quote, note }) => {
+        JSON.stringify({ kind, quote, note });
+      }}>
+        <button type="button" onClick={() => reportProblem(new Error("Request failed"))}>Save</button>
+      </SelectionFeedback>
+    </>
+  );
 }
 `,
           "utf8",
