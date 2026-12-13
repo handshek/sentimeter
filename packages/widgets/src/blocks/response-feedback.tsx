@@ -91,17 +91,23 @@ export function ResponseFeedback({
           })
         }
       >
-        <FeedbackTitle>What went wrong?</FeedbackTitle>
-        <FeedbackOptions multiple>
+        {/* Open, the bar is a box: its parts share one 12px edge, like the
+            card, instead of the pill's 8px controls and 16px text. */}
+        <FeedbackTitle className="ps-3">What went wrong?</FeedbackTitle>
+        <FeedbackOptions multiple className="px-3">
           {reasons.map((reason) => (
             <FeedbackOption key={reason} value={reason}>
               {reason}
             </FeedbackOption>
           ))}
         </FeedbackOptions>
-        <FeedbackNote when="always" placeholder="Tell us more (optional)" />
+        <FeedbackNote
+          when="always"
+          placeholder="Tell us more (optional)"
+          className="mx-3"
+        />
         <FeedbackError />
-        <FeedbackFooter>
+        <FeedbackFooter className="[&>:first-child]:ms-3 [&>:last-child]:me-3">
           <Button
             type="button"
             variant="ghost"
