@@ -1,0 +1,230 @@
+import assert from "node:assert/strict";
+import { afterEach, test } from "node:test";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
+import {
+  FeedbackChoice,
+  FeedbackChoices,
+  FeedbackFaces,
+  FeedbackNote,
+  FeedbackStars,
+  FeedbackTitle,
+} from "./feedback";
+import {
+  Survey,
+  SurveyFooter,
+  SurveyStep,
+  SurveyThanks,
+  type SurveyAnswer,
+  type SurveyProps,
+} from "./survey";
+
+afterEach(cleanup);
+
+function Steps({
+  note,
+  thanks,
+  ...props
+}: Omit<SurveyProps, "children"> & {
+  note?: React.ComponentProps<typeof FeedbackNote>;
+  thanks?: React.ReactNode;
+}) {
+  return (
+    <Survey {...props}>
+      <SurveyStep>
+        <FeedbackTitle>How was setup?</FeedbackTitle>
+        <FeedbackFaces />
+      </SurveyStep>
+      <SurveyStep optional>
+        <FeedbackTitle>Rate the docs</FeedbackTitle>
+        <FeedbackStars />
+      </SurveyStep>
+      <SurveyStep>
+        <FeedbackTitle>Anything else?</FeedbackTitle>
+        <FeedbackChoices>
+          <FeedbackChoice value={1} label="Bug">
+            Bug
+          </FeedbackChoice>
+          <FeedbackChoice value={2} label="Idea">
+            Idea
+          </FeedbackChoice>
+        </FeedbackChoices>
+        <FeedbackNote when="always" placeholder="Optional" {...note} />
+      </SurveyStep>
+      <SurveyFooter />
+      <SurveyThanks>{thanks}</SurveyThanks>
+    </Survey>
+  );
+}
+
+const radio = (name: string) => screen.getByRole("radio", { name });
+const step = (name: string) => screen.getByRole("group", { name });
+const next = () =>
+  screen.getByRole("button", { name: /^(Next|Finish)/ }) as HTMLButtonElement;
+const activeLabel = () =>
+  document.querySelector('[data-slot="survey-next"] > [data-active="true"]')
+    ?.textContent;
+
+async function press(name: RegExp) {
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name }));
+  });
+}
+
+test("Next waits for a pick on a step with no Back", () => {
+  render(<Steps />);
+
+  assert.ok(step("How was setup?"));
+  assert.equal(screen.queryByRole("group", { name: "Rate the docs" }), null);
+  assert.equal(screen.getByText("1 of 3").tagName, "SPAN");
+  assert.equal(screen.queryByRole("button", { name: /Back/ }), null);
+  assert.equal(next().disabled, true);
+
+  fireEvent.click(radio("Good"));
+  assert.equal(next().disabled, false);
+});
+
+test("Back returns to the earlier step with its answer kept", async () => {
+  render(<Steps />);
+  fireEvent.click(radio("Good"));
+  await press(/^Next/);
+
+  assert.equal(document.activeElement, step("Rate the docs"));
+  assert.equal(screen.getByText("2 of 3").tagName, "SPAN");
+
+  await press(/Back/);
+  assert.equal(document.activeElement, step("How was setup?"));
+  assert.equal((radio("Good") as HTMLInputElement).checked, true);
+  assert.equal(next().disabled, false);
+});
+
+test("Skip shows only on an optional step and moves on without an answer", async () => {
+  const steps: [SurveyAnswer, number][] = [];
+  render(
+    <Steps onStep={(answer, index) => void steps.push([answer, index])} />,
+  );
+  assert.equal(screen.queryByRole("button", { name: "Skip" }), null);
+
+  fireEvent.click(radio("Bad"));
+  await press(/^Next/);
+  fireEvent.click(radio("2 stars"));
+  await press(/^Skip/);
+
+  assert.deepEqual(steps[1], [null, 1]);
+  assert.ok(step("Anything else?"));
+});
+
+test("onStep reports each answer and Finish sends them all together", async () => {
+  const steps: [SurveyAnswer, number][] = [];
+  const sent: SurveyAnswer[][] = [];
+  render(
+    <Steps
+      onStep={(answer, index) => void steps.push([answer, index])}
+      onSubmit={(answers) => void sent.push(answers)}
+    />,
+  );
+
+  fireEvent.click(radio("Good"));
+  await press(/^Next/);
+  assert.deepEqual(steps, [
+    [{ value: 4, label: "Good", tone: "positive", note: "" }, 0],
+  ]);
+  assert.equal(sent.length, 0, "leaving halfway sends nothing");
+
+  fireEvent.click(radio("4 stars"));
+  await press(/^Next/);
+  fireEvent.click(radio("Idea"));
+  fireEvent.change(screen.getByRole("textbox"), {
+    target: { value: "  Dark mode " },
+  });
+  assert.equal(activeLabel(), "Finish");
+  await press(/^Finish/);
+
+  const answers = [
+    { value: 4, label: "Good", tone: "positive", note: "" },
+    { value: 4, label: "4 stars", tone: "positive", note: "" },
+    { value: 2, label: "Idea", tone: "neutral", note: "Dark mode" },
+  ];
+  assert.deepEqual(sent, [answers]);
+  assert.deepEqual(
+    steps.map(([, index]) => index),
+    [0, 1, 2],
+  );
+  const thanks = screen.getByRole("status");
+  assert.equal(thanks.textContent, "Thanks for the feedback!");
+  assert.equal(document.activeElement, thanks);
+  assert.equal(screen.queryByRole("group"), null);
+});
+
+test("a required note keeps Next disabled until there is text", async () => {
+  render(<Steps note={{ required: true }} />);
+  fireEvent.click(radio("Good"));
+  await press(/^Next/);
+  await press(/^Skip/);
+  fireEvent.click(radio("Bug"));
+  assert.equal(next().disabled, true);
+
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "Slow" } });
+  assert.equal(next().disabled, false);
+});
+
+test("a failed Finish shows the error and Retry sends the same answers", async () => {
+  const sent: SurveyAnswer[][] = [];
+  render(
+    <Steps
+      onSubmit={(answers) => {
+        sent.push(answers);
+        if (sent.length === 1) return Promise.reject(new Error("503"));
+      }}
+    />,
+  );
+  fireEvent.click(radio("Okay"));
+  await press(/^Next/);
+  await press(/^Skip/);
+  fireEvent.click(radio("Bug"));
+  await press(/^Finish/);
+
+  assert.equal(screen.getByRole("alert").textContent, "Couldn’t send.");
+  assert.equal(activeLabel(), "Retry");
+
+  await press(/Retry/);
+  assert.equal(sent.length, 2);
+  assert.deepEqual(sent[1], sent[0]);
+  assert.equal(sent[1]?.[1], null);
+  assert.equal(screen.queryByRole("alert"), null);
+  assert.equal(
+    screen.getByRole("status").textContent,
+    "Thanks for the feedback!",
+  );
+});
+
+test("SurveyThanks shows the host's own content after Finish", async () => {
+  render(
+    <Steps
+      thanks={
+        <>
+          <p>Here’s 20% off</p>
+          <button type="button">Copy code</button>
+        </>
+      }
+    />,
+  );
+  assert.equal(screen.queryByRole("button", { name: "Copy code" }), null);
+
+  fireEvent.click(radio("Great"));
+  await press(/^Next/);
+  await press(/^Skip/);
+  fireEvent.click(radio("Idea"));
+  await press(/^Finish/);
+
+  assert.ok(screen.getByRole("button", { name: "Copy code" }));
+  assert.equal(
+    screen.getByRole("status").textContent,
+    "Here’s 20% offCopy code",
+  );
+});
