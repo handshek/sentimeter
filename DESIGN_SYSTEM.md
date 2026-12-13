@@ -285,10 +285,11 @@ the exception: it follows its own section below.
 
 `packages/widgets/src/feedback.tsx` is a one-file parts primitive with
 `variant="card"` (default) and `variant="inline"`. Its picker is the only part
-that changes between widgets: `FeedbackFaces`, `FeedbackStars`, and
-`FeedbackThumbs` are presets of `FeedbackChoices`, and every choice is
-`{ value, label, tone }` with any glyph. Stars fill every choice up to the
-pick. Every class that differs between card and inline lives in the file's
+that changes between widgets: `FeedbackFaces`, `FeedbackStars`,
+`FeedbackThumbs` and `FeedbackScale` (0–10) are presets of `FeedbackChoices`,
+`FeedbackOptions` lists reasons, and every choice is `{ value, label, tone }`
+with any glyph. A value is a number or a stable string id. Stars fill every
+choice up to the pick. Every class that differs between card and inline lives in the file's
 `layouts` table, and `/spec` checks the two against each other in a browser.
 The sections after this one describe the compound widgets that are not rebuilt
 yet (NPS, form, survey): their `layout` prop, `followUp`, `--feedback-*` tokens, equal
@@ -299,6 +300,8 @@ Cancel/Send pair, 6 / 12 / 16 rhythm, and "Try again" do not apply here.
 | Surface | `bg-card ring-1 ring-foreground/8`, `rounded-xl`, `shadow-xs`, `max-w-84`                                                                       | Same edge, `rounded-full`, `shadow-sm`; opens into a `rounded-xl` box |
 | Insets  | `px-3 pt-2 pb-3`: text, controls and the footer's buttons all start 12 px from the sides; the title's line height makes the 8 px top read as 13 | Title `ps-4`, faces `pe-2`, note `px-2`                               |
 | Choices | One `border-input` outline split by `border-border` dividers, 40 px cells with a 44 px hit area, 16 px icons, note attached                     | 32 px circles with a 44 px hit area, 16 px icons                      |
+| Scale   | The choices' outline with eleven cells; "Not likely" / "Very likely" under it, which give way to the attached note                              | Card only                                                             |
+| Options | The choices' outline split into 44 px rows, a radio dot per row or a checkbox with `multiple`; a pick tints its row `bg-foreground/5`           | 36 px chips that wrap on their own line, 8 px apart for 44 px targets |
 | Footer  | `bg-muted/60` band, no line above it; ghost Cancel beside `size="sm"` Send                                                                      | `border-t bg-muted/50` band, same buttons                             |
 
 Each rule below traces to the user's own words, quoted in its comment.
@@ -357,9 +360,17 @@ Each rule below traces to the user's own words, quoted in its comment.
   <!-- 2026-12-08: "Some of the focus style is broken on the input, by the way. It animates in, but it looks awkward." -->
 - **A picked face shows a neutral tint, never the primary color:**
   `has-checked:bg-foreground/10` and `has-checked:text-foreground`. `widget/face-pick`
-  fails a checked-state `*-primary` class inside a `*-face` slot. Stars and
-  NPS keep their primary fill.
+  fails a checked-state `*-primary` class inside a `*-face` slot. The scale's
+  cells and the options' rows and chips take the same neutral tint; only the
+  compound Stars and NPS widgets keep their primary fill.
   <!-- 2026-12-03, design board, on a primary wash over the picked face: "This is stupid. No need to do this." "I mean the highlight btw" "I like the narrow style widget without the purple highlight bullshit." No reason given. -->
+- **Options carry their own note prompt. With one pick the note asks that
+  option's question; with several it asks one shared question ("Anything
+  else? (optional)" unless `FeedbackNote` sets its own). The submission's
+  `choices` lists every pick in order; `value`, `label` and `tone` describe
+  the first.** A hidden native checkbox inside the label that draws its option
+  passes `widget/raw-control`, like the faces' radios; a visible one is
+  shadcn's Checkbox.
 - **The note fades in with opacity only; it never slides down.**
   Why: the slide "looks unnatural and awkward".
   <!-- 2026-12-03: "the text box slides down on picking an option, it looks unnatural and awkward." -->
