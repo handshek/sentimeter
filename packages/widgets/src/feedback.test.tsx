@@ -14,6 +14,9 @@ import {
   FeedbackChoice,
   FeedbackChoices,
   FeedbackFaces,
+  FeedbackOption,
+  FeedbackOptions,
+  FeedbackScale,
   FeedbackStars,
   FeedbackThumbs,
   FeedbackFooter,
@@ -107,6 +110,7 @@ test("a pick opens the note, and Send delivers the face and the note", async () 
       label: "Bad",
       tone: "negative",
       note: "The export dropped half my rows.",
+      choices: [{ value: 2, label: "Bad", tone: "negative" }],
     },
   ]);
   assert.equal(thanks(), "Thanks for the feedback!");
@@ -283,7 +287,13 @@ test("submitOnPick sends a click at once but not an arrow key until Enter", asyn
     fireEvent.keyDown(group, { key: "Enter" });
   });
   assert.deepEqual(sent, [
-    { value: 2, label: "Bad", tone: "negative", note: "" },
+    {
+      value: 2,
+      label: "Bad",
+      tone: "negative",
+      note: "",
+      choices: [{ value: 2, label: "Bad", tone: "negative" }],
+    },
   ]);
   assert.equal(thanks(), "Thanks for the feedback!");
 });
@@ -390,7 +400,13 @@ test("a note hidden by a later happy pick is not sent", async () => {
     fireEvent.click(screen.getByRole("button", { name: /Send/ }));
   });
   assert.deepEqual(sent, [
-    { value: 5, label: "Great", tone: "positive", note: "" },
+    {
+      value: 5,
+      label: "Great",
+      tone: "positive",
+      note: "",
+      choices: [{ value: 5, label: "Great", tone: "positive" }],
+    },
   ]);
 });
 
@@ -458,7 +474,13 @@ test("Cancel pressed while sending changes nothing and keeps focus for the thank
 
   await act(async () => finish());
   assert.deepEqual(sent, [
-    { value: 4, label: "Good", tone: "positive", note: "" },
+    {
+      value: 4,
+      label: "Good",
+      tone: "positive",
+      note: "",
+      choices: [{ value: 4, label: "Good", tone: "positive" }],
+    },
   ]);
   assert.equal(document.activeElement, screen.getByRole("status"));
 });
@@ -623,7 +645,13 @@ test("stars fill every star up to the pick and send its label and tone", async (
   await send();
 
   assert.deepEqual(sent, [
-    { value: 4, label: "4 stars", tone: "positive", note: "" },
+    {
+      value: 4,
+      label: "4 stars",
+      tone: "positive",
+      note: "",
+      choices: [{ value: 4, label: "4 stars", tone: "positive" }],
+    },
   ]);
 });
 
@@ -638,7 +666,13 @@ test("thumbs down opens a negative note and sends No", async () => {
   await send();
 
   assert.deepEqual(sent, [
-    { value: 2, label: "No", tone: "negative", note: "Missing the CSV option" },
+    {
+      value: 2,
+      label: "No",
+      tone: "negative",
+      note: "Missing the CSV option",
+      choices: [{ value: 2, label: "No", tone: "negative" }],
+    },
   ]);
 });
 
@@ -669,7 +703,13 @@ test("your own choices take any glyph, and their tone decides the note", async (
   await send();
 
   assert.deepEqual(sent, [
-    { value: 2, label: "Rotten", tone: "negative", note: "" },
+    {
+      value: 2,
+      label: "Rotten",
+      tone: "negative",
+      note: "",
+      choices: [{ value: 2, label: "Rotten", tone: "negative" }],
+    },
   ]);
 });
 
@@ -692,4 +732,200 @@ test("word glyphs read as labels, while emoji glyphs grow and stay grey until pi
   assert.doesNotMatch(word, /\btext-lg\b|\bgrayscale\b/);
   assert.match(emoji, /\btext-lg\b/);
   assert.match(emoji, /\bgrayscale\b/);
+});
+
+test("the scale sends a score with its tone, and its labels give way to the note", async () => {
+  const sent: FeedbackSubmission[] = [];
+  const prompts = {
+    negative: "What went wrong?",
+    neutral: "What would make it a 10?",
+    positive: "What do you love?",
+  };
+  render(
+    <Feedback onSubmit={(feedback) => void sent.push(feedback)}>
+      <FeedbackTitle>How likely are you to recommend Acme?</FeedbackTitle>
+      <FeedbackScale />
+      <FeedbackNote
+        placeholder={([choice]) => choice && prompts[choice.tone]}
+      />
+      <FeedbackFooter>
+        <FeedbackSend />
+      </FeedbackFooter>
+    </Feedback>,
+  );
+
+  const scale = screen.getByRole("radiogroup", {
+    name: "How likely are you to recommend Acme?",
+  });
+  assert.equal(scale.querySelectorAll('input[type="radio"]').length, 11);
+  assert.ok(screen.getByText("Not likely"));
+  assert.ok(screen.getByText("Very likely"));
+
+  const tones = [6, 7, 8, 9].map((score) => {
+    fireEvent.click(screen.getByRole("radio", { name: String(score) }));
+    return screen.getByRole("textbox").getAttribute("placeholder");
+  });
+  assert.deepEqual(tones, [
+    prompts.negative,
+    prompts.neutral,
+    prompts.neutral,
+    prompts.positive,
+  ]);
+  assert.equal(screen.queryByText("Not likely"), null);
+
+  fireEvent.click(screen.getByRole("radio", { name: "0" }));
+  await send();
+  assert.deepEqual(sent, [
+    {
+      value: 0,
+      label: "0",
+      tone: "negative",
+      note: "",
+      choices: [{ value: 0, label: "0", tone: "negative" }],
+    },
+  ]);
+});
+
+const REASONS = (
+  <>
+    <FeedbackOption
+      value="too-expensive"
+      notePlaceholder="What would make it worth the price?"
+    >
+      Too expensive
+    </FeedbackOption>
+    <FeedbackOption value="not-working" notePlaceholder="What didn’t work?">
+      Something didn’t work
+    </FeedbackOption>
+    <FeedbackOption value="other">Other</FeedbackOption>
+  </>
+);
+
+function Reasons({
+  multiple,
+  placeholder,
+  sent,
+}: {
+  multiple?: boolean;
+  placeholder?: string;
+  sent: FeedbackSubmission[];
+}) {
+  return (
+    <Feedback onSubmit={(feedback) => void sent.push(feedback)}>
+      <FeedbackTitle>Why are you leaving?</FeedbackTitle>
+      {multiple ? (
+        <FeedbackOptions multiple>{REASONS}</FeedbackOptions>
+      ) : (
+        <FeedbackOptions>{REASONS}</FeedbackOptions>
+      )}
+      <FeedbackNote placeholder={placeholder} />
+      <FeedbackFooter>
+        <FeedbackCancel />
+        <FeedbackSend />
+      </FeedbackFooter>
+    </Feedback>
+  );
+}
+
+const prompt = () => screen.getByRole("textbox").getAttribute("placeholder");
+
+test("one option sends its string value, and the note asks that option's question", async () => {
+  const sent: FeedbackSubmission[] = [];
+  render(<Reasons placeholder="Tell us more (optional)" sent={sent} />);
+
+  assert.ok(screen.getByRole("radiogroup", { name: "Why are you leaving?" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Too expensive" }));
+  assert.equal(prompt(), "What would make it worth the price?");
+  fireEvent.click(screen.getByRole("radio", { name: "Other" }));
+  assert.equal(prompt(), "Tell us more (optional)");
+
+  fireEvent.change(screen.getByRole("textbox"), {
+    target: { value: "Moving teams" },
+  });
+  await send();
+  assert.deepEqual(sent, [
+    {
+      value: "other",
+      label: "Other",
+      tone: "neutral",
+      note: "Moving teams",
+      choices: [{ value: "other", label: "Other", tone: "neutral" }],
+    },
+  ]);
+});
+
+test("multiple options send every pick in order, under one shared prompt", async () => {
+  const sent: FeedbackSubmission[] = [];
+  render(<Reasons multiple sent={sent} />);
+  const box = (name: string) => screen.getByRole("checkbox", { name });
+
+  assert.equal(screen.queryByRole("radiogroup"), null);
+  fireEvent.click(box("Something didn’t work"));
+  assert.equal(prompt(), "What didn’t work?");
+  fireEvent.click(box("Too expensive"));
+  assert.equal(prompt(), "Anything else? (optional)");
+  fireEvent.click(box("Something didn’t work"));
+  assert.equal(prompt(), "What would make it worth the price?");
+  fireEvent.click(box("Something didn’t work"));
+
+  await send();
+  assert.deepEqual(sent, [
+    {
+      value: "too-expensive",
+      label: "Too expensive",
+      tone: "neutral",
+      note: "",
+      choices: [
+        { value: "too-expensive", label: "Too expensive", tone: "neutral" },
+        {
+          value: "not-working",
+          label: "Something didn’t work",
+          tone: "neutral",
+        },
+      ],
+    },
+  ]);
+});
+
+test("a host placeholder replaces the shared prompt for several picks", () => {
+  render(<Reasons multiple placeholder="Say more" sent={[]} />);
+  fireEvent.click(screen.getByRole("checkbox", { name: "Too expensive" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Other" }));
+  assert.equal(prompt(), "Say more");
+});
+
+test("Cancel clears every pick and returns focus to the first option", () => {
+  render(<Reasons multiple sent={[]} />);
+  fireEvent.click(screen.getByRole("checkbox", { name: "Too expensive" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Other" }));
+  act(() => {
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  });
+  const boxes = screen.getAllByRole("checkbox") as HTMLInputElement[];
+  assert.deepEqual(
+    boxes.map((each) => each.checked),
+    [false, false, false],
+  );
+  assert.equal(document.activeElement, boxes[0]);
+});
+
+test("multiple options alone submit every ticked value with a native form", () => {
+  let submitted: FormData | undefined;
+  render(
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        submitted = new FormData(event.currentTarget);
+      }}
+    >
+      <FeedbackOptions multiple name="reasons" aria-label="Reasons">
+        {REASONS}
+      </FeedbackOptions>
+      <button type="submit">Save</button>
+    </form>,
+  );
+  fireEvent.click(screen.getByRole("checkbox", { name: "Other" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Too expensive" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  assert.deepEqual(submitted?.getAll("reasons"), ["too-expensive", "other"]);
 });

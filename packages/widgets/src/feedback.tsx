@@ -13,25 +13,39 @@ type FeedbackNoteWhen = "picked" | "negative" | "always";
 
 type FeedbackTone = "negative" | "neutral" | "positive";
 
+/** A number for a score, or a stable id such as `"too-expensive"` for a reason. */
+type FeedbackValue = string | number;
+
 /** One answer a picker offers. `tone` decides whether a `negative` note opens. */
 type FeedbackChoiceData = {
-  value: number;
+  value: FeedbackValue;
   label: string;
   tone: FeedbackTone;
 };
 
+/**
+ * `value`, `label` and `tone` describe the first pick; with `multiple`
+ * options, `choices` holds every pick in the order they were made.
+ */
 type FeedbackSubmission = FeedbackChoiceData & {
   /** Empty when the person skipped the note. */
   note: string;
+  choices: FeedbackChoiceData[];
 };
 
 type FeedbackContextValue = {
   variant: FeedbackVariant;
   state: FeedbackState;
-  /** The picked choice's value, or null before a pick. */
-  value: number | null;
-  /** The picked choice, or null before a pick. */
+  /** The first pick's value, or null before a pick. */
+  value: FeedbackValue | null;
+  /** Every picked value, in the order they were picked. */
+  values: readonly FeedbackValue[];
+  /** The first pick, or null before a pick. */
   choice: FeedbackChoiceData | null;
+  /** Every pick, in the order they were picked. */
+  choices: FeedbackChoiceData[];
+  /** The picked option's own note prompt, when exactly one is picked. */
+  notePrompt: string | undefined;
   note: string;
   error: unknown;
   noteOpen: boolean;
@@ -41,19 +55,25 @@ type FeedbackContextValue = {
   ids: { title: string; description: string; error: string };
   parts: ReadonlySet<string>;
   /** Changes the pick without sending, even with submitOnPick. */
-  setValue: (value: number | null) => void;
+  setValue: (value: FeedbackValue | null) => void;
+  /** Replaces every pick at once, for pickers that allow several. */
+  setValues: (values: readonly FeedbackValue[]) => void;
   /** Picks a choice; with submitOnPick this also sends it. */
-  pick: (value: number) => void;
+  pick: (value: FeedbackValue) => void;
+  /** Adds or removes one pick among several. Never sends. */
+  toggle: (value: FeedbackValue) => void;
   setNote: (note: string) => void;
   send: () => void;
   /** Undoes the pick; whatever was typed comes back on the next pick. */
   cancel: () => void;
   reset: () => void;
   register: (part: string, config?: NoteConfig) => () => void;
-  registerChoice: (choice: FeedbackChoiceData) => () => void;
+  registerChoice: (choice: RegisteredChoice) => () => void;
   /** True once, after a send that began with focus in the widget. */
   takeThanksFocus: () => boolean;
 };
+
+type RegisteredChoice = { choice: FeedbackChoiceData; notePrompt?: string };
 
 type NoteConfig = { when: FeedbackNoteWhen; required: boolean };
 
@@ -73,17 +93,21 @@ function useFeedback() {
   if (!context) {
     throw new Error("useFeedback must be used within <Feedback>.");
   }
-  const { variant, state, value, choice, note, error, noteOpen } = context;
-  const { setValue, setNote, send, cancel, reset } = context;
+  const { variant, state, value, values, choice, choices } = context;
+  const { note, error, noteOpen, setValue, setValues, setNote } = context;
+  const { send, cancel, reset } = context;
   return {
     variant,
     state,
     value,
+    values,
     choice,
+    choices,
     note,
     error,
     noteOpen,
     setValue,
+    setValues,
     setNote,
     send,
     cancel,
@@ -269,11 +293,29 @@ const THUMBS: Preset = [
   },
 ];
 
+// Numbers are drawn as elements rather than strings, so they keep the
+// regular weight that word glyphs don't, and gain medium only when picked.
+const SCALE: Preset = Array.from({ length: 11 }, (_, value) => ({
+  value,
+  label: String(value),
+  tone: value <= 6 ? "negative" : value <= 8 ? "neutral" : "positive",
+  glyph: (
+    <span className="text-[0.8125rem] tabular-nums group-has-checked/choice:font-medium">
+      {value}
+    </span>
+  ),
+}));
+
 // A steep ease-out shows most of an entrance in its first frames. Reduced
 // motion keeps the fade and drops any movement. Focus landing mid-fade ends
 // the fade, so a focus ring never shows faded.
 const enterMotion =
   "animate-in fade-in-0 duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] has-focus-visible:animate-none";
+
+// The card's pickers share one outline with the note attached under it. While
+// the note has keyboard focus, the ring spans both halves.
+const outline =
+  "rounded-lg border border-input bg-card dark:bg-background group-data-[note=open]/feedback:rounded-b-none group-has-[[data-slot=feedback-note]:focus-visible]/feedback:border-ring group-has-[[data-slot=feedback-note]:focus-visible]/feedback:border-b-input group-has-[[data-slot=feedback-note]:focus-visible]/feedback:ring-3 group-has-[[data-slot=feedback-note]:focus-visible]/feedback:ring-ring/50 group-has-[[data-slot=feedback-note]:focus-visible]/feedback:[clip-path:inset(-3px_-3px_0_-3px)]";
 
 // Every class that differs between the card and the inline bar sits here, side
 // by side, so a change to one layout is made next to the other.
@@ -291,7 +333,7 @@ const layouts = {
   },
   title: { card: "", inline: "min-w-0 grow py-0.5 ps-4 pe-1" },
   choices: {
-    card: "grid auto-cols-fr grid-flow-col rounded-lg border border-input bg-card dark:bg-background group-data-[note=open]/feedback:rounded-b-none group-has-[[data-slot=feedback-note]:focus-visible]/feedback:border-ring group-has-[[data-slot=feedback-note]:focus-visible]/feedback:border-b-input group-has-[[data-slot=feedback-note]:focus-visible]/feedback:ring-3 group-has-[[data-slot=feedback-note]:focus-visible]/feedback:ring-ring/50 group-has-[[data-slot=feedback-note]:focus-visible]/feedback:[clip-path:inset(-3px_-3px_0_-3px)]",
+    card: `grid auto-cols-fr grid-flow-col ${outline}`,
     inline: "flex items-center gap-0.5 px-2",
   },
   // The card's 40px choice and the bar's 32px circle both reach 44px through
@@ -300,6 +342,20 @@ const layouts = {
     card: "h-10 border-s border-border after:absolute after:inset-x-0 after:-top-1 after:bottom-0 first:rounded-s-[inherit] first:border-s-0 last:rounded-e-[inherit] has-focus-visible:ring-inset",
     inline:
       "size-8 rounded-full after:absolute after:-inset-1.5 after:rounded-full",
+  },
+  // The card lists options as rows. The bar wraps them as chips on a line of
+  // their own; unlike the note, they widen the bar up to its container.
+  options: {
+    card: `flex flex-col ${outline}`,
+    inline: "flex min-w-0 basis-full flex-wrap gap-x-1.5 gap-y-2 px-2 pt-2",
+  },
+  // Stacked rows can't borrow a neighbour's space for a hit area, so each row
+  // is 44px itself. Chip rows sit 44px apart, so a 36px chip's ::after reaches
+  // 44px without overlapping the row below.
+  option: {
+    card: "min-h-11 gap-2.5 border-t border-border px-3 py-2.5 first:rounded-t-[inherit] first:border-t-0 last:rounded-b-[inherit] not-has-checked:hover:bg-foreground/3 has-checked:bg-foreground/5 has-focus-visible:ring-inset",
+    inline:
+      "min-h-9 max-w-full rounded-full border border-input px-3 py-1.5 after:absolute after:-inset-x-0.75 after:-inset-y-1 after:rounded-full not-has-checked:hover:bg-foreground/5 has-checked:border-transparent has-checked:bg-foreground/10",
   },
   noteField: { card: "-mt-2", inline: "w-0 min-w-full pt-2 pb-2.5" },
   note: {
@@ -336,11 +392,18 @@ type FeedbackProps = Omit<
   onSubmit?: (feedback: FeedbackSubmission) => void | Promise<void>;
   /** Sends as soon as a choice is picked, with no note or footer. */
   submitOnPick?: boolean;
-  value?: number | null;
-  defaultValue?: number | null;
-  onValueChange?: (value: number | null) => void;
+  /** The pick. With `multiple` options, use `useFeedback().values` instead. */
+  value?: FeedbackValue | null;
+  defaultValue?: FeedbackValue | null;
+  /**
+   * Called with the first pick, or null. Written as a method so a handler
+   * typed for numbers alone still fits.
+   */
+  onValueChange?(value: FeedbackValue | null): void;
   disabled?: boolean;
 };
+
+const NO_PICKS: readonly FeedbackValue[] = [];
 
 function Feedback({
   variant = "card",
@@ -361,10 +424,19 @@ function Feedback({
   // Each send gets a number; a reset bumps it so a late reply is ignored.
   const request = React.useRef(0);
   const thanksFocus = React.useRef(false);
-  const [uncontrolledValue, setUncontrolledValue] = React.useState<
-    number | null
-  >(defaultValue);
-  const picked = value !== undefined ? value : uncontrolledValue;
+  const [uncontrolledValues, setUncontrolledValues] = React.useState<
+    readonly FeedbackValue[]
+  >(defaultValue === null ? NO_PICKS : [defaultValue]);
+  const picks = React.useMemo(
+    () =>
+      value === undefined
+        ? uncontrolledValues
+        : value === null
+          ? NO_PICKS
+          : [value],
+    [value, uncontrolledValues],
+  );
+  const picked = picks[0] ?? null;
   const [note, setNote] = React.useState("");
   const [status, setStatus] = React.useState<
     "open" | "sending" | "error" | "sent"
@@ -375,8 +447,8 @@ function Feedback({
   const [sentHeight, setSentHeight] = React.useState<number | null>(null);
   const [parts, setParts] = React.useState<ReadonlySet<string>>(new Set());
   const [noteConfig, setNoteConfig] = React.useState<NoteConfig | null>(null);
-  const [choices, setChoices] = React.useState<
-    ReadonlyMap<number, FeedbackChoiceData>
+  const [registry, setRegistry] = React.useState<
+    ReadonlyMap<FeedbackValue, RegisteredChoice>
   >(new Map());
   const sending = React.useRef(false);
 
@@ -393,35 +465,55 @@ function Feedback({
     };
   }, []);
 
-  const registerChoice = React.useCallback((choice: FeedbackChoiceData) => {
-    setChoices((current) => new Map(current).set(choice.value, choice));
+  const registerChoice = React.useCallback((entry: RegisteredChoice) => {
+    const key = entry.choice.value;
+    setRegistry((current) => new Map(current).set(key, entry));
     return () => {
-      setChoices((current) => {
-        if (current.get(choice.value) !== choice) return current;
+      setRegistry((current) => {
+        if (current.get(key) !== entry) return current;
         const next = new Map(current);
-        next.delete(choice.value);
+        next.delete(key);
         return next;
       });
     };
   }, []);
 
   const choiceFor = React.useCallback(
-    (next: number): FeedbackChoiceData =>
-      choices.get(next) ?? {
+    (next: FeedbackValue): FeedbackChoiceData =>
+      registry.get(next)?.choice ?? {
         value: next,
         label: String(next),
         tone: "neutral",
       },
-    [choices],
+    [registry],
   );
-  const choice = picked === null ? null : choiceFor(picked);
+  const choices = React.useMemo(() => picks.map(choiceFor), [picks, choiceFor]);
+  const choice = choices[0] ?? null;
+  const notePrompt =
+    picks.length === 1 && picked !== null
+      ? registry.get(picked)?.notePrompt
+      : undefined;
 
-  const setValue = React.useCallback(
-    (next: number | null) => {
-      if (value === undefined) setUncontrolledValue(next);
-      notify(onValueChange, next);
+  const setValues = React.useCallback(
+    (next: readonly FeedbackValue[]) => {
+      if (value === undefined) setUncontrolledValues(next);
+      notify(onValueChange, next[0] ?? null);
     },
     [value, onValueChange],
+  );
+  const setValue = React.useCallback(
+    (next: FeedbackValue | null) =>
+      setValues(next === null ? NO_PICKS : [next]),
+    [setValues],
+  );
+  const toggle = React.useCallback(
+    (next: FeedbackValue) =>
+      setValues(
+        picks.includes(next)
+          ? picks.filter((pick) => pick !== next)
+          : [...picks, next],
+      ),
+    [picks, setValues],
   );
 
   const noteOpen =
@@ -431,7 +523,8 @@ function Feedback({
     (noteConfig.when === "always" ||
       (choice !== null &&
         (noteConfig.when === "picked" ||
-          (noteConfig.when === "negative" && choice.tone === "negative"))));
+          (noteConfig.when === "negative" &&
+            choices.some((each) => each.tone === "negative")))));
 
   const deliver = React.useCallback(
     async (submission: FeedbackSubmission) => {
@@ -481,13 +574,15 @@ function Feedback({
     if (choice === null) return;
     // A note the person can no longer see is never sent.
     const visibleNote = noteOpen ? note.trim() : "";
-    void deliver({ ...choice, note: visibleNote });
-  }, [deliver, choice, note, noteOpen]);
+    void deliver({ ...choice, note: visibleNote, choices });
+  }, [deliver, choice, choices, note, noteOpen]);
 
   const pick = React.useCallback(
-    (next: number) => {
+    (next: FeedbackValue) => {
       setValue(next);
-      if (submitOnPick) void deliver({ ...choiceFor(next), note: "" });
+      if (!submitOnPick) return;
+      const entry = choiceFor(next);
+      void deliver({ ...entry, note: "", choices: [entry] });
     },
     [setValue, submitOnPick, deliver, choiceFor],
   );
@@ -518,7 +613,9 @@ function Feedback({
     if (state !== "idle" || !focusChoices.current) return;
     focusChoices.current = false;
     rootRef.current
-      ?.querySelector<HTMLInputElement>('input[type="radio"]:not(:disabled)')
+      ?.querySelector<HTMLInputElement>(
+        'input[type="radio"]:not(:disabled), input[type="checkbox"]:not(:disabled)',
+      )
       ?.focus();
   }, [state]);
   const expanded =
@@ -537,7 +634,7 @@ function Feedback({
         '[data-slot="feedback-title"]',
       );
       const choices = root.querySelector<HTMLElement>(
-        '[data-slot="feedback-choices"]',
+        '[data-slot="feedback-choices"], [data-slot="feedback-options"]',
       );
       setWrapped(
         Boolean(
@@ -558,7 +655,10 @@ function Feedback({
       variant,
       state,
       value: picked,
+      values: picks,
       choice,
+      choices,
+      notePrompt,
       note,
       error,
       noteOpen,
@@ -572,7 +672,9 @@ function Feedback({
       },
       parts,
       setValue,
+      setValues,
       pick,
+      toggle,
       setNote,
       send,
       cancel,
@@ -589,7 +691,10 @@ function Feedback({
       variant,
       state,
       picked,
+      picks,
       choice,
+      choices,
+      notePrompt,
       note,
       error,
       noteOpen,
@@ -599,7 +704,9 @@ function Feedback({
       id,
       parts,
       setValue,
+      setValues,
       pick,
+      toggle,
       send,
       cancel,
       reset,
@@ -690,12 +797,15 @@ function FeedbackDescription({
 
 type ChoicesContextValue = {
   name: string;
-  value: number | null;
-  select: (value: number) => void;
+  /** Every picked value; one at most unless `multiple`. */
+  picks: readonly FeedbackValue[];
+  select: (value: FeedbackValue) => void;
   disabled: boolean;
   preset: Preset;
   /** Stars mark every choice up to the pick, not just the pick. */
   through: boolean;
+  /** Checkboxes instead of radios, so several can be picked. */
+  multiple: boolean;
   variant: FeedbackVariant;
   spinning: boolean;
   /** False while disabled or sending, when a press does nothing. */
@@ -711,32 +821,52 @@ type FeedbackChoicesProps = Omit<
 > & {
   /** Form field name. Each choice submits its value. */
   name?: string;
-  value?: number | null;
-  defaultValue?: number | null;
-  onValueChange?: (value: number) => void;
+  value?: FeedbackValue | null;
+  defaultValue?: FeedbackValue | null;
+  /** Written as a method so a handler typed for numbers alone still fits. */
+  onValueChange?(value: FeedbackValue): void;
   required?: boolean;
   disabled?: boolean;
+};
+
+type ChoiceGroupProps = FeedbackChoicesProps & {
+  preset: Preset;
+  through?: boolean;
+  kind?: "choices" | "options";
+  multiple?: boolean;
+  values?: readonly FeedbackValue[];
+  defaultValues?: readonly FeedbackValue[];
+  onValuesChange?: (values: FeedbackValue[]) => void;
 };
 
 function ChoiceGroup({
   preset,
   through = false,
+  kind = "choices",
+  multiple = false,
   name,
   value,
   defaultValue = null,
   onValueChange,
+  values,
+  defaultValues,
+  onValuesChange,
   required,
   disabled,
   className,
   children,
   onKeyDown,
   ...props
-}: FeedbackChoicesProps & { preset: Preset; through?: boolean }) {
+}: ChoiceGroupProps) {
   const root = usePart("choices");
   const fallbackName = React.useId();
-  const [uncontrolled, setUncontrolled] = React.useState<number | null>(
-    defaultValue,
-  );
+  const initial = (): readonly FeedbackValue[] =>
+    multiple
+      ? (defaultValues ?? NO_PICKS)
+      : defaultValue === null
+        ? NO_PICKS
+        : [defaultValue];
+  const [uncontrolled, setUncontrolled] = React.useState(initial);
   // Arrow keys move and check a native radio. With submitOnPick that must not
   // send, so an arrow only moves the pick and Enter or Space sends it.
   const arrowed = React.useRef(false);
@@ -747,25 +877,49 @@ function ChoiceGroup({
     if (root) return;
     const form = group.current?.closest("form");
     if (!form) return;
-    const onReset = () => setUncontrolled(defaultValue);
+    const onReset = () =>
+      setUncontrolled(
+        multiple
+          ? (defaultValues ?? NO_PICKS)
+          : defaultValue === null
+            ? NO_PICKS
+            : [defaultValue],
+      );
     form.addEventListener("reset", onReset);
     return () => form.removeEventListener("reset", onReset);
-  }, [root, defaultValue]);
+  }, [root, multiple, defaultValue, defaultValues]);
 
   if (root?.state === "sent") return null;
 
-  const current = root?.value ?? (value !== undefined ? value : uncontrolled);
+  const picks: readonly FeedbackValue[] = root
+    ? root.values
+    : multiple
+      ? (values ?? uncontrolled)
+      : value === undefined
+        ? uncontrolled
+        : value === null
+          ? NO_PICKS
+          : [value];
   // While sending, choices stay focusable so keyboard focus isn't lost; picks
   // are ignored instead.
   const isDisabled = Boolean(disabled || root?.disabled);
   const isSending = root?.state === "sending";
   const variant = root?.variant ?? "card";
 
-  const select = (next: number) => {
+  const select = (next: FeedbackValue) => {
     if (isSending) return;
+    if (multiple) {
+      const nextPicks = picks.includes(next)
+        ? picks.filter((pick) => pick !== next)
+        : [...picks, next];
+      notify(onValuesChange, nextPicks);
+      if (root) root.toggle(next);
+      else if (values === undefined) setUncontrolled(nextPicks);
+      return;
+    }
     notify(onValueChange, next);
     if (!root) {
-      if (value === undefined) setUncontrolled(next);
+      if (value === undefined) setUncontrolled([next]);
       return;
     }
     if (root.submitOnPick && arrowed.current) {
@@ -780,11 +934,12 @@ function ChoiceGroup({
     <ChoicesContext.Provider
       value={{
         name: name ?? fallbackName,
-        value: current,
+        picks,
         select,
         disabled: isDisabled,
         preset,
         through,
+        multiple,
         variant,
         spinning: Boolean(root?.submitOnPick && root.state === "sending"),
         pressable: !isDisabled && !isSending,
@@ -793,8 +948,8 @@ function ChoiceGroup({
     >
       <div
         ref={group}
-        data-slot="feedback-choices"
-        role="radiogroup"
+        data-slot={`feedback-${kind}`}
+        role={multiple ? "group" : "radiogroup"}
         aria-labelledby={
           root?.parts.has("title") ? root.ids.title : props["aria-labelledby"]
         }
@@ -804,12 +959,12 @@ function ChoiceGroup({
         // zoom on touch screens.
         className={cn(
           "touch-manipulation aria-disabled:opacity-60",
-          layouts.choices[variant],
+          layouts[kind][variant],
           className,
         )}
         onKeyDown={(event) => {
           notify(onKeyDown, event);
-          if (!root?.submitOnPick) return;
+          if (!root?.submitOnPick || multiple) return;
           if (event.key.startsWith("Arrow")) {
             arrowed.current = true;
           } else if (
@@ -862,8 +1017,189 @@ function FeedbackThumbs(props: FeedbackChoicesProps) {
   return <ChoiceGroup preset={THUMBS} {...props} />;
 }
 
+type FeedbackScaleProps = FeedbackChoicesProps & {
+  /** Under the 0 end. Gives way to the note once it opens. */
+  lowLabel?: React.ReactNode;
+  /** Under the 10 end. */
+  highLabel?: React.ReactNode;
+};
+
+/**
+ * 0 to 10, as in "How likely are you to recommend us?". 0–6 are negative,
+ * 7–8 neutral and 9–10 positive. Card only: the bar has no room for eleven
+ * choices and their labels.
+ */
+function FeedbackScale({
+  lowLabel = "Not likely",
+  highLabel = "Very likely",
+  ...props
+}: FeedbackScaleProps) {
+  const root = React.useContext(FeedbackContext);
+  const labelsId = React.useId();
+  // The note attaches to the scale's outline, so the labels make way for it.
+  const showLabels =
+    root?.state !== "sent" &&
+    !root?.noteOpen &&
+    root?.variant !== "inline" &&
+    Boolean(lowLabel || highLabel);
+  return (
+    <>
+      <ChoiceGroup
+        preset={SCALE}
+        aria-describedby={showLabels ? labelsId : undefined}
+        {...props}
+      />
+      {showLabels ? (
+        <div
+          id={labelsId}
+          data-slot="feedback-scale-labels"
+          // Sits 6px under the scale, closer than the card's 8px gap, so the
+          // labels read as the scale's own.
+          className="-mt-0.5 flex justify-between gap-4 text-xs text-muted-foreground"
+        >
+          <span>{lowLabel}</span>
+          <span className="text-end">{highLabel}</span>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+type FeedbackOptionsProps = Omit<
+  FeedbackChoicesProps,
+  "value" | "defaultValue" | "onValueChange"
+> &
+  (
+    | {
+        /** Checkboxes, so several options can be picked. Send stays the way to send. */
+        multiple?: false;
+        value?: FeedbackValue | null;
+        defaultValue?: FeedbackValue | null;
+        onValueChange?(value: FeedbackValue): void;
+      }
+    | {
+        multiple: true;
+        value?: readonly FeedbackValue[];
+        defaultValue?: readonly FeedbackValue[];
+        onValueChange?(values: FeedbackValue[]): void;
+      }
+  );
+
+/**
+ * A list of reasons, written as `FeedbackOption` children: rows in the card,
+ * chips in the bar. One pick by default; `multiple` allows several.
+ */
+function FeedbackOptions(props: FeedbackOptionsProps) {
+  if (props.multiple) {
+    const { value, defaultValue, onValueChange, ...rest } = props;
+    return (
+      <ChoiceGroup
+        preset={[]}
+        kind="options"
+        values={value}
+        defaultValues={defaultValue}
+        onValuesChange={onValueChange}
+        {...rest}
+      />
+    );
+  }
+  return <ChoiceGroup preset={[]} kind="options" {...props} />;
+}
+
+type FeedbackOptionProps = Omit<React.ComponentProps<"label">, "children"> & {
+  value: FeedbackValue;
+  /** Sent with the pick. Defaults to the text of `children`. */
+  label?: string;
+  /** `negative` opens a `when="negative"` note. Defaults to `neutral`. */
+  tone?: FeedbackTone;
+  /** The note's prompt while this is the only pick. */
+  notePlaceholder?: string;
+  /** What the option shows. Defaults to `label`. */
+  children?: React.ReactNode;
+};
+
+function FeedbackOption({
+  value,
+  label: labelProp,
+  tone = "neutral",
+  notePlaceholder,
+  children,
+  className,
+  ...props
+}: FeedbackOptionProps) {
+  const choices = React.useContext(ChoicesContext);
+  const label =
+    labelProp ?? (typeof children === "string" ? children : String(value));
+  const registerChoice = React.useContext(FeedbackContext)?.registerChoice;
+  useIsomorphicLayoutEffect(
+    () =>
+      registerChoice?.({
+        choice: { value, label, tone },
+        notePrompt: notePlaceholder,
+      }),
+    [registerChoice, value, label, tone, notePlaceholder],
+  );
+  if (!choices) {
+    throw new Error("FeedbackOption must be used within FeedbackOptions.");
+  }
+  const checked = choices.picks.includes(value);
+
+  return (
+    <label
+      data-slot="feedback-option"
+      data-checked={checked}
+      className={cn(
+        "group/choice relative flex cursor-pointer items-center text-start text-[0.8125rem] leading-5 text-foreground/80 select-none [-webkit-tap-highlight-color:transparent] hover:text-foreground has-checked:text-foreground has-disabled:cursor-default has-focus-visible:z-10 has-focus-visible:ring-2 has-focus-visible:ring-ring",
+        layouts.option[choices.variant],
+        className,
+      )}
+      {...props}
+    >
+      <input
+        type={choices.multiple ? "checkbox" : "radio"}
+        name={choices.name}
+        value={value}
+        checked={checked}
+        disabled={choices.disabled}
+        // A required checkbox would demand every box be ticked.
+        required={choices.multiple ? undefined : choices.required}
+        onChange={() => choices.select(value)}
+        className="sr-only"
+      />
+      {choices.variant === "card" ? (
+        <span
+          aria-hidden="true"
+          className={cn(
+            "flex size-4 shrink-0 items-center justify-center border border-input bg-card shadow-xs group-has-checked/choice:border-foreground dark:bg-background",
+            choices.multiple
+              ? "rounded-sm group-has-checked/choice:bg-foreground group-has-checked/choice:text-background dark:group-has-checked/choice:bg-foreground"
+              : "rounded-full",
+          )}
+        >
+          {choices.multiple ? (
+            <IconPlaceholder
+              lucide="CheckIcon"
+              tabler="IconCheck"
+              hugeicons="Tick02Icon"
+              phosphor="CheckIcon"
+              remixicon="RiCheckLine"
+              aria-hidden="true"
+              className="size-3 stroke-3 opacity-0 group-has-checked/choice:opacity-100"
+            />
+          ) : (
+            <span className="size-2 rounded-full bg-foreground opacity-0 group-has-checked/choice:opacity-100" />
+          )}
+        </span>
+      ) : null}
+      <span className="min-w-0 [overflow-wrap:anywhere]">
+        {children ?? label}
+      </span>
+    </label>
+  );
+}
+
 type FeedbackChoiceProps = Omit<React.ComponentProps<"label">, "children"> & {
-  value: number;
+  value: FeedbackValue;
   /** Read by screen readers. Defaults to the picker's own label for this value. */
   label?: string;
   /** `negative` opens a `when="negative"` note. Defaults to the picker's own tone, or `neutral`. */
@@ -889,15 +1225,19 @@ function FeedbackChoice({
   const tone = toneProp ?? builtIn?.tone ?? "neutral";
   const registerChoice = React.useContext(FeedbackContext)?.registerChoice;
   useIsomorphicLayoutEffect(
-    () => registerChoice?.({ value, label, tone }),
+    () => registerChoice?.({ choice: { value, label, tone } }),
     [registerChoice, value, label, tone],
   );
   if (!choices) {
     throw new Error("FeedbackChoice must be used within a picker part.");
   }
-  const checked = choices.value === value;
+  const checked = choices.picks.includes(value);
+  const first = choices.picks[0];
   const filled =
-    choices.through && choices.value !== null && value <= choices.value;
+    choices.through &&
+    typeof value === "number" &&
+    typeof first === "number" &&
+    value <= first;
   const glyph = children ?? builtIn?.glyph;
 
   return (
@@ -954,22 +1294,38 @@ function FeedbackChoice({
   );
 }
 
-type FeedbackNoteProps = React.ComponentProps<"textarea"> & {
+type FeedbackNoteProps = Omit<
+  React.ComponentProps<"textarea">,
+  "placeholder"
+> & {
   /** `picked` (default) opens after any pick, `negative` after a negative choice, `always` from the start. */
   when?: FeedbackNoteWhen;
   /** Send waits for text. */
   required?: boolean;
+  /**
+   * The prompt. A picked option's own `notePlaceholder` wins while it is the
+   * only pick. A function receives every pick, to vary the prompt by score.
+   */
+  placeholder?:
+    string | ((choices: FeedbackChoiceData[]) => string | undefined);
 };
 
 function FeedbackNote({
   when = "picked",
   required = false,
+  placeholder,
   className,
   onChange,
   ...props
 }: FeedbackNoteProps) {
   const context = usePart("note", { when, required });
   if (!context?.noteOpen) return null;
+  const prompt =
+    context.notePrompt ??
+    (typeof placeholder === "function"
+      ? placeholder(context.choices)
+      : placeholder) ??
+    (context.choices.length > 1 ? "Anything else? (optional)" : undefined);
 
   return (
     <div
@@ -988,6 +1344,7 @@ function FeedbackNote({
           context.state === "error" ? context.ids.error : undefined
         }
         value={context.note}
+        placeholder={prompt}
         readOnly={context.state === "sending"}
         disabled={context.disabled}
         onChange={(event) => {
@@ -1267,8 +1624,11 @@ export {
   FeedbackFaces,
   FeedbackStars,
   FeedbackThumbs,
+  FeedbackScale,
   FeedbackChoices,
   FeedbackChoice,
+  FeedbackOptions,
+  FeedbackOption,
   FeedbackNote,
   FeedbackError,
   FeedbackFooter,
@@ -1281,4 +1641,8 @@ export {
   type FeedbackChoiceData,
   type FeedbackTone,
   type FeedbackState,
+  type FeedbackValue,
+  type FeedbackScaleProps,
+  type FeedbackOptionsProps,
+  type FeedbackOptionProps,
 };
