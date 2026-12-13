@@ -8,7 +8,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import type { WidgetPayload } from "../index";
+import type { FeedbackSubmission } from "../feedback";
 import { FloatingFeedback } from "./floating-feedback";
 import { ReportProblem } from "./report-problem";
 import ErrorPage from "./error-feedback";
@@ -22,61 +22,109 @@ function type(text: string) {
   fireEvent.change(screen.getByRole("textbox"), { target: { value: text } });
 }
 
-test("floating pill opens the form and closes it after the thank-you, returning focus", async () => {
-  const payloads: WidgetPayload[] = [];
-  render(<FloatingFeedback submit={async (p) => void payloads.push(p)} />);
+async function click(name: string | RegExp) {
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name }));
+  });
+}
+
+test("floating pill sends the kind, note and page, then closes and returns focus", async () => {
+  const reports: (FeedbackSubmission & { page: string })[] = [];
+  render(<FloatingFeedback onSubmit={(report) => void reports.push(report)} />);
   const pill = screen.getByRole("button", { name: "Feedback" });
   fireEvent.click(pill);
+  fireEvent.click(screen.getByRole("radio", { name: "Bug" }));
+  assert.equal(
+    screen.getByRole("textbox").getAttribute("placeholder"),
+    "What happened? What did you expect?",
+  );
+  assert.equal(
+    (screen.getByRole("button", { name: /Send/ }) as HTMLButtonElement)
+      .disabled,
+    true,
+    "a report needs words",
+  );
   type("Save does nothing");
-  fireEvent.click(screen.getByRole("button", { name: "Send" }));
-  await screen.findByText("Got it. Sorry about that.");
-  assert.equal(payloads[0]?.location, "floating-feedback");
+  await click(/Send/);
+  await screen.findByText("Got it. Thanks for telling us.");
+  assert.deepEqual(
+    reports.map(({ value, note, page }) => ({ value, note, page })),
+    [{ value: "bug", note: "Save does nothing", page: location.pathname }],
+  );
   await waitFor(
     () => assert.equal(pill.getAttribute("aria-expanded"), "false"),
-    {
-      timeout: 3000,
-    },
+    { timeout: 3000 },
   );
   assert.equal(document.activeElement, pill);
 });
 
-test("report a problem opens the form in a dialog", () => {
-  render(<ReportProblem />);
+test("report a problem asks in a dialog with each kind's own prompt", async () => {
+  const reports: (FeedbackSubmission & { page: string })[] = [];
+  render(<ReportProblem onSubmit={(report) => void reports.push(report)} />);
   fireEvent.click(screen.getByRole("button", { name: "Report a problem" }));
   assert.ok(screen.getByRole("dialog", { name: "Report a problem" }));
-  assert.ok(screen.getByRole("textbox", { name: "What happened?" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Confusing" }));
+  assert.equal(
+    screen.getByRole("textbox").getAttribute("placeholder"),
+    "What was unclear?",
+  );
+  type("Where is export?");
+  await click(/Send/);
+  await screen.findByText("Got it. Sorry about that.");
+  assert.equal(reports[0]?.value, "confusing");
+  assert.equal(reports[0]?.note, "Where is export?");
 });
 
-test("error page retries and keeps the error message off the page", async () => {
+test("error page retries, and its report carries the digest but not the message", async () => {
   let resets = 0;
-  render(
-    <ErrorPage
-      error={Object.assign(new Error("secret detail"), { digest: "d1" })}
-      reset={() => resets++}
-    />,
+  const logged: unknown[] = [];
+  const info = console.info;
+  console.info = (...args: unknown[]) => void logged.push(...args);
+  try {
+    render(
+      <ErrorPage
+        error={Object.assign(new Error("secret detail"), { digest: "d1" })}
+        reset={() => resets++}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    assert.equal(resets, 1);
+    type("Exporting invoices");
+    await click(/Send/);
+    await screen.findByText("Thanks. We’ll look into it.");
+  } finally {
+    console.info = info;
+  }
+  const report = logged.find(
+    (entry): entry is FeedbackSubmission & { digest?: string } =>
+      typeof entry === "object" && entry !== null && "note" in entry,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-  assert.equal(resets, 1);
+  assert.equal(report?.note, "Exporting invoices");
+  assert.equal(report?.digest, "d1");
+  assert.equal(JSON.stringify(report).includes("secret detail"), false);
   assert.equal(screen.queryByText(/secret detail/), null);
 });
 
-test("cancel flow sends the reason, then runs the host cancellation", async () => {
+test("cancel flow sends the reason and note, then runs the host cancellation", async () => {
   const calls: string[] = [];
   render(
     <CancelFlowSurvey
-      submit={async (p) =>
-        void calls.push(`sent:${"value" in p ? p.value : ""}`)
+      onSubmit={(feedback) =>
+        void calls.push(`sent:${feedback.value}:${feedback.note}`)
       }
       cancelPlan={() => void calls.push("cancelled")}
     />,
   );
   fireEvent.click(screen.getByRole("button", { name: "Cancel plan" }));
   fireEvent.click(screen.getByRole("radio", { name: "Too expensive" }));
-  await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Cancel plan" }));
-  });
+  assert.equal(
+    screen.getByRole("textbox").getAttribute("placeholder"),
+    "What would make it worth the price?",
+  );
+  type("Half the price");
+  await click(/^Cancel plan/);
   await screen.findByText("Your plan is cancelled. Thanks for telling us.");
-  assert.deepEqual(calls, ["sent:too-expensive", "cancelled"]);
+  assert.deepEqual(calls, ["sent:too-expensive:Half the price", "cancelled"]);
 });
 
 test("a cancel-flow retry cancels again without saving the reason twice", async () => {
@@ -84,9 +132,7 @@ test("a cancel-flow retry cancels again without saving the reason twice", async 
   let failures = 1;
   render(
     <CancelFlowSurvey
-      submit={async (p) =>
-        void calls.push(`sent:${"value" in p ? p.value : ""}`)
-      }
+      onSubmit={(feedback) => void calls.push(`sent:${feedback.value}`)}
       cancelPlan={() => {
         if (failures-- > 0) {
           calls.push("cancel failed");
@@ -98,17 +144,14 @@ test("a cancel-flow retry cancels again without saving the reason twice", async 
   );
   fireEvent.click(screen.getByRole("button", { name: "Cancel plan" }));
   fireEvent.click(screen.getByRole("radio", { name: "Too expensive" }));
-  await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Cancel plan" }));
-  });
-  await act(async () => {
-    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
-  });
+  await click(/^Cancel plan/);
+  await screen.findByText("Couldn’t cancel your plan.");
+  await click(/^Cancel plan/);
   await screen.findByText("Your plan is cancelled. Thanks for telling us.");
   assert.deepEqual(calls, ["sent:too-expensive", "cancel failed", "cancelled"]);
 });
 
-test("Keep my plan closes the dialog without cancelling", () => {
+test("Keep my plan closes the dialog before any pick, without cancelling", () => {
   let cancelled = 0;
   render(<CancelFlowSurvey cancelPlan={() => void cancelled++} />);
   fireEvent.click(screen.getByRole("button", { name: "Cancel plan" }));
@@ -134,9 +177,7 @@ test("a running cancellation keeps the dialog open", async () => {
   const trigger = screen.getByRole("button", { name: "Cancel plan" });
   fireEvent.click(trigger);
   fireEvent.click(screen.getByRole("radio", { name: "Too expensive" }));
-  await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Cancel plan" }));
-  });
+  await click(/^Cancel plan/);
   fireEvent.keyDown(document.activeElement ?? document.body, {
     key: "Escape",
   });
@@ -160,6 +201,7 @@ test("a draft survives the viewport crossing the phone breakpoint", () => {
   try {
     render(<FloatingFeedback />);
     fireEvent.click(screen.getByRole("button", { name: "Feedback" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Bug" }));
     type("Half-written report");
     act(() => {
       matches = true;
