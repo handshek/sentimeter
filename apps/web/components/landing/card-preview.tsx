@@ -10,12 +10,16 @@ import {
   TriangleAlert,
   X,
 } from "lucide-react";
+import { Survey as CancelSurvey } from "@workspace/widgets";
 import {
-  FeedbackForm,
-  NpsScore,
-  ResponseFeedback,
-  Survey,
-} from "@workspace/widgets";
+  Feedback,
+  FeedbackNote,
+  FeedbackScale,
+  FeedbackTitle,
+} from "@workspace/widgets/feedback";
+import { Survey, SurveyFooter, SurveyStep } from "@workspace/widgets/survey";
+import { FeedbackForm } from "@workspace/widgets/blocks/feedback-form";
+import { ResponseFeedback } from "@workspace/widgets/blocks/response-feedback";
 import { cn } from "@workspace/ui/lib/utils";
 import type { PreviewId } from "@/lib/directory";
 import { ComposedEmojiFeedback } from "@/components/docs/emoji-feedback-example";
@@ -58,7 +62,10 @@ function Pill({ className }: { className?: string }) {
 }
 
 const previews: Record<PreviewId, { scale: string; node: ReactNode }> = {
-  form: { scale: "scale-[0.64]", node: <FeedbackForm /> },
+  form: {
+    scale: "scale-[0.7]",
+    node: <FeedbackForm defaultKind="bug" className="w-84" />,
+  },
   emoji: {
     scale: "scale-[0.7]",
     node: <ComposedEmojiFeedback title="How was checkout?" />,
@@ -78,12 +85,28 @@ const previews: Record<PreviewId, { scale: string; node: ReactNode }> = {
     node: <ComposedEmojiFeedback picker="stars" title="Rate your onboarding" />,
   },
   nps: {
-    scale: "scale-[0.68]",
-    node: <NpsScore title="Recommend us to a friend?" />,
+    scale: "scale-[0.7]",
+    node: (
+      <Feedback>
+        <FeedbackTitle>Recommend us to a friend?</FeedbackTitle>
+        <FeedbackScale />
+        <FeedbackNote />
+      </Feedback>
+    ),
   },
   survey: {
-    scale: "scale-[0.64]",
-    node: <Survey description="" options={twoReasons} />,
+    scale: "scale-[0.7]",
+    node: (
+      <Survey>
+        <SurveyStep>
+          <FeedbackTitle>How likely are you to recommend Acme?</FeedbackTitle>
+          <FeedbackScale />
+        </SurveyStep>
+        <SurveyStep />
+        <SurveyStep />
+        <SurveyFooter />
+      </Survey>
+    ),
   },
   response: {
     scale: "scale-[0.85]",
@@ -235,7 +258,7 @@ const previews: Record<PreviewId, { scale: string; node: ReactNode }> = {
   "cancel-flow-survey": {
     scale: "scale-[0.6]",
     node: (
-      <Survey
+      <CancelSurvey
         title="Cancel your Pro plan?"
         description="You’ll keep Pro until 30 Nov."
         options={twoReasons}

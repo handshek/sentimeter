@@ -10,9 +10,8 @@ test("the homepage groups every component and block by situation", () => {
     "Report a problem",
     "Error page",
   ]);
-  expect(entriesFor("After something works")).toHaveLength(7);
+  expect(entriesFor("After something works")).toHaveLength(8);
   expect(entriesFor("When someone leaves").map((e) => e.href)).toEqual([
-    "/components/survey",
     "/components/blocks/cancel-flow-survey",
   ]);
   expect(directory).toHaveLength(15);

@@ -51,7 +51,7 @@ const componentCopy: Record<
 > = {
   form: {
     description:
-      "“What happened?” plus one text box, with page and browser details attached.",
+      "Bug, Idea or Other, then a note whose prompt follows the pick.",
     situation: "When something breaks",
   },
   emoji: {
@@ -69,16 +69,17 @@ const componentCopy: Record<
   },
   nps: {
     description:
-      "How likely to recommend. Low scores ask what would make it better.",
+      "How likely to recommend, 0 to 10. Every score opens a note that follows it.",
     situation: "After something works",
   },
   survey: {
-    description: "Pick one reason, then add an optional note.",
-    situation: "When someone leaves",
+    description:
+      "A few questions in one card, one at a time, saved together at Finish.",
+    situation: "After something works",
   },
   response: {
     description:
-      "Thumbs under an AI answer. A thumbs down asks for a reason and a note.",
+      "Thumbs under an AI answer. A thumbs down asks why with reason chips.",
     situation: "After something works",
   },
   toast: {

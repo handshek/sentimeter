@@ -79,7 +79,7 @@ export const gettingStartedSections = [
     url: "#accessibility",
     depth: 2,
     content:
-      "Keyboard focus, accessible reaction names, aria-pressed, success and error announcements. Minimum container width 288px. Reaction targets stay 44px tall; NPS asks in words first, then shows at most seven 44px scores. Arrow keys move within a rating scale and choose Survey reasons. FeedbackForm attaches page and device context; Survey collects a reason and optional note.",
+      "Keyboard focus, accessible reaction names, aria-pressed, success and error announcements. Minimum container width 288px. Reaction targets stay 44px tall; the NPS scale divides the card's width evenly into eleven 44px tall scores. Arrow keys move within a rating scale, a scale and a list of options. Survey asks one question at a time and moves focus to each new step.",
   },
   {
     title: "Using an AI agent",
