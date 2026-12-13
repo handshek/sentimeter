@@ -8,7 +8,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@workspace/ui/components/dialog";
-import { Survey, type SurveyProps } from "../survey";
+import { Survey, type SurveyProps } from "../reasons-survey";
 
 export type CancelFlowSurveyProps = Pick<SurveyProps, "submit" | "location"> & {
   /** Runs your real cancellation after the reason is sent. */

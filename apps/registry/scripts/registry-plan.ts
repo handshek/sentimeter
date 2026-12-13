@@ -167,7 +167,7 @@ export const SOURCE_MAPPINGS: readonly SourceMapping[] = [
     item: "feedback-form",
   },
   {
-    source: "survey.tsx",
+    source: "reasons-survey.tsx",
     staged: "survey.tsx",
     target: "components/sentimeter/survey.tsx",
     item: "survey",
