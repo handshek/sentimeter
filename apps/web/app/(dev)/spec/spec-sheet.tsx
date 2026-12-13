@@ -4,8 +4,12 @@ import * as React from "react";
 import {
   Feedback,
   FeedbackCancel,
+  FeedbackDescription,
   FeedbackError,
   FeedbackFaces,
+  FeedbackOption,
+  FeedbackOptions,
+  FeedbackScale,
   FeedbackStars,
   FeedbackThumbs,
   FeedbackFooter,
@@ -13,6 +17,7 @@ import {
   FeedbackSend,
   FeedbackThanks,
   FeedbackTitle,
+  type FeedbackValue,
 } from "@workspace/widgets/feedback";
 import { Button } from "@workspace/ui/components/button";
 import { cn } from "@workspace/ui/lib/utils";
@@ -26,10 +31,98 @@ const WIDTHS = ["natural", "288"] as const;
 type Layout = (typeof LAYOUTS)[number];
 type SpecState = (typeof STATES)[number];
 
-const PICKERS = [
-  { name: "Faces", title: "How was this page?", picker: <FeedbackFaces /> },
-  { name: "Stars", title: "Rate this answer", picker: <FeedbackStars /> },
-  { name: "Thumbs", title: "Was this helpful?", picker: <FeedbackThumbs /> },
+const REASONS = (
+  <>
+    <FeedbackOption
+      value="too-expensive"
+      notePlaceholder="What would make it worth the price?"
+    >
+      Too expensive
+    </FeedbackOption>
+    <FeedbackOption value="not-working" notePlaceholder="What didn’t work?">
+      Something didn’t work
+    </FeedbackOption>
+    <FeedbackOption value="missing-feature" notePlaceholder="What’s missing?">
+      Missing a feature I need
+    </FeedbackOption>
+    <FeedbackOption
+      value="switching"
+      notePlaceholder="What are you switching to?"
+    >
+      Switching to another tool
+    </FeedbackOption>
+    <FeedbackOption value="other">Other</FeedbackOption>
+  </>
+);
+
+type Picker = {
+  name: string;
+  title: string;
+  description?: string;
+  picker: React.ReactNode;
+  layouts: readonly Layout[];
+  /** What the picked state starts with; a second value is ticked after. */
+  picks: readonly FeedbackValue[];
+  note: React.ComponentProps<typeof FeedbackNote>["placeholder"];
+};
+
+const ALL = LAYOUTS;
+const WHAT_COULD_BE_BETTER = "What could be better? (optional)";
+
+const PICKERS: Picker[] = [
+  {
+    name: "Faces",
+    title: "How was this page?",
+    picker: <FeedbackFaces />,
+    layouts: ALL,
+    picks: [2],
+    note: WHAT_COULD_BE_BETTER,
+  },
+  {
+    name: "Stars",
+    title: "Rate this answer",
+    picker: <FeedbackStars />,
+    layouts: ALL,
+    picks: [2],
+    note: WHAT_COULD_BE_BETTER,
+  },
+  {
+    name: "Thumbs",
+    title: "Was this helpful?",
+    picker: <FeedbackThumbs />,
+    layouts: ALL,
+    picks: [2],
+    note: WHAT_COULD_BE_BETTER,
+  },
+  {
+    name: "Scale",
+    title: "How likely are you to recommend Acme?",
+    picker: <FeedbackScale />,
+    layouts: ["card"],
+    picks: [3],
+    note: ([choice]) =>
+      choice?.tone === "positive"
+        ? "What do you love most? (optional)"
+        : "What would make it a 10? (optional)",
+  },
+  {
+    name: "Options",
+    title: "Why are you leaving?",
+    description: "Pick one.",
+    picker: <FeedbackOptions>{REASONS}</FeedbackOptions>,
+    layouts: ALL,
+    picks: ["too-expensive"],
+    note: "Tell us more (optional)",
+  },
+  {
+    name: "Options multiple",
+    title: "What would you like to see next?",
+    description: "Pick all that apply.",
+    picker: <FeedbackOptions multiple>{REASONS}</FeedbackOptions>,
+    layouts: ["card"],
+    picks: ["not-working", "missing-feature"],
+    note: undefined,
+  },
 ];
 
 const neverSettles = () => new Promise<void>(() => {});
@@ -44,36 +137,46 @@ const SUBMIT: Record<SpecState, () => Promise<void>> = {
 };
 
 function Specimen({
-  picker,
-  title,
+  spec,
   layout,
   state,
 }: {
-  picker: React.ReactNode;
-  title: string;
+  spec: Picker;
   layout: Layout;
   state: SpecState;
 }) {
   const ref = React.useRef<HTMLDivElement>(null);
-  // Sending, error and sent are reached the way a person reaches them: by
-  // pressing Send on a picked widget.
+  const [first, ...more] = spec.picks;
+  // Further picks, sending, error and sent are reached the way a person
+  // reaches them: by ticking options and pressing Send on a picked widget.
   React.useEffect(() => {
-    if (state === "idle" || state === "picked") return;
+    if (state === "idle") return;
+    for (const value of more) {
+      ref.current
+        ?.querySelector<HTMLInputElement>(`input[value="${value}"]`)
+        ?.click();
+    }
+    if (state === "picked") return;
     ref.current
       ?.querySelector<HTMLButtonElement>(`[data-slot="${SLOT}-send"]`)
       ?.click();
+    // Runs once per specimen, as a person would.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
   return (
     <div ref={ref} className="flex min-w-0">
       <Feedback
         variant={layout}
-        defaultValue={state === "idle" ? null : 2}
+        defaultValue={state === "idle" ? null : first}
         onSubmit={SUBMIT[state]}
       >
-        <FeedbackTitle>{title}</FeedbackTitle>
-        {picker}
-        <FeedbackNote placeholder="What could be better? (optional)" />
+        <FeedbackTitle>{spec.title}</FeedbackTitle>
+        {spec.description ? (
+          <FeedbackDescription>{spec.description}</FeedbackDescription>
+        ) : null}
+        {spec.picker}
+        <FeedbackNote placeholder={spec.note} />
         <FeedbackError />
         <FeedbackFooter>
           <FeedbackCancel />
@@ -115,7 +218,9 @@ function measure(picker: string, layout: Layout): Measured {
   const idle = specimen(picker, layout, "idle");
   const open = specimen(picker, layout, "picked");
   const title = idle?.querySelector(`[data-slot="${SLOT}-title"]`);
-  const cell = idle?.querySelector(`[data-slot="${SLOT}-choice"]`);
+  const cell = idle?.querySelector(
+    `[data-slot="${SLOT}-choice"], [data-slot="${SLOT}-option"]`,
+  );
   const type = title ? getComputedStyle(title) : null;
   const after = cell ? getComputedStyle(cell, "::after") : null;
   const cellBox = box(cell);
@@ -142,7 +247,11 @@ function measure(picker: string, layout: Layout): Measured {
 
 type Check = { label: string; detail: string; pass: boolean };
 
-function checks(picker: string, card: Measured, inline: Measured): Check[] {
+function checks(
+  picker: string,
+  card: Measured,
+  inline: Measured | undefined,
+): Check[] {
   const same = (label: string, a: string, b: string): Check => ({
     label: `${picker} · ${label} matches`,
     detail: a === b ? a : `card ${a} vs inline ${b}`,
@@ -154,12 +263,18 @@ function checks(picker: string, card: Measured, inline: Measured): Check[] {
     ),
   ).filter((root) => root.scrollWidth > root.clientWidth + 1);
   return [
-    same("title type", card.titleType, inline.titleType),
-    same("icon size", size(card.icon), size(inline.icon)),
+    ...(inline
+      ? [
+          same("title type", card.titleType, inline.titleType),
+          same("icon size", size(card.icon), size(inline.icon)),
+        ]
+      : []),
     {
       label: `${picker} · hit area at least 44px`,
-      detail: `card ${card.hitHeight}px, inline ${inline.hitHeight}px`,
-      pass: card.hitHeight >= 44 && inline.hitHeight >= 44,
+      detail: inline
+        ? `card ${card.hitHeight}px, inline ${inline.hitHeight}px`
+        : `card ${card.hitHeight}px`,
+      pass: card.hitHeight >= 44 && (inline?.hitHeight ?? 44) >= 44,
     },
     {
       label: `${picker} · card keeps its width open and sent`,
@@ -183,8 +298,8 @@ function Measurements() {
   const [results, setResults] = React.useState<Check[]>([]);
 
   const run = React.useCallback(() => {
-    const next = PICKERS.flatMap(({ name }) =>
-      LAYOUTS.map((layout) => ({
+    const next = PICKERS.flatMap(({ name, layouts }) =>
+      layouts.map((layout) => ({
         picker: name,
         layout,
         measured: measure(name, layout),
@@ -197,9 +312,7 @@ function Measurements() {
         const inline = next.find(
           (r) => r.picker === name && r.layout === "inline",
         );
-        return card && inline
-          ? checks(name, card.measured, inline.measured)
-          : [];
+        return card ? checks(name, card.measured, inline?.measured) : [];
       }),
     );
   }, []);
@@ -321,11 +434,11 @@ export function SpecSheet() {
         </div>
       </header>
       <Measurements />
-      {PICKERS.map(({ name, title, picker }) =>
-        LAYOUTS.map((layout) => (
-          <section key={`${name}-${layout}`} className="grid gap-4">
+      {PICKERS.map((spec) =>
+        spec.layouts.map((layout) => (
+          <section key={`${spec.name}-${layout}`} className="grid gap-4">
             <h2 className="text-base font-semibold">
-              {name} · {layout}
+              {spec.name} · {layout}
             </h2>
             <div className="grid grid-cols-[5rem_repeat(2,max-content)] items-start gap-x-6 gap-y-4">
               <span />
@@ -342,19 +455,14 @@ export function SpecSheet() {
                   {WIDTHS.map((width) => (
                     <div
                       key={width}
-                      data-spec={`${name}/${layout}/${state}/${width}`}
+                      data-spec={`${spec.name}/${layout}/${state}/${width}`}
                       className={cn(
                         "rounded-lg bg-background p-4",
                         width === "288" ? "w-80" : "w-110",
                       )}
                     >
                       <div className={width === "288" ? "w-72" : undefined}>
-                        <Specimen
-                          picker={picker}
-                          title={title}
-                          layout={layout}
-                          state={state}
-                        />
+                        <Specimen spec={spec} layout={layout} state={state} />
                       </div>
                     </div>
                   ))}
