@@ -104,7 +104,11 @@ export function FloatingFeedback({
         save?.({ ...feedback, page: window.location.pathname })
       }
       className={
-        phone ? "max-w-none bg-transparent shadow-none ring-0" : "max-w-none"
+        phone
+          ? // In the sheet the card is the sheet itself, so its footer runs
+            // edge to edge.
+            "max-w-none rounded-none bg-transparent shadow-none ring-0"
+          : "max-w-none shadow-md"
       }
     >
       <FeedbackTitle>What’s on your mind?</FeedbackTitle>
@@ -141,7 +145,7 @@ export function FloatingFeedback({
         <SheetTrigger asChild>{trigger}</SheetTrigger>
         <SheetContent
           side="bottom"
-          className="rounded-t-2xl px-1 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+          className="gap-0 rounded-t-2xl pt-3 pb-[env(safe-area-inset-bottom)]"
           aria-describedby={undefined}
         >
           <SheetTitle className="sr-only">Send feedback</SheetTitle>
