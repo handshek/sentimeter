@@ -327,11 +327,12 @@ const layouts = {
   // card's 12px sides and bottom match the title's visible top,
   // which its line height pushes about 5px below the 8px padding. On one line
   // the bar is a pill; once its choices wrap under the title, or the note
-  // opens, it takes the card's corners.
+  // opens, it takes the card's corners. Open, it is at least 288px wide, so a
+  // short title can't squeeze the note and its buttons.
   root: {
     card: "max-w-84 flex-col gap-2 rounded-xl px-3 pt-2 pb-3 shadow-xs data-[state=sent]:justify-center",
     inline:
-      "w-fit flex-row flex-wrap items-center rounded-4xl py-2 shadow-sm shadow-black/5 dark:shadow-black/40 data-[expanded=true]:rounded-xl data-[expanded=true]:pb-0 data-[wrapped=true]:rounded-xl",
+      "w-fit flex-row flex-wrap items-center rounded-4xl py-2 shadow-sm shadow-black/5 dark:shadow-black/40 data-[expanded=true]:min-w-[min(100%,18rem)] data-[expanded=true]:rounded-xl data-[expanded=true]:pb-0 data-[wrapped=true]:rounded-xl",
   },
   title: { card: "", inline: "min-w-0 grow py-0.5 ps-4 pe-1" },
   choices: {
