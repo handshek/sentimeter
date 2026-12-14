@@ -786,11 +786,10 @@ function FeedbackDescription({
     <p
       data-slot="feedback-description"
       id={context?.ids.description}
-      // -mt-2 cancels the card's gap: line height alone leaves about 9px
-      // under the title, less than the 12px down to the choices, so the
-      // two read as one header.
+      // -mt-2 cancels the card's gap so the title and this line read as one
+      // header; mb-1 then sets that header 12px above the choices.
       className={cn(
-        "-mt-2 text-[0.8125rem] leading-[1.125rem] text-pretty text-muted-foreground [overflow-wrap:anywhere]",
+        "-mt-2 mb-1 text-[0.8125rem] leading-[1.125rem] text-pretty text-muted-foreground [overflow-wrap:anywhere]",
         className,
       )}
       {...props}

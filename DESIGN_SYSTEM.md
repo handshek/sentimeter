@@ -433,11 +433,12 @@ A pick that asks for no note waits for Send: the inline bar shows a round
 check after the choices, the card opens its action strip. Only
 `followUp="never"` sends on the pick itself.
 
-The stacked rhythm is 0 / 8 / 12 px: the question and description line boxes
-touch, 8 between groups, and a 12 px card inset. Line height pads the touching
-pair to about 9 px from the question's baseline to the description's capitals,
-under the 12.5 px from the description to the choices, so the two read as one
-header. The action strip is full bleed, with a hairline above it.
+The stacked rhythm is 0 / 12 / 8 px: the question and description line boxes
+touch and read as one header, which sits 12 px above the picker; every other
+part keeps the card's 8 px gap, and the card's inset is 12 px. A card without
+a description keeps 8 px under its question, so a description adds space only
+where it needs it. The action strip is full bleed, with a hairline above it.
+<!-- 2026-12-15, after a 4 px title-to-description gap: "the description should be closer to the heading. just look at shadcn blocks", and "the spacing increased even when there is no description. I don't want that to happen." Earlier, 2026-12-14: "Think of the headline and the description as one component… the spacing between the combined component… with the footer or the input will be a little larger." -->
 
 | Part           | Contract                                                                                                      |
 | -------------- | ------------------------------------------------------------------------------------------------------------- |
