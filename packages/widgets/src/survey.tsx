@@ -38,10 +38,8 @@ type SurveyContextValue = {
   moved: boolean;
   /** The shown step can be left with Next or Finish. */
   ready: boolean;
-  optional: boolean;
   report: (index: number, snapshot: StepSnapshot) => void;
   next: () => void;
-  skip: () => void;
   back: () => void;
   takeThanksFocus: () => boolean;
 };
@@ -108,12 +106,11 @@ function answerOf(step: StepSnapshot): SurveyAnswer {
   };
 }
 
+// An optional step can be left with nothing picked; it is saved as skipped.
 function isReady(step: StepSnapshot | undefined) {
-  return Boolean(
-    step &&
-    step.choice !== null &&
-    !(step.noteRequired && step.note.trim() === ""),
-  );
+  if (!step) return false;
+  if (step.choice === null) return step.optional;
+  return !(step.noteRequired && step.note.trim() === "");
 }
 
 type SurveyProps = Omit<React.ComponentProps<"div">, "onSubmit"> & {
@@ -123,7 +120,7 @@ type SurveyProps = Omit<React.ComponentProps<"div">, "onSubmit"> & {
    * the person leaves before Finish.
    */
   onSubmit?: (answers: SurveyAnswer[]) => void | Promise<void>;
-  /** Reports each answer as the person moves on with Next, Skip or Finish. */
+  /** Reports each answer as the person moves on with Next or Finish. */
   onStep?: (answer: SurveyAnswer, index: number) => void;
 };
 
@@ -238,10 +235,6 @@ function Survey({
     if (current && isReady(current)) leave(answerOf(current));
   };
 
-  const skip = () => {
-    if (current?.optional) leave(null);
-  };
-
   const back = () => {
     if (index === 0 || status === "sending" || status === "sent") return;
     setStatus("open");
@@ -264,10 +257,8 @@ function Survey({
     error,
     moved,
     ready: isReady(current),
-    optional: current?.optional ?? false,
     report,
     next,
-    skip,
     back,
     takeThanksFocus: () => {
       const take = thanksFocus.current;
@@ -332,7 +323,7 @@ type SurveyStepProps = Omit<
   FeedbackProps,
   "variant" | "onSubmit" | "submitOnPick"
 > & {
-  /** Shows Skip, so the step can be passed without an answer. */
+  /** Lets Next or Finish move on with nothing picked. */
   optional?: boolean;
 };
 
@@ -380,22 +371,19 @@ type SurveyFooterProps = React.ComponentProps<"div"> & {
   nextLabel?: React.ReactNode;
   finishLabel?: React.ReactNode;
   backLabel?: React.ReactNode;
-  skipLabel?: React.ReactNode;
   retryLabel?: React.ReactNode;
   /** Replaces "Couldn't send.". A function receives what onSubmit threw. */
   errorLabel?: React.ReactNode | ((error: unknown) => React.ReactNode);
 };
 
 /**
- * "2 of 4" on the left, then Back (after the first step), Skip (on optional
- * steps) and Next, which reads Finish on the last step. A failed send shows
- * its error just above.
+ * "2 of 4" on the left, then Back (after the first step) and Next, which
+ * reads Finish on the last step. A failed send shows its error just above.
  */
 function SurveyFooter({
   nextLabel = "Next",
   finishLabel = "Finish",
   backLabel = "Back",
-  skipLabel = "Skip",
   retryLabel = "Retry",
   errorLabel,
   className,
@@ -479,19 +467,6 @@ function SurveyFooter({
               data-icon="inline-start"
             />
             {backLabel}
-          </Button>
-        ) : null}
-        {survey.optional && survey.status !== "error" ? (
-          <Button
-            data-slot="survey-skip"
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-disabled={sending || undefined}
-            onClick={() => survey.skip()}
-            className={secondaryClass}
-          >
-            {skipLabel}
           </Button>
         ) : null}
         <Button

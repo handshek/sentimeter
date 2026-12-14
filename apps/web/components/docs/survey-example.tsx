@@ -95,6 +95,7 @@ function OnboardingSteps({ onSubmit }: { onSubmit: () => Promise<void> }) {
       </SurveyStep>
       <SurveyStep optional>
         <FeedbackTitle>Anything else on your mind?</FeedbackTitle>
+        <FeedbackDescription>Optional.</FeedbackDescription>
         <FeedbackChoices>
           <FeedbackChoice value="bug" label="Bug">
             Bug
@@ -205,6 +206,7 @@ export function SurveyExample({
             </SurveyStep>
             <SurveyStep optional>
               <FeedbackTitle>How clear is this page?</FeedbackTitle>
+              <FeedbackDescription>Optional.</FeedbackDescription>
               <FeedbackFaces />
               <FeedbackNote when="negative" placeholder="What was unclear?" />
             </SurveyStep>

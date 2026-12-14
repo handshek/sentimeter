@@ -55,6 +55,7 @@ const steps = `  <SurveyStep>
   </SurveyStep>
   <SurveyStep optional>
     <FeedbackTitle>Anything else on your mind?</FeedbackTitle>
+    <FeedbackDescription>Optional.</FeedbackDescription>
     <FeedbackChoices>
       <FeedbackChoice value="bug" label="Bug">Bug</FeedbackChoice>
       <FeedbackChoice value="idea" label="Idea">Idea</FeedbackChoice>
@@ -211,6 +212,7 @@ import { Button } from "@/components/ui/button"
     </SurveyStep>
     <SurveyStep optional>
       <FeedbackTitle>How clear is this page?</FeedbackTitle>
+      <FeedbackDescription>Optional.</FeedbackDescription>
       <FeedbackFaces />
       <FeedbackNote when="negative" placeholder="What was unclear?" />
     </SurveyStep>
@@ -232,7 +234,7 @@ export const surveyParts: PrimitivePart[] = [
     part: "SurveyStep",
     props: "optional, value, defaultValue, onValueChange, disabled",
     description:
-      "One question, written directly inside Survey. Holds the Feedback parts: FeedbackTitle, FeedbackDescription, one picker and FeedbackNote. optional shows Skip.",
+      "One question, written directly inside Survey. Holds the Feedback parts: FeedbackTitle, FeedbackDescription, one picker and FeedbackNote. optional lets Next move on with nothing picked.",
   },
   {
     part: "Feedback pickers",
@@ -249,10 +251,9 @@ export const surveyParts: PrimitivePart[] = [
   },
   {
     part: "SurveyFooter",
-    props:
-      "nextLabel, finishLabel, backLabel, skipLabel, retryLabel, errorLabel",
+    props: "nextLabel, finishLabel, backLabel, retryLabel, errorLabel",
     description:
-      "The count (“2 of 4”) on the left, then Back from the second step, Skip on an optional step, and Next, which reads Finish on the last step. A failed send shows its error just above.",
+      "The count (“2 of 4”) on the left, then Back from the second step and Next, which reads Finish on the last step. A failed send shows its error just above.",
   },
   {
     part: "SurveyThanks",
@@ -263,7 +264,7 @@ export const surveyParts: PrimitivePart[] = [
 ];
 
 export const surveyBehavior = [
-  "Each step shows one question. Next waits for an answer, and for text when the note is required, then moves on; on the last step it reads Finish. Back returns with the answer as it was left. A step marked optional also shows Skip, which moves on without an answer.",
+  "Each step shows one question. Next waits for an answer, and for text when the note is required, then moves on; on the last step it reads Finish. Back returns with the answer as it was left. On a step marked optional, Next also works with nothing picked, and that step is saved as skipped (null).",
   "A 2px line along the card's top edge fills one step at a time, and the count at the footer's left reads “2 of 4”. Steps change with a short fade, never a slide.",
   "Answers are saved together at Finish through onSubmit(answers); leaving halfway sends nothing. onStep reports each answer as the person moves on, for hosts that keep partial answers. While sending, Finish shows a spinner; if onSubmit throws, the error appears above the footer and Finish becomes Retry. After a successful send, SurveyThanks replaces the steps.",
   "Without onSubmit, nothing is saved: the survey finishes locally and logs the answers to the console so you can wire it up.",
@@ -271,7 +272,7 @@ export const surveyBehavior = [
 ];
 
 export const surveyAccessibility =
-  "Each step is a group named by its title, and its picker keeps native radios or checkboxes, so Tab and the arrow keys work as in the feedback card. Next, Back and Skip move focus to the new step, so the whole survey can be finished from the keyboard. Every target is at least 44px tall. Errors use role=alert and the thank-you is a status.";
+  "Each step is a group named by its title, and its picker keeps native radios or checkboxes, so Tab and the arrow keys work as in the feedback card. Next and Back move focus to the new step, so the whole survey can be finished from the keyboard. Every target is at least 44px tall. Errors use role=alert and the thank-you is a status.";
 
 export function surveyDocs() {
   return {

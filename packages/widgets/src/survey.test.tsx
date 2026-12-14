@@ -111,17 +111,18 @@ test("Back returns to the earlier step with its answer kept", async () => {
   assert.equal(next().disabled, false);
 });
 
-test("Skip shows only on an optional step and moves on without an answer", async () => {
+test("Next moves on from an optional step with nothing picked", async () => {
   const steps: [SurveyAnswer, number][] = [];
   render(
     <Steps onStep={(answer, index) => void steps.push([answer, index])} />,
   );
-  assert.equal(screen.queryByRole("button", { name: "Skip" }), null);
+  assert.equal(next().disabled, true, "a required step waits for a pick");
 
   fireEvent.click(radio("Bad"));
   await press(/^Next/);
-  fireEvent.click(radio("2 stars"));
-  await press(/^Skip/);
+  assert.equal(screen.queryByRole("button", { name: /Skip/ }), null);
+  assert.equal(next().disabled, false);
+  await press(/^Next/);
 
   assert.deepEqual(steps[1], [null, 1]);
   assert.ok(step("Anything else?"));
@@ -171,7 +172,7 @@ test("a required note keeps Next disabled until there is text", async () => {
   render(<Steps note={{ required: true }} />);
   fireEvent.click(radio("Good"));
   await press(/^Next/);
-  await press(/^Skip/);
+  await press(/^Next/);
   fireEvent.click(radio("Bug"));
   assert.equal(next().disabled, true);
 
@@ -191,7 +192,7 @@ test("a failed Finish shows the error and Retry sends the same answers", async (
   );
   fireEvent.click(radio("Okay"));
   await press(/^Next/);
-  await press(/^Skip/);
+  await press(/^Next/);
   fireEvent.click(radio("Bug"));
   await press(/^Finish/);
 
@@ -224,7 +225,7 @@ test("SurveyThanks shows the host's own content after Finish", async () => {
 
   fireEvent.click(radio("Great"));
   await press(/^Next/);
-  await press(/^Skip/);
+  await press(/^Next/);
   fireEvent.click(radio("Idea"));
   await press(/^Finish/);
 
