@@ -19,7 +19,7 @@ const stageHeight: Record<BlockSlug, string> = {
   "floating-feedback": "h-[34rem]",
   "report-problem": "h-[30rem]",
   "error-feedback": "h-[38rem]",
-  "was-this-helpful": "h-[22rem]",
+  "was-this-helpful": "h-[28rem]",
   "after-task-rating": "h-[24rem]",
   "cancel-flow-survey": "h-[34rem]",
 };
