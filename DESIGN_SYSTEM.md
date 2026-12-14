@@ -258,7 +258,10 @@ Decorative icons have `aria-hidden`; icon-only actions have an accessible name.
 The built-in faces are Lucide line icons in both widget layouts.
 
 Motion communicates a state change. Animate only transform, opacity, and
-clip-path; never animate layout-driven text. Use one strong ease-out through
+clip-path; never animate layout-driven text. One exception: the survey card
+eases its height for 180 ms between steps of different heights, because
+transform or clip-path can't move the host's page under the card, and a
+shrinking card would otherwise slide over it. Use one strong ease-out through
 `--ds-ease`, with `--ds-duration-fast` (120 ms) for control feedback and
 `--ds-duration-normal` (180 ms) for a small disclosure. Keep each state's
 transform function list identical. Every entrance has a reduced-motion path.
@@ -266,6 +269,7 @@ Avoid decorative motion in operational UI. The site has a global reduced-motion
 rule; installed widgets must provide their own reduced-motion classes because
 host apps do not receive that stylesheet. The motion specimen also has a local
 reduction toggle for inspection without changing operating-system settings.
+<!-- 2026-12-14, Doop board "Step height change: three ways to animate it": the user picked "Animate height" after "let's try to get A to work flawlessly". -->
 
 Use visible focus (`focus-visible:ds-focus` for suitable links/custom composition
 boundaries, or the primitive's own focus treatment), semantic heading order,

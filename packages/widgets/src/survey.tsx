@@ -242,6 +242,49 @@ function Survey({
     go(index - 1);
   };
 
+  // Steps differ in height, so the card eases from the old step's height to
+  // the new one rather than jumping, and the page below follows. This is the
+  // one place a widget animates height: transform or clip-path can't move the
+  // page under the card. The height last seen at rest is the starting point,
+  // or the animated height when a quick second press interrupts.
+  const restHeight = React.useRef<number | null>(null);
+  const resize = React.useRef<Animation | null>(null);
+  React.useEffect(() => {
+    const root = rootRef.current;
+    if (!root || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (!resize.current) restHeight.current = root.offsetHeight;
+    });
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, []);
+  useIsomorphicLayoutEffect(() => {
+    const root = rootRef.current;
+    const running = resize.current;
+    if (!root || !moved || typeof root.animate !== "function") return;
+    const from = running
+      ? root.getBoundingClientRect().height
+      : restHeight.current;
+    running?.cancel();
+    resize.current = null;
+    const to = root.offsetHeight;
+    restHeight.current = to;
+    if (
+      from === null ||
+      Math.abs(from - to) < 1 ||
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const animation = root.animate(
+      { height: [`${from}px`, `${to}px`], overflow: ["hidden", "hidden"] },
+      { duration: 180, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
+    );
+    resize.current = animation;
+    animation.onfinish = animation.oncancel = () => {
+      if (resize.current === animation) resize.current = null;
+    };
+  }, [index, moved]);
+
   React.useEffect(() => {
     if (!focusStep.current) return;
     focusStep.current = false;
