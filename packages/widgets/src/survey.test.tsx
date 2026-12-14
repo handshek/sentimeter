@@ -261,3 +261,18 @@ test("a step with several reasons ticked sends every pick", async () => {
     ["csv", "workspaces"],
   );
 });
+
+test("a one-step survey shows no step count", () => {
+  render(
+    <Survey>
+      <SurveyStep>
+        <FeedbackTitle>Why are you leaving?</FeedbackTitle>
+        <FeedbackFaces />
+      </SurveyStep>
+      <SurveyFooter />
+    </Survey>,
+  );
+
+  assert.equal(screen.queryByText("1 of 1"), null);
+  assert.ok(screen.getByRole("button", { name: /Finish/ }));
+});

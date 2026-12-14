@@ -288,16 +288,16 @@ function Survey({
         )}
         {...props}
       >
-        {!sent && count > 0 ? (
+        {!sent && count > 1 ? (
           // A wrapper with the card's corners clips the line to its rounding.
           <div
             aria-hidden="true"
             data-slot="survey-progress"
             className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
           >
-            <div className="h-0.5 bg-foreground/5">
+            <div className="h-0.5 bg-primary/15">
               <div
-                className="h-full origin-left bg-foreground/35 transition-transform duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none rtl:origin-right"
+                className="h-full origin-left bg-primary transition-transform duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none rtl:origin-right"
                 style={{ transform: `scaleX(${(index + 1) / count})` }}
               />
             </div>
@@ -439,12 +439,14 @@ function SurveyFooter({
         )}
         {...props}
       >
-        <span
-          data-slot="survey-count"
-          className="me-auto text-xs whitespace-nowrap text-muted-foreground tabular-nums"
-        >
-          {survey.index + 1} of {survey.count}
-        </span>
+        {survey.count > 1 ? (
+          <span
+            data-slot="survey-count"
+            className="me-auto text-xs whitespace-nowrap text-muted-foreground tabular-nums"
+          >
+            {survey.index + 1} of {survey.count}
+          </span>
+        ) : null}
         {survey.index > 0 ? (
           <Button
             data-slot="survey-back"
