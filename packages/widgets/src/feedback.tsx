@@ -799,6 +799,11 @@ function FeedbackDescription({
 
 type ChoicesContextValue = {
   name: string;
+  /**
+   * Set when a Feedback holds an unnamed picker: its inputs then belong to no
+   * form, so a host's form around the widget doesn't submit a generated key.
+   */
+  form?: string;
   /** Every picked value; one at most unless `multiple`. */
   picks: readonly FeedbackValue[];
   select: (value: FeedbackValue) => void;
@@ -936,6 +941,7 @@ function ChoiceGroup({
     <ChoicesContext.Provider
       value={{
         name: name ?? fallbackName,
+        form: root && name === undefined ? "" : undefined,
         picks,
         select,
         disabled: isDisabled,
@@ -966,6 +972,9 @@ function ChoiceGroup({
         )}
         onKeyDown={(event) => {
           notify(onKeyDown, event);
+          // Inside a Feedback, Enter belongs to the widget, never to a host's
+          // form around it.
+          if (root && event.key === "Enter") event.preventDefault();
           if (!root?.submitOnPick || multiple) return;
           if (event.key.startsWith("Arrow")) {
             arrowed.current = true;
@@ -1160,6 +1169,7 @@ function FeedbackOption({
       <input
         type={choices.multiple ? "checkbox" : "radio"}
         name={choices.name}
+        form={choices.form}
         value={value}
         checked={checked}
         disabled={choices.disabled}
@@ -1257,6 +1267,7 @@ function FeedbackChoice({
       <input
         type="radio"
         name={choices.name}
+        form={choices.form}
         value={value}
         checked={checked}
         disabled={choices.disabled}

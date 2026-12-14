@@ -929,3 +929,38 @@ test("multiple options alone submit every ticked value with a native form", () =
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   assert.deepEqual(submitted?.getAll("reasons"), ["too-expensive", "other"]);
 });
+
+test("inside a host's form, Enter on a face never submits that form", () => {
+  render(
+    <form>
+      <Feedback>
+        <FeedbackTitle>How was Acme?</FeedbackTitle>
+        <FeedbackFaces />
+      </Feedback>
+      <button type="submit">Save settings</button>
+    </form>,
+  );
+  fireEvent.click(face("Good"));
+
+  const proceeds = fireEvent.keyDown(face("Good"), { key: "Enter" });
+  assert.equal(proceeds, false, "Enter's default (implicit submit) is stopped");
+});
+
+test("an unnamed picker inside Feedback leaves a host's form data alone", () => {
+  render(
+    <form>
+      <Feedback>
+        <FeedbackTitle>How was Acme?</FeedbackTitle>
+        <FeedbackFaces />
+      </Feedback>
+      <FeedbackFaces name="experience" aria-label="Your own field" />
+    </form>,
+  );
+  const [inner, own] = screen.getAllByRole("radiogroup");
+  // form="" points at no form, so browsers leave these out of the host's
+  // FormData. The test DOM doesn't model that, so the attribute is checked.
+  for (const input of inner!.querySelectorAll("input"))
+    assert.equal(input.getAttribute("form"), "");
+  for (const input of own!.querySelectorAll("input"))
+    assert.equal(input.getAttribute("form"), null);
+});
