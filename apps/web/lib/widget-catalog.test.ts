@@ -267,3 +267,27 @@ test("every primitive snippet defines the handlers it uses, so a copy runs", () 
     expect(primitive.previewCode.card).not.toContain("onSubmit");
   }
 });
+
+test("the sidebar lists the primitive's pickers and Survey as Components, the rest as Patterns", () => {
+  const sections: Record<string, string[]> = {};
+  let current = "";
+  for (const node of docsTree.children) {
+    if (node.type === "separator") current = String(node.name);
+    else if (node.type === "page")
+      (sections[current] ??= []).push(String(node.name));
+  }
+  expect(sections.Components).toEqual([
+    "Emoji Feedback",
+    "Like / Dislike",
+    "Star Rating",
+    "NPS",
+    "Survey",
+  ]);
+  expect(sections.Patterns?.slice(0, 4)).toEqual([
+    "Feedback Form",
+    "Response Feedback",
+    "Toast Feedback",
+    "Selection Feedback",
+  ]);
+  expect(sections.Blocks).toBeUndefined();
+});

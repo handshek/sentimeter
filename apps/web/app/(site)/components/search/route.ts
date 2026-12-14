@@ -15,7 +15,7 @@ export const { GET } = createSearchAPI("simple", {
       title: "Components",
       url: "/components",
       content:
-        "Open-source feedback components and blocks for React and shadcn/ui: a feedback form, ratings, NPS, a cancellation survey, thumbs on AI answers, an error toast and text-selection feedback. MIT licensed source you own.",
+        "Open-source feedback components and patterns for React and shadcn/ui: a feedback form, ratings, NPS, a cancellation survey, thumbs on AI answers, an error toast and text-selection feedback. MIT licensed source you own.",
     },
     ...gettingStartedSections.map((section) => ({
       title: section.title,
@@ -38,8 +38,8 @@ export const { GET } = createSearchAPI("simple", {
     ...blockDocs.map((block) => ({
       title: block.name,
       description: block.description,
-      url: `/components/blocks/${block.slug}`,
-      breadcrumbs: ["Blocks"],
+      url: `/components/patterns/${block.slug}`,
+      breadcrumbs: ["Patterns"],
       content: getBlockMarkdown(block),
     })),
   ],

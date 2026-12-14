@@ -113,7 +113,7 @@ Installed code uses your local shadcn components and theme tokens. No Sentimeter
 
 ${commands ? packageManagers.map((manager) => `### ${manager}\n\n${code("sh", commands[manager])}`).join("\n\n") : INSTALL_COMING_SOON}
 
-Adds ${listFiles(metadata.widgetFiles)}: a block and the feedback primitive it is built from.
+Adds ${listFiles(metadata.widgetFiles)}: a pattern and the feedback primitive it is built from.
 shadcn dependencies: ${metadata.shadcnDependencies.join(", ")}.${metadata.packageDependencies.length ? `\nPackage dependencies: ${metadata.packageDependencies.join(", ")}.` : ""}
 
 ## Local example
@@ -164,7 +164,7 @@ export function getAgentIndex(environment: InstallEnvironment = process.env) {
   const live = installCommandsLive(environment);
   return `# Sentimeter
 
-> Open-source feedback components and blocks for React and shadcn/ui. Install the source with the shadcn CLI and connect your own backend.
+> Open-source feedback components and patterns for React and shadcn/ui. Install the source with the shadcn CLI and connect your own backend.
 
 Requires React, TypeScript, Tailwind CSS, and a configured shadcn app. Public demos run locally without sending or storing feedback. Pass a custom submit handler to save feedback; without one, submission completes locally.
 
@@ -179,11 +179,11 @@ Requires React, TypeScript, Tailwind CSS, and a configured shadcn app. Public de
 
 ${widgetDocs.map((widget) => `- [${widget.name}](${SITE_URL}/components/${widget.slug}/markdown): ${widget.description}`).join("\n")}
 
-## Blocks (Markdown)
+## Patterns (Markdown)
 
-A block installs a ready-made host file for one spot in your app and pulls in its feedback component. Block source is editable and uses your local shadcn theme. Feedback completes locally unless you pass a custom submit handler; the host owns subscription cancellation.
+A pattern installs a ready-made host file for one spot in your app and pulls in its feedback component. Pattern source is editable and uses your local shadcn theme. Feedback completes locally unless you pass a custom submit handler; the host owns subscription cancellation.
 
-${blockDocs.map((block) => `- [${block.name}](${SITE_URL}/components/blocks/${block.slug}/markdown): ${block.situationGroup}. ${block.description}${live ? ` Install: \`${installCommandsFor(block.registryName, environment)!.bun}\`.` : ""}`).join("\n")}
+${blockDocs.map((block) => `- [${block.name}](${SITE_URL}/components/patterns/${block.slug}/markdown): ${block.situationGroup}. ${block.description}${live ? ` Install: \`${installCommandsFor(block.registryName, environment)!.bun}\`.` : ""}`).join("\n")}
 
 ## shadcn Namespace and Agents
 

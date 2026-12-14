@@ -17,7 +17,7 @@ const blockBehavior: Record<BlockDocConfig["slug"], string> = {
   "was-this-helpful":
     "Place the inline thumbs after a docs page, help article, or AI answer. It asks Was this helpful? A thumbs-down opens an optional note; a thumbs-up shows Send alone.",
   "after-task-rating":
-    "The host controls when this block mounts, such as after checkout completes. It shows Order placed and asks How was checkout? Awful or Bad opens an optional note; other faces show Send alone.",
+    "The host controls when this pattern mounts, such as after checkout completes. It shows Order placed and asks How was checkout? Awful or Bad opens an optional note; other faces show Send alone.",
   "cancel-flow-survey":
     "The dialog asks Cancel your Pro plan? and shows the plan end date and five reasons as radio rows. Each reason opens an optional note with its own prompt, such as What would make it worth the price? for Too expensive. Keep my plan closes the dialog and neither saves nor cancels anything. Cancel plan saves the reason through onSubmit, then runs the host's cancelPlan; if either throws, the dialog shows the error and Retry. The thank-you closes the dialog after about two seconds.",
 };
@@ -38,11 +38,11 @@ Source: ${REPOSITORY_URL} (MIT)
 
 ## Installation
 
-Requires React, TypeScript, Tailwind CSS, and a configured shadcn project. The block installs readable host-local source and pulls in its Sentimeter component and shadcn dependencies through registryDependencies.
+Requires React, TypeScript, Tailwind CSS, and a configured shadcn project. The pattern installs readable host-local source and pulls in its Sentimeter component and shadcn dependencies through registryDependencies.
 
 ${commands ? packageManagers.map((manager) => `### ${manager}\n\n\`\`\`sh\n${commands[manager]}\n\`\`\``).join("\n\n") : INSTALL_COMING_SOON}
 
-Block files:
+Pattern files:
 
 ${getBlockFiles(block)
   .map((file) => `- \`${file}\``)
@@ -58,6 +58,6 @@ Save feedback to your backend through your own handler. Without one, the feedbac
 
 ## Accessibility and layout
 
-The block inherits the host's shadcn theme. Keep at least 288px of space for feedback components, 44px interaction targets, visible keyboard focus, and focus return when a container closes. The feedback component owns its thank-you; the block owns its surrounding container.
+The pattern inherits the host's shadcn theme. Keep at least 288px of space for feedback components, 44px interaction targets, visible keyboard focus, and focus return when a container closes. The feedback component owns its thank-you; the pattern owns its surrounding container.
 `;
 }

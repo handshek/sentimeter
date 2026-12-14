@@ -9,6 +9,6 @@ test("search finds block pages", async () => {
   );
   const results = (await response.json()) as { url: string }[];
   expect(results.map((result) => result.url)).toContain(
-    "/components/blocks/report-problem",
+    "/components/patterns/report-problem",
   );
 });

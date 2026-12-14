@@ -30,7 +30,9 @@ export function DirectoryCard({
                 aria-hidden="true"
                 className={cn(
                   "size-1.5 rounded-full",
-                  entry.kind === "Block" ? "bg-primary" : "bg-muted-foreground",
+                  entry.kind === "Pattern"
+                    ? "bg-primary"
+                    : "bg-muted-foreground",
                 )}
               />
               {entry.kind}

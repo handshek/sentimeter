@@ -20,16 +20,16 @@ export async function generateMetadata({
   const block = getBlockDoc((await params).slug);
   if (!block) notFound();
   return {
-    title: `${block.name} block for React and shadcn/ui`,
+    title: `${block.name} pattern for React and shadcn/ui`,
     description: block.description,
     openGraph: {
       title: `${block.name} · Sentimeter`,
       description: block.description,
-      url: `/components/blocks/${block.slug}`,
+      url: `/components/patterns/${block.slug}`,
     },
     alternates: {
-      canonical: `/components/blocks/${block.slug}`,
-      types: { "text/markdown": `/components/blocks/${block.slug}/markdown` },
+      canonical: `/components/patterns/${block.slug}`,
+      types: { "text/markdown": `/components/patterns/${block.slug}/markdown` },
     },
   };
 }
@@ -58,7 +58,7 @@ export default async function BlockPage({
     >
       <header className="docs-header">
         <p className="ds-eyebrow text-muted-foreground">
-          Block · {block.situationGroup}
+          Pattern · {block.situationGroup}
         </p>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h1 className="ds-page-title">{block.name}</h1>

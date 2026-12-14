@@ -1,5 +1,6 @@
 import { blockDocs } from "./block-catalog";
 import { widgetDocs } from "./widget-catalog";
+import { PATTERN_WIDGETS } from "./docs-navigation";
 
 export type Situation =
   "When something breaks" | "After something works" | "When someone leaves";
@@ -25,7 +26,7 @@ export type DirectoryEntry = {
   name: string;
   href: string;
   description: string;
-  kind: "Component" | "Block";
+  kind: "Component" | "Pattern";
   situation: Situation;
   preview: PreviewId;
 };
@@ -94,23 +95,28 @@ const componentCopy: Record<
   },
 };
 
+/** Every widget page, the Components page's grid. */
+export const widgetEntries: DirectoryEntry[] = widgetDocs.map((widget) => {
+  const copy = componentCopy[widget.preview];
+  if (!copy) throw new Error(`Missing directory copy: ${widget.slug}`);
+  return {
+    name: widget.name,
+    href: `/components/${widget.slug}`,
+    kind: PATTERN_WIDGETS.has(widget.slug)
+      ? ("Pattern" as const)
+      : ("Component" as const),
+    preview: widget.preview,
+    ...copy,
+  };
+});
+
 export const directory: DirectoryEntry[] = [
-  ...widgetDocs.map((widget) => {
-    const copy = componentCopy[widget.preview];
-    if (!copy) throw new Error(`Missing directory copy: ${widget.slug}`);
-    return {
-      name: widget.name,
-      href: `/components/${widget.slug}`,
-      kind: "Component" as const,
-      preview: widget.preview,
-      ...copy,
-    };
-  }),
+  ...widgetEntries,
   ...blockDocs.map((block) => ({
     name: block.name,
-    href: `/components/blocks/${block.slug}`,
+    href: `/components/patterns/${block.slug}`,
     description: block.description,
-    kind: "Block" as const,
+    kind: "Pattern" as const,
     situation: block.situationGroup,
     preview: block.slug,
   })),

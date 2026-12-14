@@ -4,7 +4,7 @@ import { getBlockMarkdown } from "./block-markdown";
 import { getAgentIndex } from "./widget-markdown";
 import { installCommandsFor, namespacedCommandFor } from "./install-access";
 import { REGISTRY_URL, SITE_URL } from "registry/site.config";
-import { GET } from "@/app/(site)/components/blocks/[slug]/markdown/route";
+import { GET } from "@/app/(site)/components/patterns/[slug]/markdown/route";
 
 const live = { INSTALL_COMMANDS: "live" };
 
@@ -26,7 +26,7 @@ test("the six blocks expose URL installs and planned namespaced commands", () =>
     "When someone leaves",
   ]);
   for (const block of blockDocs) {
-    expect(block.kind).toBe("Block");
+    expect(block.kind).toBe("Pattern");
     expect(installCommandsFor(block.registryName, live)!.bun).toBe(
       `bunx shadcn@latest add "${REGISTRY_URL}/r/${block.slug}.json"`,
     );
@@ -47,7 +47,7 @@ test("agent and Markdown documents describe every installable block", async () =
   for (const block of blockDocs) {
     const command = installCommandsFor(block.registryName, live)!.bun;
     expect(index).toContain(
-      `${SITE_URL}/components/blocks/${block.slug}/markdown`,
+      `${SITE_URL}/components/patterns/${block.slug}/markdown`,
     );
     expect(index).toContain(command);
     const response = await GET(new Request("https://example.com"), {

@@ -441,7 +441,7 @@ const formGuide: WidgetGuide = {
     "While sending, the card locks and Send shows a spinner. If onSubmit throws, the error appears under the note and Send becomes Retry; the text is kept. After a successful send, Got it. We read every message. replaces the card. With onClose, a close button sits in the corner, for a popover, dialog or toast; it waits while a report is sending.",
   ],
   composition:
-    "Feedback Form is a block: one file, built from the feedback primitive's parts (FeedbackChoices with words, an always-open FeedbackNote, FeedbackSend and FeedbackThanks). Edit the words, prompts or thank-you in the file itself.",
+    "Feedback Form is a pattern: one file, built from the feedback primitive's parts (FeedbackChoices with words, an always-open FeedbackNote, FeedbackSend and FeedbackThanks). Edit the words, prompts or thank-you in the file itself.",
   accessibility:
     "The kinds are native radios in a radiogroup named by the title. The note is named Note and its prompt follows the pick. Every target is at least 44px tall, and the card fits a 288px container.",
 };
@@ -454,7 +454,7 @@ const responseGuide: WidgetGuide = {
     "While sending, the bar locks and shows a spinner. If onSubmit throws, the error appears with Retry, and the reasons and note are kept.",
   ],
   composition:
-    "Response Feedback is a block built from the feedback primitive's inline bar: FeedbackThumbs with submitOnPick, then FeedbackOptions as chips with a note. It sits under your answer beside your own Copy and Regenerate buttons, and wraps its chips in a narrow chat column.",
+    "Response Feedback is a pattern built from the feedback primitive's inline bar: FeedbackThumbs with submitOnPick, then FeedbackOptions as chips with a note. It sits under your answer beside your own Copy and Regenerate buttons, and wraps its chips in a narrow chat column.",
   accessibility:
     "The thumbs are native radios named Yes and No in a group named by the question. Thumbs down moves focus to the first reason; Cancel returns it to thumbs down. Reasons are checkboxes, and every target is at least 44px tall.",
 };
@@ -467,7 +467,7 @@ const toastGuide: WidgetGuide = {
     "The toast appears at most once per browser session, tracked in sessionStorage under sentimeter:toast-feedback-shown; without storage, once per page load. It asks Something not working? with Tell us and Dismiss. Tell us opens the Feedback Form card with Bug picked and the error attached. Escape, Dismiss, or Close feedback hides it and returns focus to where the person was. A report still sending stays open so a failure can be retried; after the thank-you, the card closes about 2 seconds later.",
   ],
   composition:
-    "The toast and the card sit in a fixed container 16px from the bottom right, 21rem wide from the sm breakpoint and full width with 16px insets below it. The toast is one row on the feedback card's quiet surface; the card is the Feedback Form block, installed with it.",
+    "The toast and the card sit in a fixed container 16px from the bottom right, 21rem wide from the sm breakpoint and full width with 16px insets below it. The toast is one row on the feedback card's quiet surface; the card is the Feedback Form pattern, installed with it.",
   accessibility:
     "The toast row is a polite status, so screen readers hear it without focus moving. Tell us moves focus to the note. Dismiss and Close feedback are named icon buttons with 44px hit areas, and Escape closes either state.",
 };
@@ -553,7 +553,7 @@ const widgetDefinitions: Record<
     slug: "feedback-form",
     name: "Feedback Form",
     description:
-      "A feedback form block for React and shadcn/ui: Bug, Idea or Other, then a note. Built from the feedback primitive's parts.",
+      "A feedback form pattern for React and shadcn/ui: Bug, Idea or Other, then a note. Built from the feedback primitive's parts.",
     registryName: "feedback-form",
     tabLabel: "Form",
     icon: "emoji",

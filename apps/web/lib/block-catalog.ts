@@ -16,7 +16,7 @@ export type BlockDocConfig = {
   name: string;
   slug: BlockSlug;
   description: string;
-  kind: "Block";
+  kind: "Pattern";
   situationGroup: BlockSituation;
   registryName: string;
   props: WidgetDocRow[];
@@ -174,7 +174,7 @@ const blockDefinitions: Array<
 
 export const blockDocs: BlockDocConfig[] = blockDefinitions.map((block) => ({
   ...block,
-  kind: "Block",
+  kind: "Pattern",
   registryName: block.slug,
   props: blockProps[block.slug],
 }));

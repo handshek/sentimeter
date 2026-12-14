@@ -9,7 +9,7 @@ component pages.
 ## Sub-features
 
 - `landing-hero`: region "Your app will break. Let users tell you in seconds." with the install tabs, "Copy command", and the links "Browse components" (jumps to "When something breaks" on the same page) and "Star on GitHub".
-- `landing-directory`: the regions "When something breaks", "After something works" and "When someone leaves", each a list of card links to `/components/<slug>` or `/components/blocks/<slug>`. Card previews are inert pictures; their text only adds to the link's name.
+- `landing-directory`: the regions "When something breaks", "After something works" and "When someone leaves", each a list of card links to `/components/<slug>` or `/components/patterns/<slug>`. Card previews are inert pictures; their text only adds to the link's name.
 - `landing-nav`: navigation "Main" with the links "Components" and "Docs", plus the links "Search" and "Sentimeter on GitHub".
 - `landing-theme`: the "Toggle Color Theme" button switches between light and dark.
 - `landing-hosted-hidden`: no waitlist teaser while hosted mode is off.

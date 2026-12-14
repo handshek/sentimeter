@@ -9,6 +9,13 @@ const nextConfig = {
         destination: "/design-system",
         permanent: false,
       },
+      // Blocks were renamed Patterns: they're uses of the components, not
+      // separate building blocks.
+      {
+        source: "/components/blocks/:path*",
+        destination: "/components/patterns/:path*",
+        permanent: true,
+      },
     ];
   },
   async headers() {

@@ -456,7 +456,7 @@ function WidgetDocsContentForProps({
         <p className="ds-body text-muted-foreground">
           The code matches the preview above. Without <code>onSubmit</code>,
           nothing is sent or stored. To save feedback, open the Your backend
-          tab. The block is one file you own: edit its words and parts there.
+          tab. The pattern is one file you own: edit its words and parts there.
         </p>
         <Tabs defaultValue="local">
           <TabsList aria-label="Submission Example">
