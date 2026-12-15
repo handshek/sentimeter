@@ -1003,3 +1003,13 @@ test("in forced colors, a pick fills with the system highlight and focus draws a
     );
   }
 });
+
+test("the note sets its own border and padding, and typed text takes its own direction", () => {
+  render(<Widget note={{ when: "always" }} variant="inline" />);
+  const note = screen.getByRole("textbox", { name: "Note" });
+  const classes = note.className.split(" ");
+  for (const literal of ["border-input", "px-2.5", "py-2"]) {
+    assert.ok(classes.includes(literal), literal);
+  }
+  assert.equal(note.getAttribute("dir"), "auto");
+});

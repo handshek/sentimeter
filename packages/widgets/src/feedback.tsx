@@ -371,7 +371,8 @@ const layouts = {
   noteField: { card: "-mt-2", inline: "w-0 min-w-full pt-2 pb-2.5" },
   note: {
     card: "rounded-t-none border-t-0 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:[clip-path:inset(0_-3px_-3px_-3px)]",
-    inline: "mx-2 w-auto rounded-lg",
+    inline:
+      "mx-2 w-auto rounded-lg focus-visible:ring-3 focus-visible:ring-ring/50",
   },
   error: {
     card: "",
@@ -1390,11 +1391,14 @@ function FeedbackNote({
           notify(onChange, event);
           context.setNote(event.target.value);
         }}
+        // Typed text takes its own direction, whatever the page's.
+        dir="auto"
         // Focus rings appear and leave at once, like the choices' ring: on the
         // card it spans the choices and the note, and a fading ring would leave
-        // two on screen as focus moves on.
+        // two on screen as focus moves on. The border and padding are set here
+        // because some host Textareas have none.
         className={cn(
-          "h-24 min-h-0 resize-none field-sizing-fixed bg-card shadow-none transition-none read-only:opacity-60 dark:bg-background",
+          "h-24 min-h-0 resize-none field-sizing-fixed border border-input bg-card px-2.5 py-2 shadow-none transition-none read-only:opacity-60 focus-visible:border-ring dark:bg-background",
           layouts.note[context.variant],
           className,
         )}
