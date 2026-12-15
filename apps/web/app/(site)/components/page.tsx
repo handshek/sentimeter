@@ -27,7 +27,7 @@ export default function ComponentsPage() {
         </p>
         <div>
           <Button asChild variant="outline">
-            <Link href="/components/getting-started">
+            <Link href="/components/introduction">
               Read the docs <ArrowRight aria-hidden="true" className="size-4" />
             </Link>
           </Button>

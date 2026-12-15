@@ -177,7 +177,8 @@ ${REQUIREMENTS_LINE} Also TypeScript and a configured shadcn app. ${REQUIREMENTS
 
 ## Getting Started
 
-- [Getting Started](${SITE_URL}/components/getting-started/markdown): Prerequisites, installation, custom persistence, errors, and accessibility.
+- [Introduction](${SITE_URL}/components/introduction/markdown): What Sentimeter is, and how components differ from patterns.
+- [Installation](${SITE_URL}/components/getting-started/markdown): Prerequisites, installation, custom persistence, errors, and accessibility.
 - [Design System](${SITE_URL}/design-system): Typography, semantic color, spacing, components, page patterns, and widget composition.
 - [Widget Catalog](${SITE_URL}/components): Try ratings, Feedback Form, Survey, and feedback on answers, errors, and selected text.
 - [Repository](${REPOSITORY_URL}): Canonical source, MIT license, and contributor guidance.

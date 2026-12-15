@@ -1,4 +1,4 @@
-// Getting Started prose shared by the page and its Markdown copy. Backticks mark code.
+// Installation prose shared by the page and its Markdown copy. Backticks mark code.
 import {
   getUsageSnippet,
   namespaceConfig,
@@ -53,7 +53,7 @@ export function getGettingStartedMarkdown(
   const widget = widgetDocs[0]!;
   const commands = installCommandsFor(widget.registryName, environment);
   const namespaced = namespacedCommandFor(widget.registryName, environment);
-  return `# Your first feedback component
+  return `# Install your first component
 
 ${GETTING_STARTED_LEAD}
 

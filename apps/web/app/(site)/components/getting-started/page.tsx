@@ -55,11 +55,9 @@ export default function GettingStartedPage() {
   return (
     <DocsPage role="main" tabIndex={-1} toc={gettingStartedSections}>
       <header className="docs-header">
-        <p className="ds-eyebrow text-muted-foreground">
-          Installation & integration
-        </p>
+        <p className="ds-eyebrow text-muted-foreground">Installation</p>
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="ds-page-title">Your first feedback component.</h1>
+          <h1 className="ds-page-title">Install your first component.</h1>
           <CopyButton
             text={getGettingStartedMarkdown()}
             label="Copy as Markdown"

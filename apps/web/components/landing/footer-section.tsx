@@ -9,7 +9,7 @@ export function FooterSection({ hostedMode }: { hostedMode: HostedMode }) {
       name: "Build",
       links: [
         { href: "/components", label: "Components" },
-        { href: "/components/getting-started", label: "Docs" },
+        { href: "/components/introduction", label: "Docs" },
         { href: "/design-system", label: "Design system" },
       ],
     },

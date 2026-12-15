@@ -17,7 +17,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 
 export const siteLinks = [
   { href: "/components", label: "Components" },
-  { href: "/components/getting-started", label: "Docs" },
+  { href: "/components/introduction", label: "Docs" },
 ] as const;
 
 export const searchTriggerClassName =

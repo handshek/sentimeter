@@ -9,6 +9,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const paths = [
     "/",
     "/components",
+    "/components/introduction",
     "/components/getting-started",
     "/privacy",
     ...widgetDocs.map((widget) => `/components/${widget.slug}`),

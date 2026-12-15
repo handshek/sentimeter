@@ -12,6 +12,14 @@ export const PATTERN_WIDGETS = new Set<string>([
   "selection-feedback",
 ]);
 
+// The "Get started" group. A later guide (skills, AI agents, design system) is
+// one more entry here.
+export const guidePages = [
+  { name: "Introduction", url: "/components/introduction" },
+  { name: "Installation", url: "/components/getting-started" },
+  { name: "All components", url: "/components" },
+];
+
 const widgetPage = (widget: (typeof widgetDocs)[number]) => ({
   type: "page" as const,
   name: widget.name,
@@ -22,8 +30,7 @@ export const docsTree: Root = {
   name: "Docs",
   children: [
     { type: "separator", name: "Get started" },
-    { type: "page", name: "All components", url: "/components" },
-    { type: "page", name: "Docs", url: "/components/getting-started" },
+    ...guidePages.map((guide) => ({ type: "page" as const, ...guide })),
     { type: "separator", name: "Components" },
     ...widgetDocs
       .filter((widget) => !PATTERN_WIDGETS.has(widget.slug))
