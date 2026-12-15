@@ -13,6 +13,7 @@ import {
   FeedbackThanks,
   FeedbackThumbs,
   FeedbackTitle,
+  useFeedback,
 } from "../feedback";
 
 const DEFAULT_REASONS = [
@@ -22,6 +23,35 @@ const DEFAULT_REASONS = [
   "Unsafe",
   "Other",
 ];
+
+// Arrow keys move the pick; Enter sends it. Nothing on screen says so, so the
+// group is described to screen readers.
+function SendHint({ id }: { id: string }) {
+  const { state } = useFeedback();
+  if (state === "sent") return null;
+  return (
+    <span id={id} className="sr-only">
+      Use the arrow keys to choose, then press Enter to send.
+    </span>
+  );
+}
+
+// Going back mid-send would hide a failure the person never sees.
+function BackButton({ onClick }: { onClick: () => void }) {
+  const { state } = useFeedback();
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      disabled={state === "sending"}
+      onClick={onClick}
+      className="text-muted-foreground hover:text-foreground"
+    >
+      Cancel
+    </Button>
+  );
+}
 
 export type ResponseFeedbackSubmission = {
   /** True for thumbs up, false for thumbs down. */
@@ -59,6 +89,7 @@ export function ResponseFeedback({
 }: ResponseFeedbackProps) {
   const [asking, setAsking] = React.useState(false);
   const root = React.useRef<HTMLDivElement>(null);
+  const hint = React.useId();
   // The control that was pressed goes away when the bar changes, so focus
   // moves to the first reason, or back to thumbs down after Cancel.
   const moved = React.useRef(false);
@@ -108,18 +139,12 @@ export function ResponseFeedback({
         />
         <FeedbackError />
         <FeedbackFooter className="[&>:first-child]:ms-3 [&>:last-child]:me-3">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
+          <BackButton
             onClick={() => {
               moved.current = true;
               setAsking(false);
             }}
-            className="text-muted-foreground hover:text-foreground"
-          >
-            Cancel
-          </Button>
+          />
           <FeedbackSend />
         </FeedbackFooter>
         <FeedbackThanks>Thanks for the feedback</FeedbackThanks>
@@ -145,7 +170,8 @@ export function ResponseFeedback({
       }}
     >
       <FeedbackTitle>{question}</FeedbackTitle>
-      <FeedbackThumbs />
+      <FeedbackThumbs aria-describedby={hint} />
+      <SendHint id={hint} />
       <FeedbackError />
       <FeedbackThanks>Thanks for the feedback</FeedbackThanks>
     </Feedback>

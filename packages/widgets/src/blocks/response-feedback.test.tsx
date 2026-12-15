@@ -74,3 +74,29 @@ test("Cancel goes back to the thumbs with focus on thumbs down", async () => {
   assert.equal(document.activeElement, no);
   assert.equal(screen.queryByRole("checkbox"), null);
 });
+
+test("Cancel is locked while the reasons are sending", async () => {
+  render(<ResponseFeedback onSubmit={() => new Promise(() => {})} />);
+  await act(async () =>
+    fireEvent.click(screen.getByRole("radio", { name: "No" })),
+  );
+  fireEvent.click(screen.getByRole("checkbox", { name: "Too long" }));
+  await act(async () =>
+    fireEvent.click(screen.getByRole("button", { name: /^Send/ })),
+  );
+  assert.equal(
+    (screen.getByRole("button", { name: "Cancel" }) as HTMLButtonElement)
+      .disabled,
+    true,
+  );
+});
+
+test("the thumbs say that Enter sends an arrowed pick", () => {
+  render(<ResponseFeedback />);
+  const hint = screen.getByRole("radiogroup").getAttribute("aria-describedby");
+  assert.ok(hint);
+  assert.match(
+    document.getElementById(hint)?.textContent ?? "",
+    /arrow keys.*Enter/,
+  );
+});
