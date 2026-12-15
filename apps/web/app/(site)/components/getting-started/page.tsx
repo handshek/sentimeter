@@ -115,10 +115,10 @@ export default function GettingStartedPage() {
             <CodeBlock code={widget.usageSnippet} label="Local Example" />
           </div>
           <p className="ds-body text-muted-foreground">
-            Without a <code>submit</code> handler, submission completes locally.
-            Nothing is sent or stored. Negative picks ask for an optional
-            comment; other picks submit immediately. The thank-you stays on
-            screen.
+            Without an <code>onSubmit</code> handler, submission completes
+            locally. Nothing is sent or stored, and the answer is logged to the
+            console. Negative picks ask for an optional comment; other picks
+            submit immediately. The thank-you stays on screen.
           </p>
           <p className="ds-body text-muted-foreground">
             The widget follows your app’s theme. Adjust scoped tokens through
@@ -134,15 +134,12 @@ export default function GettingStartedPage() {
             3. Connect your backend
           </h2>
           <p className="ds-body text-muted-foreground">
-            Pass an asynchronous <code>submit</code> handler. It receives{" "}
-            <code>location</code> and <code>widgetType</code>. Ratings include a
-            numeric <code>value</code> and optional <code>text</code>.
-            FeedbackForm includes required <code>text</code> and optional
-            page/device <code>context</code>. Survey includes the chosen string{" "}
-            <code>value</code> and optional <code>text</code>. The{" "}
-            <code>location</code> prop defaults to <code>{'"/"'}</code>; set it
-            to identify the feedback source. Resolve only after saving succeeds;
-            throw on failure so users can retry.
+            Pass an asynchronous <code>onSubmit</code> handler. It receives{" "}
+            <code>{"{ value, label, tone, note, choices }"}</code>: the pick,
+            its visible name, a <code>negative</code>, <code>neutral</code> or{" "}
+            <code>positive</code> tone, the trimmed note (empty when skipped),
+            and every pick in order. Resolve only after saving succeeds; throw
+            on failure so users can retry.
           </p>
           <div className="not-prose">
             <CodeBlock
@@ -154,21 +151,28 @@ export default function GettingStartedPage() {
             Implement <code>/api/feedback</code> in your own app; Sentimeter
             does not provide that route. Validate untrusted input, apply your
             app’s authentication and abuse protection, and persist it before
-            returning a successful response. Emoji and stars use values 1–5;
-            thumbs use 0 or 1; NPS uses 0–10. FeedbackForm carries no numeric
-            value. Its{" "}
-            <Link href="/components/feedback-form" className="docs-link">
-              component docs
-            </Link>{" "}
-            describe exactly which page and device details it attaches. Survey
-            collects no page or device context; its value is the chosen reason.
+            returning a successful response. Send a{" "}
+            <code>Content-Type: application/json</code> header, as the example
+            does, or servers that need it ignore the body.
           </p>
           <p className="ds-body text-muted-foreground">
-            Your handler can throw <code>WidgetSubmitError</code> with a
-            user-facing message, optional <code>status</code>, and optional{" "}
-            <code>retryAfterMs</code>. Other errors show a safe retry message.{" "}
-            <code>onSubmitError</code> receives the original error for your own
-            logging.
+            Values: emoji faces and stars use 1–5, thumbs use 1 for Yes and 2
+            for No, and NPS uses 0–10. Floating feedback and Feedback Form send{" "}
+            <code>bug</code>, <code>idea</code> or <code>other</code>; Report a
+            problem sends <code>broken</code>, <code>confusing</code> or{" "}
+            <code>other</code>. Only Floating feedback and Report a problem add{" "}
+            <code>page</code>. With several picks on one question,{" "}
+            <code>value</code> and <code>label</code> carry the first and{" "}
+            <code>choices</code> holds all of them. NPS and Survey post to{" "}
+            <code>/api/nps</code> and <code>/api/survey</code> in their
+            examples, so implement those routes if you copy them. Response
+            Feedback and Selection Feedback send their own shapes, described on
+            their pages.
+          </p>
+          <p className="ds-body text-muted-foreground">
+            Without an <code>onSubmit</code> handler, submission completes
+            locally. Nothing is sent or stored, and the answer is logged to the
+            console.
           </p>
         </section>
         <section aria-labelledby="accessibility" className="docs-section">

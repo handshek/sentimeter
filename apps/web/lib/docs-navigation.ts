@@ -75,7 +75,7 @@ export const gettingStartedSections = [
     url: "#prerequisites",
     depth: 2,
     content:
-      "Prerequisites: React, TypeScript, Tailwind CSS and shadcn. Uses your local Button, Textarea, Label, theme tokens and utilities.",
+      "Requires Tailwind CSS v4 and React 19, plus TypeScript and shadcn. Needs a current shadcn Button and Dialog. Setup notes for custom aliases, Vite tsconfig, CLI exit codes and Error page.",
   },
   {
     title: "Install a component",
@@ -89,7 +89,7 @@ export const gettingStartedSections = [
     url: "#submission",
     depth: 2,
     content:
-      "Pass an asynchronous submit handler to validate and persist feedback. Without a handler, submission completes locally. Custom handlers can throw WidgetSubmitError with a user-facing message and retryAfterMs. Failed submissions remain retryable.",
+      "Pass an asynchronous onSubmit handler to validate and persist feedback. It receives value, label, tone, note and choices; thumbs send 1 and 2. Without a handler, submission completes locally and logs to the console. Failed submissions remain retryable.",
   },
   {
     title: "Keep it accessible",

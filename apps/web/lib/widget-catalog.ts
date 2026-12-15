@@ -435,7 +435,7 @@ const classNameRow = row(
 
 const formGuide: WidgetGuide = {
   payload:
-    'onSubmit receives the feedback primitive\'s { value, label, tone, note, choices }: value is "bug", "idea" or "other", and note is the trimmed text. Throw to show the error and Retry.',
+    'onSubmit receives the feedback primitive\'s { value, label, tone, note, choices }: value is "bug" (negative), "idea" or "other" (both neutral), and note is the trimmed text. Throw to show the error and Retry.',
   behavior: [
     "The card asks for a kind first: Bug, Idea or Other. The note is always open, and its prompt follows the pick: What happened, and what did you expect? for a bug, What would make it better? for an idea. Send waits for a pick and some text.",
     "While sending, the card locks and Send shows a spinner. If onSubmit throws, the error appears under the note and Send becomes Retry; the text is kept. After a successful send, Got it. We read every message. replaces the card. With onClose, a close button sits in the corner, for a popover, dialog or toast; it waits while a report is sending.",
@@ -578,7 +578,7 @@ const widgetDefinitions: Record<
         "onSubmit",
         "(feedback: FeedbackSubmission) => void | Promise<void>",
         "-",
-        'Saves { value, label, tone, note, choices }: value is "bug", "idea" or "other". Throw to show the error and Retry. Without it, nothing is sent or stored.',
+        'Saves { value, label, tone, note, choices }: value is "bug" (negative), "idea" or "other" (both neutral). Throw to show the error and Retry. Without it, nothing is sent or stored.',
       ),
       row("title", "ReactNode", '"Send feedback"', "Heading above the kinds."),
       row(

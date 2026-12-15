@@ -3,7 +3,7 @@ import registry from "registry/registry.json";
 import { blockDocs } from "./block-catalog";
 import { getBlockMarkdown } from "./block-markdown";
 import { REQUIREMENTS_LINE } from "./requirements";
-import { widgetDocs } from "./widget-catalog";
+import { getWidgetDoc, widgetDocs } from "./widget-catalog";
 import { getAgentIndex, getWidgetMarkdown } from "./widget-markdown";
 
 const live = { INSTALL_COMMANDS: "live" };
@@ -48,4 +48,32 @@ test("llms.txt namespace commands use registry item names, never widget names", 
 test("the Error page note says it is Next.js only", () => {
   const item = registry.items.find((entry) => entry.name === "error-feedback");
   expect((item as { docs?: string }).docs).toContain("Next.js App Router only");
+});
+
+test("payload docs match the real values and shape", () => {
+  const thumbs = getWidgetMarkdown(getWidgetDoc("like-dislike")!, {});
+  expect(thumbs).toContain("Yes sends value 1 and No sends value 2");
+  expect(thumbs).not.toContain("0 or 1");
+  for (const slug of ["emoji-feedback", "star-rating", "nps"] as const) {
+    expect(getWidgetMarkdown(getWidgetDoc(slug)!, {})).toContain("choices");
+  }
+  expect(getWidgetMarkdown(getWidgetDoc("survey")!, {})).toContain(
+    "value and label carry only the first pick",
+  );
+  expect(getWidgetMarkdown(getWidgetDoc("nps")!, {})).toContain("/api/nps");
+  expect(getWidgetMarkdown(getWidgetDoc("feedback-form")!, {})).toContain(
+    '"idea" or "other" (both neutral)',
+  );
+});
+
+test("the feedback item's post-install note matches the payload and UI", () => {
+  const docs = (
+    registry.items.find((item) => item.name === "feedback") as {
+      docs: string;
+    }
+  ).docs;
+  expect(docs).toContain("{ value, label, tone, note, choices }");
+  expect(docs).toContain("Content-Type");
+  expect(docs).toContain("Retry");
+  expect(docs).not.toContain("Try again");
 });
