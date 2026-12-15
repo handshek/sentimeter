@@ -25,15 +25,12 @@ export default function ComponentsPage() {
           Accessible feedback controls for shadcn apps. Each one installs as
           source files you own.
         </p>
-        <div className="flex flex-wrap items-center gap-4">
+        <div>
           <Button asChild variant="outline">
             <Link href="/components/getting-started">
               Read the docs <ArrowRight aria-hidden="true" className="size-4" />
             </Link>
           </Button>
-          <span className="ds-caption text-muted-foreground">
-            MIT licensed. No account required.
-          </span>
         </div>
       </header>
       <ComponentGrid />
