@@ -1,0 +1,17 @@
+[
+  {
+    "id": "F-01",
+    "severity": "major",
+    "widget": "Floating feedback button",
+    "preset": "All five Base UI presets: p03-maia-stone (bJxyvQoa), p05-mira-olive (b6t6BFSaW), p07-sera-taupe (b7WQcvYJ6), p09-nova-zinc (b6SGLee5Dc), p11-maia-mauve (b6Z8FjAie)",
+    "viewport": "1280, 288px container (phone sheet is fine)",
+    "mode": "light and dark",
+    "expected": "The pill opens a popover anchored to itself in the corner, as it does on the Radix presets, and Tab lands once on a visible focus ring.",
+    "actual": "The shadcn CLI rewrote asChild to Base UI's render prop everywhere except here: floating-feedback.tsx passes a variable, so both the Popover and the Sheet trigger install as `<PopoverTrigger>{trigger}…",
+    "shots": [
+      "shots/p03-maia-stone/floating-feedback__1280__light__full.png",
+      "shots/p01-default-nova/floating-feedback__1280__light__full.png"
+    ],
+    "note": "Radix preset p01 shown for comparison. Source: components/sentimeter/blocks/floating-feedback.tsx in apps/p03-maia-stone, lines 145 and 160."
+  }
+]
