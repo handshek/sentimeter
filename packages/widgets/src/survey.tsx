@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-import { Button } from "@workspace/ui/components/button";
+import { Button, buttonVariants } from "@workspace/ui/components/button";
 import { IconPlaceholder } from "@workspace/ui/components/icon-placeholder";
 import { cn } from "@workspace/ui/lib/utils";
 
@@ -327,6 +327,8 @@ function Survey({
         // The same surface and 12px edge as the feedback card.
         className={cn(
           "relative flex w-full max-w-84 flex-col gap-2 rounded-xl bg-card px-3 pt-2 pb-3 text-sm text-card-foreground shadow-xs ring-1 ring-foreground/8 data-[state=sent]:justify-center",
+          // Square like the feedback card when the host's Button is square.
+          /(^|\s)rounded-none(\s|$)/.test(buttonVariants()) && "[--radius:0px]",
           className,
         )}
         {...props}

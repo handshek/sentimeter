@@ -4,6 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 
 import * as button from "@workspace/ui/components/button";
 import { Feedback, FeedbackFaces, FeedbackTitle } from "./feedback";
+import { Survey, SurveyStep } from "./survey";
 
 // Lyra and Sera square their Button in its own classes and keep --radius.
 let hostButtonIsSquare = false;
@@ -48,4 +49,18 @@ test("a host with a rounded Button keeps its own radius", () => {
   render(<Widget />);
   const group = screen.getByRole("group", { name: "How was this page?" });
   assert.ok(!group.className.includes("--radius"));
+});
+
+test("a host with a square Button gets a square survey card", () => {
+  hostButtonIsSquare = true;
+  const { container } = render(
+    <Survey>
+      <SurveyStep>
+        <FeedbackTitle>How was setup?</FeedbackTitle>
+        <FeedbackFaces />
+      </SurveyStep>
+    </Survey>,
+  );
+  const card = container.querySelector("[data-slot=survey]");
+  assert.ok(card?.className.split(" ").includes("[--radius:0px]"));
 });
