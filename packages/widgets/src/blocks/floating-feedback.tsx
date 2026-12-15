@@ -122,6 +122,36 @@ function Actions({ close }: { close: () => void }) {
   );
 }
 
+// Keeps Tab inside the popover without making the page modal. The popover
+// primitives differ on whether they trap focus, so the wrap is done here.
+function trapTab(event: React.KeyboardEvent<HTMLElement>) {
+  if (event.key !== "Tab") return;
+  const box = event.currentTarget;
+  const stops = Array.from(
+    box.querySelectorAll<HTMLElement>("input, textarea, button"),
+  ).filter(
+    (stop) =>
+      !(stop as HTMLInputElement).disabled &&
+      // Only the checked radio of a group is a tab stop.
+      !(
+        stop instanceof HTMLInputElement &&
+        stop.type === "radio" &&
+        !stop.checked &&
+        box.querySelector(`input[name="${stop.name}"]:checked`)
+      ),
+  );
+  const first = stops[0];
+  const last = stops[stops.length - 1];
+  const active = document.activeElement;
+  if (!event.shiftKey && active === last) {
+    event.preventDefault();
+    first?.focus();
+  } else if (event.shiftKey && (active === first || active === box)) {
+    event.preventDefault();
+    last?.focus();
+  }
+}
+
 export function FloatingFeedback({
   onSubmit: save,
   corner = "bottom-right",
@@ -213,7 +243,7 @@ export function FloatingFeedback({
   }
 
   return (
-    <Popover open={open} onOpenChange={toggle} modal>
+    <Popover open={open} onOpenChange={toggle}>
       <PopoverTrigger asChild>
         <Button variant="outline" className={pill}>
           <MessageSquareText aria-hidden="true" />
@@ -222,6 +252,7 @@ export function FloatingFeedback({
       </PopoverTrigger>
       <PopoverContent
         aria-label="Send feedback"
+        onKeyDown={trapTab}
         side="top"
         align={corner === "bottom-left" ? "start" : "end"}
         sideOffset={12}

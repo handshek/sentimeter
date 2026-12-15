@@ -319,3 +319,17 @@ test("the floating popover is named and has a Cancel", () => {
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   assert.equal(pill.getAttribute("aria-expanded"), "false");
 });
+
+test("Tab wraps inside the floating popover", () => {
+  render(<FloatingFeedback />);
+  fireEvent.click(screen.getByRole("button", { name: "Feedback" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Bug" }));
+  type("Save does nothing");
+  const bug = screen.getByRole("radio", { name: "Bug" });
+  const send = screen.getByRole("button", { name: /Send/ });
+  send.focus();
+  fireEvent.keyDown(send, { key: "Tab" });
+  assert.equal(document.activeElement, bug);
+  fireEvent.keyDown(bug, { key: "Tab", shiftKey: true });
+  assert.equal(document.activeElement, send);
+});
