@@ -69,8 +69,8 @@ export function HeaderSection({
         className,
       )}
     >
-      {/* One width on every page, so the bar holds still between them. */}
-      <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center gap-6 px-4 md:px-6">
+      {/* Full width on every page, so the bar holds still between them. */}
+      <div className="flex h-14 w-full items-center gap-6 px-4 md:px-6">
         <Link
           href="/"
           aria-label="Sentimeter home"

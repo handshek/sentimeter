@@ -36,7 +36,7 @@ function DocsSearchButton() {
 export function DocsHeader() {
   return (
     <HeaderSection
-      className="sticky top-(--fd-docs-row-1) [grid-area:header] layout:[--fd-header-height:--spacing(14)]"
+      className="sticky top-(--fd-docs-row-1) [grid-area:1/1/2/-1] layout:[--fd-header-height:--spacing(14)]"
       search={<DocsSearchButton />}
       menu={
         <SidebarTrigger
