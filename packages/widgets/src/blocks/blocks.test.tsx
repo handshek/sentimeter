@@ -112,6 +112,15 @@ test("error page retries, and its report carries the digest but not the message"
   assert.equal(screen.queryByText(/secret detail/), null);
 });
 
+test("error page takes focus on its heading and leaves the main landmark to the layout", () => {
+  render(<ErrorPage error={new Error("boom")} reset={() => {}} />);
+  assert.equal(
+    document.activeElement,
+    screen.getByRole("heading", { name: "Something broke on our side." }),
+  );
+  assert.equal(screen.queryByRole("main"), null);
+});
+
 test("cancel flow sends the reason and note, then runs the host cancellation", async () => {
   const calls: string[] = [];
   render(
