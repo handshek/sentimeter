@@ -787,7 +787,9 @@ function FeedbackTitle({ className, ...props }: React.ComponentProps<"p">) {
       data-slot="feedback-title"
       id={context?.ids.title}
       className={cn(
-        "text-sm leading-5 font-medium text-balance break-words",
+        // Plaintext bidi sets a prompt's punctuation by its own language, so an
+        // English prompt on a right-to-left page keeps its question mark last.
+        "font-heading text-sm leading-5 font-medium text-balance break-words [unicode-bidi:plaintext]",
         layouts.title[context?.variant ?? "card"],
         className,
       )}
@@ -810,7 +812,7 @@ function FeedbackDescription({
       // -mt-2 cancels the card's gap so the title and this line read as one
       // header; mb-1 then sets that header 12px above the choices.
       className={cn(
-        "-mt-2 mb-1 text-[0.8125rem] leading-[1.125rem] text-pretty text-muted-foreground [overflow-wrap:anywhere]",
+        "-mt-2 mb-1 text-[0.8125rem] leading-[1.125rem] text-pretty text-muted-foreground [overflow-wrap:anywhere] [unicode-bidi:plaintext]",
         className,
       )}
       {...props}
