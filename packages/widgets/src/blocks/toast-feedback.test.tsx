@@ -79,3 +79,20 @@ test("Escape dismisses the toast and focus returns where it was", () => {
   assert.equal(screen.queryByRole("textbox"), null);
   assert.equal(document.activeElement, save);
 });
+
+test("the toast sits after the page in the DOM, so forward Tab reaches it", () => {
+  render(
+    <>
+      <ToastFeedback />
+      <main>
+        <button type="button">Save</button>
+      </main>
+    </>,
+  );
+  act(() => reportProblem());
+  const save = screen.getByRole("button", { name: "Save" });
+  const tellUs = screen.getByRole("button", { name: "Tell us" });
+  assert.ok(
+    save.compareDocumentPosition(tellUs) & Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+});

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
 import { cn } from "@workspace/ui/lib/utils";
@@ -161,7 +162,10 @@ export function ToastFeedback({
 
   if (phase === "hidden") return null;
 
-  return (
+  // The toast is fixed, so it can live at the end of the body: wherever it is
+  // mounted, forward Tab still reaches it, which a copy mounted above the
+  // person's place in the page would skip.
+  return createPortal(
     <div
       ref={rootRef}
       data-slot="feedback-toast"
@@ -222,6 +226,7 @@ export function ToastFeedback({
           }}
         />
       )}
-    </div>
+    </div>,
+    document.body,
   );
 }

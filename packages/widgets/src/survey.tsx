@@ -356,8 +356,22 @@ function Survey({
 function StepReport({ index, optional }: { index: number; optional: boolean }) {
   const { choice, choices, note, noteOpen, noteRequired } = useFeedback();
   const report = useSurveyContext("SurveyStep").report;
+  const reported = React.useRef<StepSnapshot | null>(null);
   useIsomorphicLayoutEffect(() => {
-    report(index, { choice, choices, note, noteOpen, noteRequired, optional });
+    const snapshot = {
+      choice,
+      choices,
+      note,
+      noteOpen,
+      noteRequired,
+      optional,
+    };
+    // Compared here, not only in report's updater: under StrictMode and
+    // Activity, a hydrating tree can hand that updater stale state, so a
+    // report on every render never settles.
+    if (reported.current && sameSnapshot(reported.current, snapshot)) return;
+    reported.current = snapshot;
+    report(index, snapshot);
   });
   return null;
 }
@@ -487,7 +501,11 @@ function SurveyFooter({
             data-slot="survey-count"
             className="me-auto text-xs whitespace-nowrap text-muted-foreground tabular-nums"
           >
-            {survey.index + 1} of {survey.count}
+            {/* Isolated, so "1 of 4" keeps its order inside a right-to-left
+                page instead of reading "of 4 1". */}
+            <bdi>
+              {survey.index + 1} of {survey.count}
+            </bdi>
           </span>
         ) : null}
         {survey.index > 0 ? (
