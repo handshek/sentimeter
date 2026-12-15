@@ -10,6 +10,4 @@ grep -o "$base[^)]*/markdown" "$out/llms.txt" | sort -u | while read -r url; do
   slug=$(echo "$url" | sed -E "s#^$base/components/(patterns/)?##; s#/markdown\$##")
   curl -fsS "$url" -o "$out/$slug.md" && echo "ok $slug" || echo "FAIL $url"
 done
-# Getting Started has no Markdown route (404); the agent may read its HTML page.
-curl -fsS "$base/components/getting-started" -o "$out/getting-started.html" && echo "ok getting-started (html)"
 ls "$out" | wc -l | xargs echo "files in $out:"
