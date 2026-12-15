@@ -49,7 +49,7 @@ export default function ErrorPage({
         <h1
           ref={heading}
           tabIndex={-1}
-          className="text-lg font-semibold outline-none"
+          className="font-heading text-lg font-semibold outline-none"
         >
           Something broke on our side.
         </h1>
