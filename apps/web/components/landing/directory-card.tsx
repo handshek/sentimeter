@@ -11,9 +11,9 @@ export function DirectoryCard({
   headingLevel = 3,
 }: {
   entry: DirectoryEntry;
-  headingLevel?: 2 | 3;
+  headingLevel?: 2 | 3 | 4;
 }) {
-  const Heading = headingLevel === 2 ? "h2" : "h3";
+  const Heading = `h${headingLevel}` as const;
   return (
     <Link
       href={entry.href}
