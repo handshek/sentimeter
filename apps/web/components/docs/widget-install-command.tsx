@@ -173,7 +173,7 @@ export function WidgetInstallCommand({
           href="/components/getting-started#prerequisites"
           className="docs-link"
         >
-          Getting Started
+          Installation
         </Link>
         .
       </p>

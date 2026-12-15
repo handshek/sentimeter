@@ -17,7 +17,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 
 export const siteLinks = [
   { href: "/components", label: "Components" },
-  { href: "/components/getting-started", label: "Docs" },
+  { href: "/components/introduction", label: "Docs" },
 ] as const;
 
 export const searchTriggerClassName =
@@ -69,7 +69,8 @@ export function HeaderSection({
         className,
       )}
     >
-      <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center gap-6 px-4 md:px-6">
+      {/* Full width on every page, so the bar holds still between them. */}
+      <div className="flex h-14 w-full items-center gap-6 px-4 md:px-6">
         <Link
           href="/"
           aria-label="Sentimeter home"

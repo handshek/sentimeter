@@ -2,9 +2,6 @@ import { blockDocs } from "./block-catalog";
 import { widgetDocs } from "./widget-catalog";
 import { PATTERN_WIDGETS } from "./docs-navigation";
 
-export type Situation =
-  "When something breaks" | "After something works" | "When someone leaves";
-
 export type PreviewId =
   | "form"
   | "toast"
@@ -27,71 +24,43 @@ export type DirectoryEntry = {
   href: string;
   description: string;
   kind: "Component" | "Pattern";
-  situation: Situation;
   preview: PreviewId;
 };
 
-export const situations: { title: Situation; lead: string }[] = [
-  {
-    title: "When something breaks",
-    lead: "Give frustrated users one obvious place to say what went wrong.",
-  },
-  {
-    title: "After something works",
-    lead: "Ask how it went right after a task, in one tap.",
-  },
-  {
-    title: "When someone leaves",
-    lead: "Learn why people cancel without a long survey.",
-  },
-];
-
-const componentCopy: Record<
-  string,
-  Pick<DirectoryEntry, "description" | "situation">
-> = {
+const componentCopy: Record<string, Pick<DirectoryEntry, "description">> = {
   form: {
     description:
       "Bug, Idea or Other, then a note whose prompt follows the pick.",
-    situation: "When something breaks",
   },
   emoji: {
     description:
       "Five faces. Any pick opens an optional note, then Send or Cancel.",
-    situation: "After something works",
   },
   thumbs: {
     description: "Yes or no. A thumbs down asks what went wrong.",
-    situation: "After something works",
   },
   star: {
     description: "One to five stars. One or two stars ask what went wrong.",
-    situation: "After something works",
   },
   nps: {
     description:
       "How likely to recommend, 0 to 10. Every score opens a note that follows it.",
-    situation: "After something works",
   },
   survey: {
     description:
       "A few questions in one card, one at a time, saved together at Finish.",
-    situation: "After something works",
   },
   response: {
     description:
       "Thumbs under an AI answer. A thumbs down asks why with reason chips.",
-    situation: "After something works",
   },
   toast: {
     description:
       "“Something not working?” once per session, after an error or repeated dead clicks.",
-    situation: "When something breaks",
   },
   selection: {
     description:
       "Select a sentence to suggest an edit or report it, with the quote attached.",
-    situation: "When something breaks",
   },
 };
 
@@ -117,31 +86,82 @@ export const directory: DirectoryEntry[] = [
     href: `/components/patterns/${block.slug}`,
     description: block.description,
     kind: "Pattern" as const,
-    situation: block.situationGroup,
     preview: block.slug,
   })),
 ];
 
-const order: PreviewId[] = [
-  "form",
-  "toast",
-  "selection",
-  "floating-feedback",
-  "report-problem",
-  "error-feedback",
-  "emoji",
-  "thumbs",
-  "star",
-  "nps",
-  "response",
-  "was-this-helpful",
-  "after-task-rating",
-  "survey",
-  "cancel-flow-survey",
-];
+const bySlug = (slugs: string[]) =>
+  slugs.map((slug) => {
+    const entry = directory.find((candidate) =>
+      candidate.href.endsWith(`/${slug}`),
+    );
+    if (!entry) throw new Error(`Missing directory entry: ${slug}`);
+    return entry;
+  });
 
-export function entriesFor(situation: Situation) {
-  return directory
-    .filter((entry) => entry.situation === situation)
-    .sort((a, b) => order.indexOf(a.preview) - order.indexOf(b.preview));
-}
+export type LandingGroup = {
+  title: string;
+  lead: string;
+  entries: DirectoryEntry[];
+};
+
+/** A section lists its cards in titled groups, or in one plain row. */
+export type LandingSection = {
+  id: string;
+  title: string;
+  lead: string;
+} & (
+  | { entries: DirectoryEntry[]; groups?: never }
+  | { groups: LandingGroup[]; entries?: never }
+);
+
+/** The landing page's two directories: what to install, then where it goes. */
+export const landingSections: LandingSection[] = [
+  {
+    id: "components",
+    title: "Components",
+    lead: "Feedback controls, from a one-tap reaction to a typed report. Each installs as source files you own.",
+    entries: bySlug([
+      "emoji-feedback",
+      "like-dislike",
+      "star-rating",
+      "nps",
+      "survey",
+      "feedback-form",
+    ]),
+  },
+  {
+    id: "where-you-will-use-them",
+    title: "Where you will use them",
+    lead: "Nine ready-made patterns, with the copy and placement already decided.",
+    groups: [
+      {
+        title: "When something breaks",
+        lead: "Give frustrated users one obvious place to say what went wrong.",
+        entries: bySlug([
+          "floating-feedback",
+          "report-problem",
+          "error-feedback",
+        ]),
+      },
+      {
+        title: "After something works",
+        lead: "Ask how it went right after a task, in one tap.",
+        entries: bySlug([
+          "was-this-helpful",
+          "after-task-rating",
+          "response-feedback",
+        ]),
+      },
+      {
+        title: "In the moment",
+        lead: "Ask at the exact point it matters: a failed request, a highlighted line, a cancelled plan.",
+        entries: bySlug([
+          "toast-feedback",
+          "selection-feedback",
+          "cancel-flow-survey",
+        ]),
+      },
+    ],
+  },
+];

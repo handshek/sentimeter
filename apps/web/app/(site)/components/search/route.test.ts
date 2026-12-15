@@ -12,3 +12,15 @@ test("search finds block pages", async () => {
     "/components/patterns/report-problem",
   );
 });
+
+test("search finds the Introduction page", async () => {
+  const response = await GET(
+    new Request(
+      "http://localhost/components/search?query=components%20and%20patterns",
+    ),
+  );
+  const results = (await response.json()) as { url: string }[];
+  expect(results.map((result) => result.url)).toContain(
+    "/components/introduction#components-and-patterns",
+  );
+});

@@ -3,6 +3,7 @@ import { blockDocs } from "@/lib/block-catalog";
 import { getBlockMarkdown } from "@/lib/block-markdown";
 import { widgetDocs } from "@/lib/widget-catalog";
 import { getWidgetMarkdown } from "@/lib/widget-markdown";
+import { introductionSections } from "@/lib/introduction";
 import {
   designSystemSections,
   gettingStartedSections,
@@ -17,6 +18,12 @@ export const { GET } = createSearchAPI("simple", {
       content:
         "Open-source feedback components and patterns for React and shadcn/ui: a feedback form, ratings, NPS, a cancellation survey, thumbs on AI answers, an error toast and text-selection feedback. MIT licensed source you own.",
     },
+    ...introductionSections.map((section) => ({
+      title: section.title,
+      url: `/components/introduction${section.url}`,
+      breadcrumbs: ["Docs"],
+      content: section.content,
+    })),
     ...gettingStartedSections.map((section) => ({
       title: section.title,
       url: `/components/getting-started${section.url}`,
