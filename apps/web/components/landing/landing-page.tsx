@@ -1,7 +1,8 @@
 import { HeaderSection } from "./header-section";
 import { FooterSection } from "./footer-section";
 import { HeroSection } from "./hero-section";
-import { DirectoryGroups } from "./directory-groups";
+import { LandingDirectory } from "./landing-directory";
+import { ClosingSection } from "./closing-section";
 import { WaitlistSection } from "./waitlist-section";
 import type { HostedMode } from "@/lib/hosted-config";
 
@@ -17,9 +18,16 @@ export function LandingPage({ hostedMode }: { hostedMode: HostedMode }) {
       <HeaderSection />
       <main id="main" className="flex-1 [&_section[id]]:scroll-mt-24">
         <HeroSection />
-        <div className="ds-container flex flex-col gap-16 py-16 sm:py-20">
-          <DirectoryGroups />
-          {hostedMode === "waitlist" && <WaitlistSection />}
+        <div className="ds-container">
+          <LandingDirectory />
+          {hostedMode === "waitlist" && (
+            <div className="mt-24">
+              <WaitlistSection />
+            </div>
+          )}
+          <div className="mt-24 sm:mt-28">
+            <ClosingSection />
+          </div>
         </div>
       </main>
       <FooterSection hostedMode={hostedMode} />
