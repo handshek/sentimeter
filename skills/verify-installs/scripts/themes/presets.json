@@ -1,0 +1,339 @@
+[
+  {
+    "id": "p01-default-nova",
+    "base": "radix",
+    "style": "Nova",
+    "baseColor": "Neutral",
+    "theme": "Neutral",
+    "font": "Inter",
+    "radius": "Default",
+    "code": "b0",
+    "decoded": {
+      "code": "b0",
+      "version": "b",
+      "values": {
+        "menuColor": "default",
+        "menuAccent": "subtle",
+        "radius": "default",
+        "font": "inter",
+        "iconLibrary": "lucide",
+        "theme": "neutral",
+        "baseColor": "neutral",
+        "style": "nova",
+        "chartColor": "neutral",
+        "fontHeading": "inherit"
+      },
+      "derived": [],
+      "url": "https://ui.shadcn.com/create?preset=b0"
+    }
+  },
+  {
+    "id": "p02-vega-zinc",
+    "base": "radix",
+    "style": "Vega",
+    "baseColor": "Zinc",
+    "theme": "Blue",
+    "font": "Geist",
+    "radius": "Default",
+    "code": "bd1h19N2",
+    "decoded": {
+      "code": "bd1h19N2",
+      "version": "b",
+      "values": {
+        "menuColor": "default",
+        "menuAccent": "subtle",
+        "radius": "default",
+        "font": "geist",
+        "iconLibrary": "lucide",
+        "theme": "blue",
+        "baseColor": "zinc",
+        "style": "vega",
+        "chartColor": "zinc",
+        "fontHeading": "inherit"
+      },
+      "derived": [],
+      "url": "https://ui.shadcn.com/create?preset=bd1h19N2"
+    }
+  },
+  {
+    "id": "p03-maia-stone",
+    "base": "base",
+    "style": "Maia",
+    "baseColor": "Stone",
+    "theme": "Amber",
+    "font": "Nunito Sans",
+    "radius": "Large",
+    "code": "bJxyvQoa",
+    "decoded": {
+      "code": "bJxyvQoa",
+      "version": "b",
+      "values": {
+        "menuColor": "default",
+        "menuAccent": "subtle",
+        "radius": "large",
+        "font": "nunito-sans",
+        "iconLibrary": "lucide",
+        "theme": "amber",
+        "baseColor": "stone",
+        "style": "maia",
+        "chartColor": "stone",
+        "fontHeading": "inherit"
+      },
+      "derived": [],
+      "url": "https://ui.shadcn.com/create?preset=bJxyvQoa"
+    }
+  },
+  {
+    "id": "p04-lyra-mauve",
+    "base": "radix",
+    "style": "Lyra",
+    "baseColor": "Mauve",
+    "theme": "Fuchsia",
+    "font": "JetBrains Mono",
+    "radius": "None",
+    "code": "b6ZQxGbBI",
+    "decoded": {
+      "code": "b6ZQxGbBI",
+      "version": "b",
+      "values": {
+        "menuColor": "default",
+        "menuAccent": "subtle",
+        "radius": "default",
+        "font": "jetbrains-mono",
+        "iconLibrary": "lucide",
+        "theme": "fuchsia",
+        "baseColor": "mauve",
+        "style": "lyra",
+        "chartColor": "mauve",
+        "fontHeading": "inherit"
+      },
+      "derived": [],
+      "url": "https://ui.shadcn.com/create?preset=b6ZQxGbBI"
+    }
+  },
+  {
+    "id": "p05-mira-olive",
+    "base": "base",
+    "style": "Mira",
+    "baseColor": "Olive",
+    "theme": "Lime",
+    "font": "Merriweather",
+    "radius": "Small",
+    "code": "b6t6BFSaW",
+    "decoded": {
+      "code": "b6t6BFSaW",
+      "version": "b",
+      "values": {
+        "menuColor": "default",
+        "menuAccent": "subtle",
+        "radius": "small",
+        "font": "merriweather",
+        "iconLibrary": "lucide",
+        "theme": "lime",
+        "baseColor": "olive",
+        "style": "mira",
+        "chartColor": "olive",
+        "fontHeading": "inherit"
+      },
+      "derived": [],
+      "url": "https://ui.shadcn.com/create?preset=b6t6BFSaW"
+    }
+  },
+  {
+    "id": "p06-luma-mist",
+    "base": "radix",
+    "style": "Luma",
+    "baseColor": "Mist",
+    "theme": "Cyan",
+    "font": "Outfit",
+    "radius": "Large",
+    "code": "b7ClMxUYa",
+    "decoded": {
+      "code": "b7ClMxUYa",
+      "version": "b",
+      "values": {
+        "menuColor": "default",
+        "menuAccent": "subtle",
+        "radius": "large",
+        "font": "outfit",
+        "iconLibrary": "lucide",
+        "theme": "cyan",
+        "baseColor": "mist",
+        "style": "luma",
+        "chartColor": "mist",
+        "fontHeading": "inherit"
+      },
+      "derived": [],
+      "url": "https://ui.shadcn.com/create?preset=b7ClMxUYa"
+    }
+  },
+  {
+    "id": "p07-sera-taupe",
+    "base": "base",
+    "style": "Sera",
+    "baseColor": "Taupe",
+    "theme": "Rose",
+    "font": "Playfair Display",
+    "radius": "None",
+    "code": "b7WQcvYJ6",
+    "decoded": {
+      "code": "b7WQcvYJ6",
+      "version": "b",
+      "values": {
+        "menuColor": "default",
+        "menuAccent": "subtle",
+        "radius": "default",
+        "font": "playfair-display",
+        "iconLibrary": "lucide",
+        "theme": "rose",
+        "baseColor": "taupe",
+        "style": "sera",
+        "chartColor": "taupe",
+        "fontHeading": "inherit"
+      },
+      "derived": [],
+      "url": "https://ui.shadcn.com/create?preset=b7WQcvYJ6"
+    }
+  },
+  {
+    "id": "p08-rhea-neutral",
+    "base": "radix",
+    "style": "Rhea",
+    "baseColor": "Neutral",
+    "theme": "Emerald",
+    "font": "Geist Mono",
+    "radius": "Medium",
+    "code": "b27Ic6L2",
+    "decoded": {
+      "code": "b27Ic6L2",
+      "version": "b",
+      "values": {
+        "menuColor": "default",
+        "menuAccent": "subtle",
+        "radius": "medium",
+        "font": "geist-mono",
+        "iconLibrary": "lucide",
+        "theme": "emerald",
+        "baseColor": "neutral",
+        "style": "rhea",
+        "chartColor": "neutral",
+        "fontHeading": "inherit"
+      },
+      "derived": [],
+      "url": "https://ui.shadcn.com/create?preset=b27Ic6L2"
+    }
+  },
+  {
+    "id": "p09-nova-zinc",
+    "base": "base",
+    "style": "Nova",
+    "baseColor": "Zinc",
+    "theme": "Indigo",
+    "font": "Instrument Serif",
+    "radius": "Large",
+    "heading": "Space Grotesk",
+    "code": "b6SGLee5Dc",
+    "decoded": {
+      "code": "b6SGLee5Dc",
+      "version": "b",
+      "values": {
+        "menuColor": "default",
+        "menuAccent": "subtle",
+        "radius": "large",
+        "font": "instrument-serif",
+        "iconLibrary": "lucide",
+        "theme": "indigo",
+        "baseColor": "zinc",
+        "style": "nova",
+        "chartColor": "zinc",
+        "fontHeading": "space-grotesk"
+      },
+      "derived": [],
+      "url": "https://ui.shadcn.com/create?preset=b6SGLee5Dc"
+    }
+  },
+  {
+    "id": "p10-vega-stone",
+    "base": "radix",
+    "style": "Vega",
+    "baseColor": "Stone",
+    "theme": "Orange",
+    "font": "EB Garamond",
+    "radius": "Medium",
+    "code": "bJfGXKvA",
+    "decoded": {
+      "code": "bJfGXKvA",
+      "version": "b",
+      "values": {
+        "menuColor": "default",
+        "menuAccent": "subtle",
+        "radius": "medium",
+        "font": "eb-garamond",
+        "iconLibrary": "lucide",
+        "theme": "orange",
+        "baseColor": "stone",
+        "style": "vega",
+        "chartColor": "stone",
+        "fontHeading": "inherit"
+      },
+      "derived": [],
+      "url": "https://ui.shadcn.com/create?preset=bJfGXKvA"
+    }
+  },
+  {
+    "id": "p11-maia-mauve",
+    "base": "base",
+    "style": "Maia",
+    "baseColor": "Mauve",
+    "theme": "Violet",
+    "font": "Noto Sans",
+    "radius": "None",
+    "code": "b6Z8FjAie",
+    "decoded": {
+      "code": "b6Z8FjAie",
+      "version": "b",
+      "values": {
+        "menuColor": "default",
+        "menuAccent": "subtle",
+        "radius": "none",
+        "font": "noto-sans",
+        "iconLibrary": "lucide",
+        "theme": "violet",
+        "baseColor": "mauve",
+        "style": "maia",
+        "chartColor": "mauve",
+        "fontHeading": "inherit"
+      },
+      "derived": [],
+      "url": "https://ui.shadcn.com/create?preset=b6Z8FjAie"
+    }
+  },
+  {
+    "id": "p12-lyra-olive",
+    "base": "radix",
+    "style": "Lyra",
+    "baseColor": "Olive",
+    "theme": "Red",
+    "font": "Space Grotesk",
+    "radius": "Large",
+    "code": "b6snRittY",
+    "decoded": {
+      "code": "b6snRittY",
+      "version": "b",
+      "values": {
+        "menuColor": "default",
+        "menuAccent": "subtle",
+        "radius": "default",
+        "font": "space-grotesk",
+        "iconLibrary": "lucide",
+        "theme": "red",
+        "baseColor": "olive",
+        "style": "lyra",
+        "chartColor": "olive",
+        "fontHeading": "inherit"
+      },
+      "derived": [],
+      "url": "https://ui.shadcn.com/create?preset=b6snRittY"
+    }
+  }
+]
