@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-import { Button } from "@workspace/ui/components/button";
+import { Button, buttonVariants } from "@workspace/ui/components/button";
 import { IconPlaceholder } from "@workspace/ui/components/icon-placeholder";
 import { Textarea } from "@workspace/ui/components/textarea";
 import { cn } from "@workspace/ui/lib/utils";
@@ -415,6 +415,13 @@ type FeedbackProps = Omit<
 
 const NO_PICKS: readonly FeedbackValue[] = [];
 
+// Some shadcn styles, such as Lyra and Sera, square their components in each
+// file and leave --radius alone. A host whose Button is square gets a widget
+// with no radius, so the two match.
+function hostIsSquare() {
+  return /(^|\s)rounded-none(\s|$)/.test(buttonVariants());
+}
+
 function Feedback({
   variant = "card",
   onSubmit,
@@ -759,6 +766,7 @@ function Feedback({
         className={cn(
           "group/feedback relative flex w-full bg-card text-sm text-card-foreground ring-1 ring-foreground/8",
           layouts.root[variant],
+          hostIsSquare() && "[--radius:0px]",
           className,
         )}
         {...props}
