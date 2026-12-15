@@ -346,12 +346,13 @@ const layouts = {
     card: `grid auto-cols-fr grid-flow-col ${outline}`,
     inline: "flex items-center gap-0.5 px-2",
   },
-  // The card's 40px choice and the bar's 32px circle both reach 44px through
-  // ::after.
+  // The card's 40px choice and the bar's 32px circle both reach 44px tall
+  // through ::after. The bar's areas meet in the 2px gap instead of
+  // overlapping, so each press lands on the circle nearest to it.
   choice: {
     card: "h-10 border-s border-border after:absolute after:inset-x-0 after:-top-1 after:bottom-0 first:rounded-s-[inherit] first:border-s-0 last:rounded-e-[inherit] has-focus-visible:ring-inset",
     inline:
-      "size-8 rounded-full after:absolute after:-inset-1.5 after:rounded-full",
+      "size-8 rounded-full after:absolute after:-inset-x-px after:-inset-y-1.5 first:after:-start-1.5 last:after:-end-1.5",
   },
   // The card lists options as rows. The bar wraps them as chips on a line of
   // their own; unlike the note, they widen the bar up to its container.
@@ -1240,6 +1241,10 @@ type FeedbackChoiceProps = Omit<React.ComponentProps<"label">, "children"> & {
   children?: React.ReactNode;
 };
 
+// A host's small Button can be 28px tall, so Cancel and Send reach 44px
+// through ::after, within the footer's padding.
+const footerTarget = "relative after:absolute after:inset-x-0 after:-inset-y-2";
+
 // Words such as "Yes" read at the title's size; only emoji glyphs grow.
 const EMOJI = /\p{Extended_Pictographic}/u;
 
@@ -1509,6 +1514,7 @@ function FeedbackCancel({
         if (!event.defaultPrevented) context.cancel();
       }}
       className={cn(
+        footerTarget,
         "text-muted-foreground transition-[opacity,transform] hover:text-foreground not-aria-disabled:active:scale-[0.97] aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-disabled:hover:text-muted-foreground dark:aria-disabled:hover:bg-transparent",
         className,
       )}
@@ -1566,6 +1572,7 @@ function FeedbackSend({
         // Only opacity and the press scale ease, so a keyboard focus ring
         // appears at once.
         "grid shadow-xs transition-[opacity,transform] not-aria-disabled:active:scale-[0.97] aria-disabled:opacity-70",
+        footerTarget,
         layouts.send[context.variant],
         className,
       )}
