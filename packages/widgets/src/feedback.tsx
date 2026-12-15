@@ -1246,7 +1246,9 @@ type FeedbackChoiceProps = Omit<React.ComponentProps<"label">, "children"> & {
 
 // A host's small Button can be 28px tall, so Cancel and Send reach 44px
 // through ::after, within the footer's padding.
-const footerTarget = "relative after:absolute after:inset-x-0 after:-inset-y-2";
+// The extra px reaches past the host Button's border, which the inset is measured inside.
+const footerTarget =
+  "relative after:absolute after:inset-x-0 after:-inset-y-[calc(0.5rem+1px)]";
 
 // Words such as "Yes" read at the title's size; only emoji glyphs grow.
 const EMOJI = /\p{Extended_Pictographic}/u;
