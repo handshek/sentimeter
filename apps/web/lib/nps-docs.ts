@@ -193,7 +193,7 @@ export function npsDocs() {
     behavior: npsBehavior,
     accessibility: npsAccessibility,
     payload:
-      "onSubmit receives { value, label, tone, note, choices }: value is the score, 0 to 10, and tone is negative for 0–6, neutral for 7–8 and positive for 9–10. Throw to show the error and Retry.",
+      "onSubmit receives { value, label, tone, note, choices }: value is the score, 0 to 10, and tone is negative for 0–6, neutral for 7–8 and positive for 9–10. Throw to show the error and Retry. The example posts { score, note } to /api/nps; note is the trimmed text, empty when skipped.",
     usage:
       "NPS is the feedback card with <FeedbackScale /> as its picker. Every other part is the same as Emoji Feedback's, and the card is the only variant.",
   };

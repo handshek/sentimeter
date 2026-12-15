@@ -236,13 +236,22 @@ export const SOURCE_MAPPINGS: readonly SourceMapping[] = [
   },
 ] as const;
 
+// One line every item's post-install note repeats, so a failed build points
+// at the cause.
+const REQUIREMENTS_NOTE =
+  "Requires Tailwind CSS v4 and React 19, and a current shadcn Button and Dialog (run shadcn add button dialog --overwrite if yours is older). Upgrade Tailwind with npx @tailwindcss/upgrade; guide: https://ui.shadcn.com/docs/tailwind-v4";
+
+const itemNote = (title: string, extra = "") =>
+  `Added ${title}. ${extra}${REQUIREMENTS_NOTE}\n\nDocs: ${SITE_URL}/components/getting-started`;
+
 const EMOJI_FEEDBACK_DOCS = `Added components/ui/feedback.tsx. Compose it, and delete any part you don't need:
 
 <Feedback
   onSubmit={async (feedback) => {
-    // feedback is { value, label, tone, note }. Throw to show the error and Try again.
+    // feedback is { value, label, tone, note, choices }. Throw to show the error and Retry.
     const response = await fetch("/api/feedback", {
       method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(feedback),
     })
     if (!response.ok) throw new Error("Couldn't save your feedback.")
@@ -258,6 +267,8 @@ const EMOJI_FEEDBACK_DOCS = `Added components/ui/feedback.tsx. Compose it, and d
   </FeedbackFooter>
   <FeedbackThanks />
 </Feedback>
+
+${REQUIREMENTS_NOTE}
 
 Docs: ${SITE_URL}/components/emoji-feedback`;
 
@@ -338,6 +349,7 @@ export function createExpectedRegistry(
         name: "feedback-form",
         type: "registry:block",
         title: "Feedback Form",
+        docs: itemNote("Feedback Form"),
         description:
           "A feedback card built from the Feedback parts: Bug, Idea or Other, then a note.",
         dependencies: ["lucide-react"],
@@ -348,6 +360,7 @@ export function createExpectedRegistry(
         name: "survey",
         type: "registry:ui",
         title: "Survey",
+        docs: itemNote("Survey"),
         description:
           "A card that asks several questions one step at a time (components/ui/survey.tsx). Each SurveyStep holds the Feedback parts; onSubmit(answers) saves every answer at Finish.",
         registryDependencies: [`${REGISTRY_BASE_URL}/feedback.json`, "button"],
@@ -357,6 +370,7 @@ export function createExpectedRegistry(
         name: "response-feedback",
         type: "registry:block",
         title: "Response Feedback",
+        docs: itemNote("Response Feedback"),
         description:
           "Thumbs under an AI or chat answer; thumbs down asks why with reason chips and a note.",
         registryDependencies: [`${REGISTRY_BASE_URL}/feedback.json`, "button"],
@@ -366,6 +380,7 @@ export function createExpectedRegistry(
         name: "toast-feedback",
         type: "registry:block",
         title: "Toast Feedback",
+        docs: itemNote("Toast Feedback"),
         description:
           "A once-per-session toast after a failure that opens the feedback card.",
         dependencies: ["lucide-react"],
@@ -379,6 +394,7 @@ export function createExpectedRegistry(
         name: "selection-feedback",
         type: "registry:block",
         title: "Selection Feedback",
+        docs: itemNote("Selection Feedback"),
         description:
           "Select text to suggest an edit or report it, with the quote attached.",
         dependencies: ["lucide-react"],
@@ -389,6 +405,7 @@ export function createExpectedRegistry(
         name: "floating-feedback",
         type: "registry:block",
         title: "Floating feedback button",
+        docs: itemNote("Floating feedback button"),
         description:
           "A floating Feedback pill with a desktop popover and mobile bottom sheet.",
         dependencies: ["lucide-react"],
@@ -404,6 +421,7 @@ export function createExpectedRegistry(
         name: "report-problem",
         type: "registry:block",
         title: "Report a problem",
+        docs: itemNote("Report a problem"),
         description: "A header button that opens a feedback form in a dialog.",
         dependencies: ["lucide-react"],
         registryDependencies: [
@@ -417,6 +435,10 @@ export function createExpectedRegistry(
         name: "error-feedback",
         type: "registry:block",
         title: "Error page",
+        docs: itemNote(
+          "Error page",
+          "Error page is for Next.js App Router only (it installs app/error.tsx). ",
+        ),
         description:
           "A Next.js error boundary with inline feedback and a retry action.",
         dependencies: ["lucide-react"],
@@ -427,6 +449,7 @@ export function createExpectedRegistry(
         name: "was-this-helpful",
         type: "registry:block",
         title: "Was this helpful?",
+        docs: itemNote("Was this helpful?"),
         description:
           "Inline thumbs feedback below docs, help articles, or AI answers.",
         registryDependencies: [`${REGISTRY_BASE_URL}/feedback.json`],
@@ -436,6 +459,7 @@ export function createExpectedRegistry(
         name: "after-task-rating",
         type: "registry:block",
         title: "After-task rating",
+        docs: itemNote("After-task rating"),
         description: "A checkout success message followed by an emoji rating.",
         dependencies: ["lucide-react"],
         registryDependencies: [`${REGISTRY_BASE_URL}/feedback.json`],
@@ -445,6 +469,7 @@ export function createExpectedRegistry(
         name: "cancel-flow-survey",
         type: "registry:block",
         title: "Cancel-flow survey",
+        docs: itemNote("Cancel-flow survey"),
         description:
           "A cancellation dialog with reasons and a host-owned cancel action.",
         registryDependencies: [

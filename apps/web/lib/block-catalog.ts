@@ -20,6 +20,9 @@ export type BlockDocConfig = {
   situationGroup: BlockSituation;
   registryName: string;
   props: WidgetDocRow[];
+  /** What the host imports, and the type onSubmit receives. */
+  exportName: string;
+  payloadType: string | null;
 };
 
 const row = (
@@ -35,7 +38,7 @@ const blockProps: Record<BlockSlug, WidgetDocRow[]> = {
       "onSubmit",
       "(report: FloatingFeedbackReport) => void | Promise<void>",
       "-",
-      "Saves { value, label, tone, note, choices, page }: value is bug, idea or other, and page is the path it came from. Throw to show the error and Retry. Without it, the report finishes locally.",
+      "Saves { value, label, tone, note, choices, page }: value is bug (negative), idea (positive) or other (neutral), and page is the path it came from. Throw to show the error and Retry. Without it, the report finishes locally.",
     ),
     row(
       "corner",
@@ -50,7 +53,7 @@ const blockProps: Record<BlockSlug, WidgetDocRow[]> = {
       "onSubmit",
       "(report: ProblemReport) => void | Promise<void>",
       "-",
-      "Saves { value, label, tone, note, choices, page }: value is broken, confusing or other, and page is the path it came from. Throw to show the error and Retry. Without it, the report finishes locally.",
+      "Saves { value, label, tone, note, choices, page }: value is broken, confusing or other, every tone is neutral, and page is the path it came from. Throw to show the error and Retry. Without it, the report finishes locally.",
     ),
     row(
       "label",
@@ -60,6 +63,12 @@ const blockProps: Record<BlockSlug, WidgetDocRow[]> = {
     ),
   ],
   "error-feedback": [
+    row(
+      "sendReport",
+      "(report: ErrorReport) => void | Promise<void>",
+      "-",
+      "A function in the installed app/error.tsx, not a prop: replace its body with your own save. It receives { value, label, tone, note, choices, digest }; digest is optional and never the error's message or stack.",
+    ),
     row(
       "error",
       "Error & { digest?: string }",
@@ -78,7 +87,7 @@ const blockProps: Record<BlockSlug, WidgetDocRow[]> = {
       "onSubmit",
       "(feedback: FeedbackSubmission) => void | Promise<void>",
       "-",
-      "Saves { value, label, tone, note }: Yes is 1, No is 2. Throw to show the error and Retry. Without it, the answer finishes locally.",
+      "Saves { value, label, tone, note, choices }: Yes is 1 (positive), No is 2 (negative); there is no page. Throw to show the error and Retry. Without it, the answer finishes locally.",
     ),
     row(
       "question",
@@ -92,7 +101,7 @@ const blockProps: Record<BlockSlug, WidgetDocRow[]> = {
       "onSubmit",
       "(feedback: FeedbackSubmission) => void | Promise<void>",
       "-",
-      "Saves { value, label, tone, note }: value is 1 to 5. Throw to show the error and Retry. Without it, the rating finishes locally.",
+      "Saves { value, label, tone, note, choices }: value is 1 to 5; there is no page. Throw to show the error and Retry. Without it, the rating finishes locally.",
     ),
     row(
       "done",
@@ -113,7 +122,7 @@ const blockProps: Record<BlockSlug, WidgetDocRow[]> = {
       "onSubmit",
       "(feedback: FeedbackSubmission) => void | Promise<void>",
       "-",
-      "Saves { value, label, tone, note, choices }: value is the reason, such as too-expensive. A retry after a failed cancellation doesn't save it twice. Without it, nothing is saved and only cancelPlan runs.",
+      "Saves { value, label, tone, note, choices }: value is the reason, such as too-expensive, with no page. A retry after a failed cancellation doesn't save it twice. Without it, nothing is saved and only cancelPlan runs.",
     ),
     row("planName", "string", '"Pro"', "Plan name in the dialog title."),
     row(
@@ -123,6 +132,27 @@ const blockProps: Record<BlockSlug, WidgetDocRow[]> = {
       'When the plan ends, such as "30 Nov". Without it, the dialog says the end of this billing period.',
     ),
   ],
+};
+
+const blockExports: Record<
+  BlockSlug,
+  { exportName: string; payloadType: string | null }
+> = {
+  "floating-feedback": {
+    exportName: "FloatingFeedback",
+    payloadType: "FloatingFeedbackReport",
+  },
+  "report-problem": {
+    exportName: "ReportProblem",
+    payloadType: "ProblemReport",
+  },
+  "error-feedback": {
+    exportName: "ErrorPage (the default export)",
+    payloadType: "ErrorReport",
+  },
+  "was-this-helpful": { exportName: "WasThisHelpful", payloadType: null },
+  "after-task-rating": { exportName: "AfterTaskRating", payloadType: null },
+  "cancel-flow-survey": { exportName: "CancelFlowSurvey", payloadType: null },
 };
 
 const blockDefinitions: Array<
@@ -177,6 +207,7 @@ export const blockDocs: BlockDocConfig[] = blockDefinitions.map((block) => ({
   kind: "Pattern",
   registryName: block.slug,
   props: blockProps[block.slug],
+  ...blockExports[block.slug],
 }));
 
 export function getBlockDoc(slug: string) {
@@ -189,4 +220,12 @@ export function getBlockFiles(block: BlockDocConfig) {
   );
   if (!item) throw new Error(`Missing registry item: ${block.registryName}`);
   return item.files.map((file) => file.target);
+}
+
+/** The path a host imports the pattern from, using the shadcn `@/` alias. */
+export function getBlockImportPath(block: BlockDocConfig) {
+  const files = getBlockFiles(block);
+  const file =
+    files.find((target) => target.endsWith(`/${block.slug}.tsx`)) ?? files[0]!;
+  return `@/${file.replace(/\.tsx$/, "")}`;
 }

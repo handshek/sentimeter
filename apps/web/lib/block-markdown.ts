@@ -1,11 +1,19 @@
-import { getBlockFiles, type BlockDocConfig } from "./block-catalog";
+import { blockUsage } from "./block-usage";
+import {
+  getBlockFiles,
+  getBlockImportPath,
+  type BlockDocConfig,
+} from "./block-catalog";
 import { packageManagers, REPOSITORY_URL } from "./widget-catalog";
+import { REQUIREMENTS_MARKDOWN } from "./requirements";
 import {
   INSTALL_COMING_SOON,
   installCommandsFor,
   namespacedCommandFor,
   type InstallEnvironment,
 } from "./install-access";
+
+const cell = (value: string) => value.replace(/\|/g, "\\|").replace(/\n/g, " ");
 
 const blockBehavior: Record<BlockDocConfig["slug"], string> = {
   "floating-feedback":
@@ -38,7 +46,9 @@ Source: ${REPOSITORY_URL} (MIT)
 
 ## Installation
 
-Requires React, TypeScript, Tailwind CSS, and a configured shadcn project. The pattern installs readable host-local source and pulls in its Sentimeter component and shadcn dependencies through registryDependencies.
+${REQUIREMENTS_MARKDOWN}
+
+The pattern installs readable host-local source and pulls in its Sentimeter component and shadcn dependencies through registryDependencies.
 
 ${commands ? packageManagers.map((manager) => `### ${manager}\n\n\`\`\`sh\n${commands[manager]}\n\`\`\``).join("\n\n") : INSTALL_COMING_SOON}
 
@@ -55,6 +65,20 @@ ${namespaced ? `The URL commands work without a namespace listing. The planned n
 ${blockBehavior[block.slug]}
 
 Save feedback to your backend through your own handler. Without one, the feedback component completes locally and sends or stores nothing. Sentimeter supplies no backend endpoint. Preserve the component's pending, retry, and confirmation behavior when editing the installed file.
+
+## Usage
+
+Import \`${block.exportName}\` from \`${getBlockImportPath(block)}\`.${block.payloadType ? ` Its payload type is \`${block.payloadType}\`, exported from the same file.` : ""}
+
+\`\`\`tsx
+${blockUsage[block.slug]}
+\`\`\`
+
+## Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+${block.props.map((row) => `| ${[row.prop, row.type, row.defaultValue, row.description].map(cell).join(" | ")} |`).join("\n")}
 
 ## Accessibility and layout
 

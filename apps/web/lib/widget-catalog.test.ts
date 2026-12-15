@@ -161,7 +161,7 @@ test("Feedback Form docs describe the kinds and the primitive's payload", () => 
   expect(form.props.map((row) => row.prop)).toContain("defaultKind");
   expect(form.props.map((row) => row.prop)).toContain("onClose");
   const markdown = getWidgetMarkdown(form);
-  expect(markdown).toContain('value is "bug", "idea" or "other"');
+  expect(markdown).toContain('value is "bug" (negative), "idea" or "other"');
   expect(getAgentIndex()).toContain("/components/feedback-form/markdown");
   expect(docsTree.children).toContainEqual({
     type: "page",

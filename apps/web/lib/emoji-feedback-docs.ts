@@ -242,6 +242,7 @@ ${actions}
       `async function saveFeedback(feedback: FeedbackSubmission) {
   const response = await fetch("/api/feedback", {
     method: "POST",
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(feedback),
   })
   if (!response.ok) throw new Error("Couldn’t reach the server. Try again.")
@@ -297,7 +298,7 @@ export const emojiParts: PrimitivePart[] = [
     props:
       'onSubmit, variant ("card" | "inline"), submitOnPick, value, defaultValue, onValueChange, disabled',
     description:
-      "The root. onSubmit receives { value, label, tone, note }; throw to show the error. Exposes data-state (idle, picked, sending, error, sent), data-variant and data-note for styling.",
+      "The root. onSubmit receives { value, label, tone, note, choices }; throw to show the error. Exposes data-state (idle, picked, sending, error, sent), data-variant and data-note for styling.",
   },
   {
     part: "FeedbackTitle",
@@ -541,8 +542,11 @@ export function primitiveDocs(picker: FeedbackPicker) {
               .replaceAll("the faces", `the ${picker}`)
               .replaceAll("the face", `the ${noun}`),
           ),
-    payload:
-      "onSubmit receives { value, label, tone, note, choices }; throw to show the error and Retry.",
+    payload: `onSubmit receives { value, label, tone, note, choices }; throw to show the error and Retry. ${
+      picker === "thumbs"
+        ? "Yes sends value 1 and No sends value 2, not 0 and 1. note is the trimmed text, empty when skipped."
+        : "value is 1 to 5, and tone is negative for 1–2, neutral for 3 and positive for 4–5. note is the trimmed text, empty when skipped."
+    }`,
     usage:
       "Swap the picker part, <FeedbackFaces />, <FeedbackStars /> or <FeedbackThumbs />, to change what people pick; every other part stays the same. For your own picker, write <FeedbackChoices> with a <FeedbackChoice value label tone> per answer and any glyph as its child.",
     accessibility:
