@@ -9,17 +9,17 @@ import {
 
 const blockBehavior: Record<BlockDocConfig["slug"], string> = {
   "floating-feedback":
-    "The host chooses the corner. Desktop uses a popover; phones use a bottom sheet. FeedbackForm calls onDone about two seconds after its thank-you appears, closing the container and returning focus to the Feedback pill.",
+    "The host chooses the corner. Desktop uses a popover; phones use a bottom sheet. The card asks What's on your mind? with Bug, Idea and Other; a pick opens a note with its own prompt, and Send waits for words. onSubmit receives the pick, the note and the page path. About two seconds after the thank-you appears, the container closes and focus returns to the Feedback pill.",
   "report-problem":
-    "The Report a problem button opens FeedbackForm in a dialog. FeedbackForm calls onDone about two seconds after its thank-you appears, closing the dialog and returning focus to the trigger.",
+    "The Report a problem button opens a feedback card in a dialog. It asks What went wrong? with Broken, Confusing and Other; a pick opens a note with its own prompt, and Send waits for words. onSubmit receives the pick, the note and the page path. About two seconds after the thank-you appears, the dialog closes and focus returns to the trigger.",
   "error-feedback":
-    "Install into a Next.js App Router app. The default export receives error and reset from Next.js. Try again calls reset. The form asks What were you trying to do? Your app owns saving feedback and any error correlation.",
+    "Install into a Next.js App Router app. The default export receives error and reset from Next.js. Try again calls reset. The card asks What were you trying to do? with an open note. Replace the file's sendReport with your own save; the report carries the note and the error's digest, never its message or stack.",
   "was-this-helpful":
     "Place the inline thumbs after a docs page, help article, or AI answer. It asks Was this helpful? A thumbs-down opens an optional note; a thumbs-up shows Send alone.",
   "after-task-rating":
-    "The host controls when this block mounts, such as after checkout completes. It shows Order placed and asks How was checkout? Awful or Bad opens an optional note; other faces show Send alone.",
+    "The host controls when this pattern mounts, such as after checkout completes. It shows Order placed and asks How was checkout? Awful or Bad opens an optional note; other faces show Send alone.",
   "cancel-flow-survey":
-    "The dialog asks Cancel your Pro plan? and shows the plan end date and cancellation reasons. Keep my plan closes the dialog without cancelling. The host owns the actual cancel action through a callback. Survey onSkip and onDone dismiss the dialog; neither callback cancels a subscription by itself.",
+    "The dialog asks Cancel your Pro plan? and shows the plan end date and five reasons as radio rows. Each reason opens an optional note with its own prompt, such as What would make it worth the price? for Too expensive. Keep my plan closes the dialog and neither saves nor cancels anything. Cancel plan saves the reason through onSubmit, then runs the host's cancelPlan; if either throws, the dialog shows the error and Retry. The thank-you closes the dialog after about two seconds.",
 };
 
 export function getBlockMarkdown(
@@ -38,11 +38,11 @@ Source: ${REPOSITORY_URL} (MIT)
 
 ## Installation
 
-Requires React, TypeScript, Tailwind CSS, and a configured shadcn project. The block installs readable host-local source and pulls in its Sentimeter component and shadcn dependencies through registryDependencies.
+Requires React, TypeScript, Tailwind CSS, and a configured shadcn project. The pattern installs readable host-local source and pulls in its Sentimeter component and shadcn dependencies through registryDependencies.
 
 ${commands ? packageManagers.map((manager) => `### ${manager}\n\n\`\`\`sh\n${commands[manager]}\n\`\`\``).join("\n\n") : INSTALL_COMING_SOON}
 
-Block files:
+Pattern files:
 
 ${getBlockFiles(block)
   .map((file) => `- \`${file}\``)
@@ -54,10 +54,10 @@ ${namespaced ? `The URL commands work without a namespace listing. The planned n
 
 ${blockBehavior[block.slug]}
 
-Pass a custom submit handler to save feedback to your backend. Without one, the feedback component completes locally and sends or stores nothing. Sentimeter supplies no backend endpoint. Preserve the component's pending, retry, and confirmation behavior when editing the installed file.
+Save feedback to your backend through your own handler. Without one, the feedback component completes locally and sends or stores nothing. Sentimeter supplies no backend endpoint. Preserve the component's pending, retry, and confirmation behavior when editing the installed file.
 
 ## Accessibility and layout
 
-The block inherits the host's shadcn theme. Keep at least 288px of space for feedback components, 44px interaction targets, visible keyboard focus, and focus return when a container closes. The feedback component owns its thank-you; the block owns its surrounding container.
+The pattern inherits the host's shadcn theme. Keep at least 288px of space for feedback components, 44px interaction targets, visible keyboard focus, and focus return when a container closes. The feedback component owns its thank-you; the pattern owns its surrounding container.
 `;
 }

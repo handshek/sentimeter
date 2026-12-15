@@ -5,6 +5,7 @@ import * as React from "react";
 import {
   AngryIcon,
   CheckIcon,
+  ChevronLeftIcon,
   CircleAlertIcon,
   FrownIcon,
   LaughIcon,
@@ -20,6 +21,7 @@ import {
 const icons = {
   AngryIcon,
   CheckIcon,
+  ChevronLeftIcon,
   CircleAlertIcon,
   FrownIcon,
   LaughIcon,

@@ -7,220 +7,272 @@ import {
   render,
   screen,
 } from "@testing-library/react";
-import { Survey, type WidgetPayload } from "./index";
+import {
+  FeedbackChoice,
+  FeedbackChoices,
+  FeedbackFaces,
+  FeedbackNote,
+  FeedbackOption,
+  FeedbackOptions,
+  FeedbackStars,
+  FeedbackTitle,
+} from "./feedback";
+import {
+  Survey,
+  SurveyFooter,
+  SurveyStep,
+  SurveyThanks,
+  type SurveyAnswer,
+  type SurveyProps,
+} from "./survey";
 
 afterEach(cleanup);
 
-test("survey pick reveals its note and sends the selected reason with trimmed text", async () => {
-  const payloads: WidgetPayload[] = [];
-  render(
-    <Survey
-      location="cancel-plan"
-      submit={async (payload) => {
-        payloads.push(payload);
-      }}
-    />,
+function Steps({
+  note,
+  thanks,
+  ...props
+}: Omit<SurveyProps, "children"> & {
+  note?: React.ComponentProps<typeof FeedbackNote>;
+  thanks?: React.ReactNode;
+}) {
+  return (
+    <Survey {...props}>
+      <SurveyStep>
+        <FeedbackTitle>How was setup?</FeedbackTitle>
+        <FeedbackFaces />
+      </SurveyStep>
+      <SurveyStep optional>
+        <FeedbackTitle>Rate the docs</FeedbackTitle>
+        <FeedbackStars />
+      </SurveyStep>
+      <SurveyStep>
+        <FeedbackTitle>Anything else?</FeedbackTitle>
+        <FeedbackChoices>
+          <FeedbackChoice value={1} label="Bug">
+            Bug
+          </FeedbackChoice>
+          <FeedbackChoice value={2} label="Idea">
+            Idea
+          </FeedbackChoice>
+        </FeedbackChoices>
+        <FeedbackNote when="always" placeholder="Optional" {...note} />
+      </SurveyStep>
+      <SurveyFooter />
+      <SurveyThanks>{thanks}</SurveyThanks>
+    </Survey>
   );
-  assert.ok(screen.getByRole("radiogroup", { name: "Why are you leaving?" }));
-  assert.equal(screen.getAllByRole("radio").length, 5);
-  assert.equal(screen.queryByRole("textbox"), null);
-  assert.equal(
-    (screen.getByRole("button", { name: "Send" }) as HTMLButtonElement)
-      .disabled,
-    true,
-  );
-  const reason = screen.getByRole("radio", { name: "Something didn't work" });
-  fireEvent.click(reason);
-  assert.equal(reason.getAttribute("aria-checked"), "true");
-  fireEvent.change(
-    screen.getByRole("textbox", { name: "What didn't work? (optional)" }),
-    { target: { value: "  CSV export timed out  " } },
-  );
-  fireEvent.click(screen.getByRole("button", { name: "Send" }));
-  await screen.findByText("Thanks for telling us.");
-  assert.deepEqual(payloads, [
-    {
-      widgetType: "survey",
-      location: "cancel-plan",
-      value: "not-working",
-      text: "CSV export timed out",
-    },
-  ]);
-  assert.equal((reason as HTMLButtonElement).disabled, true);
-  assert.equal(reason.getAttribute("aria-checked"), "true");
-  assert.equal(screen.queryByRole("textbox"), null);
-});
+}
 
-test("custom options keep their values and note prompt; an empty note is omitted", async () => {
-  const payloads: WidgetPayload[] = [];
-  render(
-    <Survey
-      options={[
-        {
-          label: "Leaving the team",
-          value: "team",
-          notePlaceholder: "Which team?",
-        },
-      ]}
-      submit={async (payload) => {
-        payloads.push(payload);
-      }}
-    />,
-  );
-  fireEvent.click(screen.getByRole("radio", { name: "Leaving the team" }));
-  fireEvent.change(
-    screen.getByRole("textbox", { name: "Which team? (optional)" }),
-    { target: { value: "  " } },
-  );
-  fireEvent.click(screen.getByRole("button", { name: "Send" }));
-  await screen.findByText("Thanks for telling us.");
-  assert.deepEqual(payloads, [
-    { widgetType: "survey", location: "/", value: "team" },
-  ]);
-});
+const radio = (name: string) => screen.getByRole("radio", { name });
+const answer = (
+  value: number,
+  label: string,
+  tone: "negative" | "neutral" | "positive",
+  note = "",
+) => ({ value, label, tone, choices: [{ value, label, tone }], note });
+const step = (name: string) => screen.getByRole("group", { name });
+const next = () =>
+  screen.getByRole("button", { name: /^(Next|Finish)/ }) as HTMLButtonElement;
+const activeLabel = () =>
+  document.querySelector('[data-slot="survey-next"] > [data-active="true"]')
+    ?.textContent;
 
-test("changing a reason clears its note and updates the prompt", () => {
-  render(<Survey />);
-  fireEvent.click(screen.getByRole("radio", { name: "Too expensive" }));
-  fireEvent.change(screen.getByRole("textbox"), {
-    target: { value: "A different plan" },
-  });
-  fireEvent.click(screen.getByRole("radio", { name: "Other" }));
-  assert.equal(
-    (
-      screen.getByRole("textbox", {
-        name: "Tell us more (optional)",
-      }) as HTMLTextAreaElement
-    ).value,
-    "",
-  );
-});
-
-test("Skip is hidden when the host gives it nothing to do", () => {
-  render(<Survey />);
-  assert.equal(screen.queryByRole("button", { name: "Skip" }), null);
-});
-
-test("Skip delegates to the host without submitting or completing", () => {
-  let skips = 0;
-  const payloads: WidgetPayload[] = [];
-  render(
-    <Survey
-      onSkip={() => skips++}
-      submit={async (payload) => {
-        payloads.push(payload);
-      }}
-    />,
-  );
-  fireEvent.click(screen.getByRole("button", { name: "Skip" }));
-  fireEvent.click(screen.getByRole("radio", { name: "Other" }));
-  fireEvent.click(screen.getByRole("button", { name: "Skip" }));
-  assert.equal(skips, 2);
-  assert.deepEqual(payloads, []);
-  assert.equal(screen.queryByRole("status"), null);
-  assert.equal(
-    screen.getByRole("radio", { name: "Other" }).getAttribute("aria-checked"),
-    "true",
-  );
-});
-
-test("arrow keys choose and focus adjacent radios with one tab stop", () => {
-  render(<Survey />);
-  const reasons = screen.getAllByRole("radio");
-  const first = reasons[0]!;
-  act(() => first.focus());
-  fireEvent.keyDown(first, { key: "ArrowDown" });
-  assert.equal(document.activeElement, reasons[1]);
-  assert.equal(reasons[1]!.getAttribute("aria-checked"), "true");
-  assert.equal(reasons.filter((reason) => reason.tabIndex === 0).length, 1);
-  fireEvent.keyDown(reasons[1]!, { key: "End" });
-  assert.equal(document.activeElement, reasons[4]);
-  fireEvent.keyDown(reasons[4]!, { key: "ArrowRight" });
-  assert.equal(document.activeElement, first);
-  fireEvent.keyDown(first, { key: "ArrowUp" });
-  assert.equal(document.activeElement, reasons[4]);
-  fireEvent.keyDown(reasons[4]!, { key: "Home" });
-  assert.equal(document.activeElement, first);
-  fireEvent.keyDown(first, { key: "ArrowLeft" });
-  assert.equal(document.activeElement, reasons[4]);
-  assert.equal(reasons[4]!.getAttribute("aria-checked"), "true");
-});
-
-test("survey failure retains the reason and note for retry, and pending blocks Skip", async () => {
-  const payloads: WidgetPayload[] = [];
-  let skips = 0;
-  let finish!: () => void;
-  render(
-    <Survey
-      onSkip={() => skips++}
-      submit={async (payload) => {
-        payloads.push(payload);
-        if (payloads.length === 1) throw new Error("offline");
-        await new Promise<void>((resolve) => {
-          finish = resolve;
-        });
-      }}
-    />,
-  );
-  fireEvent.click(
-    screen.getByRole("radio", { name: "Missing a feature I need" }),
-  );
-  fireEvent.change(screen.getByRole("textbox"), {
-    target: { value: "Team permissions" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Send" }));
-  fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
-  fireEvent.click(screen.getByRole("button", { name: "Skip" }));
-  assert.equal(skips, 0);
-  assert.equal(
-    (screen.getByRole("textbox") as HTMLTextAreaElement).disabled,
-    true,
-  );
-  assert.equal(
-    (screen.getByRole("textbox") as HTMLTextAreaElement).value,
-    "Team permissions",
-  );
-  assert.ok(
-    screen
-      .getAllByRole("radio")
-      .every((reason) => (reason as HTMLButtonElement).disabled),
-  );
-  await act(async () => finish());
-  assert.deepEqual(payloads, [
-    {
-      widgetType: "survey",
-      location: "/",
-      value: "missing-feature",
-      text: "Team permissions",
-    },
-    {
-      widgetType: "survey",
-      location: "/",
-      value: "missing-feature",
-      text: "Team permissions",
-    },
-  ]);
-});
-
-test("survey completes locally and calls onDone after showing thanks", async () => {
-  let done = 0;
-  render(<Survey onDone={() => done++} />);
-  fireEvent.click(screen.getByRole("radio", { name: "Other" }));
-  fireEvent.click(screen.getByRole("button", { name: "Send" }));
-  await screen.findByText("Thanks for telling us.");
-  assert.equal(done, 0);
+async function press(name: RegExp) {
   await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 2100));
+    fireEvent.click(screen.getByRole("button", { name }));
   });
-  assert.equal(done, 1);
-  assert.ok(screen.getByRole("status"));
+}
+
+test("Next waits for a pick on a step with no Back", () => {
+  render(<Steps />);
+
+  assert.ok(step("How was setup?"));
+  assert.equal(screen.queryByRole("group", { name: "Rate the docs" }), null);
+  assert.equal(screen.getByText("1 of 3").tagName, "SPAN");
+  assert.equal(screen.queryByRole("button", { name: /Back/ }), null);
+  assert.equal(next().disabled, true);
+
+  fireEvent.click(radio("Good"));
+  assert.equal(next().disabled, false);
 });
 
-test("disabled survey cannot choose or skip", () => {
-  let skips = 0;
-  render(<Survey disabled onSkip={() => skips++} />);
-  fireEvent.click(screen.getByRole("radio", { name: "Other" }));
-  fireEvent.click(screen.getByRole("button", { name: "Skip" }));
-  assert.equal(skips, 0);
-  assert.equal(screen.queryByRole("textbox"), null);
+test("Back returns to the earlier step with its answer kept", async () => {
+  render(<Steps />);
+  fireEvent.click(radio("Good"));
+  await press(/^Next/);
+
+  assert.equal(document.activeElement, step("Rate the docs"));
+  assert.equal(screen.getByText("2 of 3").tagName, "SPAN");
+
+  await press(/Back/);
+  assert.equal(document.activeElement, step("How was setup?"));
+  assert.equal((radio("Good") as HTMLInputElement).checked, true);
+  assert.equal(next().disabled, false);
+});
+
+test("Next moves on from an optional step with nothing picked", async () => {
+  const steps: [SurveyAnswer, number][] = [];
+  render(
+    <Steps onStep={(answer, index) => void steps.push([answer, index])} />,
+  );
+  assert.equal(next().disabled, true, "a required step waits for a pick");
+
+  fireEvent.click(radio("Bad"));
+  await press(/^Next/);
+  assert.equal(screen.queryByRole("button", { name: /Skip/ }), null);
+  assert.equal(next().disabled, false);
+  await press(/^Next/);
+
+  assert.deepEqual(steps[1], [null, 1]);
+  assert.ok(step("Anything else?"));
+});
+
+test("onStep reports each answer and Finish sends them all together", async () => {
+  const steps: [SurveyAnswer, number][] = [];
+  const sent: SurveyAnswer[][] = [];
+  render(
+    <Steps
+      onStep={(answer, index) => void steps.push([answer, index])}
+      onSubmit={(answers) => void sent.push(answers)}
+    />,
+  );
+
+  fireEvent.click(radio("Good"));
+  await press(/^Next/);
+  assert.deepEqual(steps, [[answer(4, "Good", "positive"), 0]]);
+  assert.equal(sent.length, 0, "leaving halfway sends nothing");
+
+  fireEvent.click(radio("4 stars"));
+  await press(/^Next/);
+  fireEvent.click(radio("Idea"));
+  fireEvent.change(screen.getByRole("textbox"), {
+    target: { value: "  Dark mode " },
+  });
+  assert.equal(activeLabel(), "Finish");
+  await press(/^Finish/);
+
+  const answers = [
+    answer(4, "Good", "positive"),
+    answer(4, "4 stars", "positive"),
+    answer(2, "Idea", "neutral", "Dark mode"),
+  ];
+  assert.deepEqual(sent, [answers]);
+  assert.deepEqual(
+    steps.map(([, index]) => index),
+    [0, 1, 2],
+  );
+  const thanks = screen.getByRole("status");
+  assert.equal(thanks.textContent, "Thanks for the feedback!");
+  assert.equal(document.activeElement, thanks);
+  assert.equal(screen.queryByRole("group"), null);
+});
+
+test("a required note keeps Next disabled until there is text", async () => {
+  render(<Steps note={{ required: true }} />);
+  fireEvent.click(radio("Good"));
+  await press(/^Next/);
+  await press(/^Next/);
+  fireEvent.click(radio("Bug"));
+  assert.equal(next().disabled, true);
+
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "Slow" } });
+  assert.equal(next().disabled, false);
+});
+
+test("a failed Finish shows the error and Retry sends the same answers", async () => {
+  const sent: SurveyAnswer[][] = [];
+  render(
+    <Steps
+      onSubmit={(answers) => {
+        sent.push(answers);
+        if (sent.length === 1) return Promise.reject(new Error("503"));
+      }}
+    />,
+  );
+  fireEvent.click(radio("Okay"));
+  await press(/^Next/);
+  await press(/^Next/);
+  fireEvent.click(radio("Bug"));
+  await press(/^Finish/);
+
+  assert.equal(screen.getByRole("alert").textContent, "Couldn’t send.");
+  assert.equal(activeLabel(), "Retry");
+
+  await press(/Retry/);
+  assert.equal(sent.length, 2);
+  assert.deepEqual(sent[1], sent[0]);
+  assert.equal(sent[1]?.[1], null);
+  assert.equal(screen.queryByRole("alert"), null);
+  assert.equal(
+    screen.getByRole("status").textContent,
+    "Thanks for the feedback!",
+  );
+});
+
+test("SurveyThanks shows the host's own content after Finish", async () => {
+  render(
+    <Steps
+      thanks={
+        <>
+          <p>Here’s 20% off</p>
+          <button type="button">Copy code</button>
+        </>
+      }
+    />,
+  );
+  assert.equal(screen.queryByRole("button", { name: "Copy code" }), null);
+
+  fireEvent.click(radio("Great"));
+  await press(/^Next/);
+  await press(/^Next/);
+  fireEvent.click(radio("Idea"));
+  await press(/^Finish/);
+
+  assert.ok(screen.getByRole("button", { name: "Copy code" }));
+  assert.equal(
+    screen.getByRole("status").textContent,
+    "Here’s 20% offCopy code",
+  );
+});
+
+test("a step with several reasons ticked sends every pick", async () => {
+  const sent: SurveyAnswer[][] = [];
+  render(
+    <Survey onSubmit={(answers) => void sent.push(answers)}>
+      <SurveyStep>
+        <FeedbackTitle>What should we build next?</FeedbackTitle>
+        <FeedbackOptions multiple>
+          <FeedbackOption value="workspaces">Team workspaces</FeedbackOption>
+          <FeedbackOption value="csv">CSV export</FeedbackOption>
+        </FeedbackOptions>
+      </SurveyStep>
+      <SurveyFooter />
+      <SurveyThanks />
+    </Survey>,
+  );
+
+  fireEvent.click(screen.getByRole("checkbox", { name: "CSV export" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Team workspaces" }));
+  await press(/^Finish/);
+
+  assert.deepEqual(
+    sent[0]?.[0]?.choices.map((choice) => choice.value),
+    ["csv", "workspaces"],
+  );
+});
+
+test("a one-step survey shows no step count", () => {
+  render(
+    <Survey>
+      <SurveyStep>
+        <FeedbackTitle>Why are you leaving?</FeedbackTitle>
+        <FeedbackFaces />
+      </SurveyStep>
+      <SurveyFooter />
+    </Survey>,
+  );
+
+  assert.equal(screen.queryByText("1 of 1"), null);
+  assert.ok(screen.getByRole("button", { name: /Finish/ }));
 });

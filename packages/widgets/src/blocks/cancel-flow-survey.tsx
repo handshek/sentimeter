@@ -4,23 +4,93 @@ import * as React from "react";
 import { Button } from "@workspace/ui/components/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogTitle,
   DialogTrigger,
 } from "@workspace/ui/components/dialog";
-import { Survey, type SurveyProps } from "../survey";
+import {
+  Feedback,
+  FeedbackDescription,
+  FeedbackError,
+  FeedbackNote,
+  FeedbackOption,
+  FeedbackOptions,
+  FeedbackSend,
+  FeedbackThanks,
+  FeedbackTitle,
+  useFeedback,
+  type FeedbackSubmission,
+} from "../feedback";
 
-export type CancelFlowSurveyProps = Pick<SurveyProps, "submit" | "location"> & {
-  /** Runs your real cancellation after the reason is sent. */
+const reasons = [
+  {
+    value: "too-expensive",
+    label: "Too expensive",
+    prompt: "What would make it worth the price?",
+  },
+  {
+    value: "not-working",
+    label: "Something didn’t work",
+    prompt: "What didn’t work?",
+  },
+  {
+    value: "missing-feature",
+    label: "Missing a feature I need",
+    prompt: "What’s missing?",
+  },
+  {
+    value: "switching",
+    label: "Switching to another tool",
+    prompt: "What are you switching to?",
+  },
+  { value: "other", label: "Other", prompt: "Tell us more" },
+] as const;
+
+export type CancelFlowSurveyProps = {
+  /** Saves the reason and note. It runs first; throw to stop the cancel. */
+  onSubmit?: (feedback: FeedbackSubmission) => void | Promise<void>;
+  /** Runs your real cancellation after the reason is saved. */
   cancelPlan: () => void | Promise<void>;
   planName?: string;
   endsOn?: string;
 };
 
+// Keep my plan stays in reach before a reason is picked, unlike the card's
+// own footer, which waits for a pick.
+function PlanActions() {
+  const { state } = useFeedback();
+  if (state === "sent") return null;
+  return (
+    <div className="-mx-3 mt-0.5 -mb-3 flex min-w-0 flex-wrap items-center justify-end gap-2 rounded-b-[inherit] bg-muted/60 px-3 py-2.5">
+      <DialogClose asChild>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-muted-foreground hover:text-foreground"
+        >
+          Keep my plan
+        </Button>
+      </DialogClose>
+      <FeedbackSend>Cancel plan</FeedbackSend>
+    </div>
+  );
+}
+
+// The thank-you stays up long enough to read, then the dialog closes.
+function CloseAfterThanks({ close }: { close: () => void }) {
+  const { state } = useFeedback();
+  React.useEffect(() => {
+    if (state !== "sent") return;
+    const timer = window.setTimeout(close, 2000);
+    return () => window.clearTimeout(timer);
+  }, [state, close]);
+  return null;
+}
+
 export function CancelFlowSurvey({
-  submit,
+  onSubmit: save,
   cancelPlan,
-  location = "cancel-flow",
   planName = "Pro",
   endsOn,
 }: CancelFlowSurveyProps) {
@@ -28,6 +98,7 @@ export function CancelFlowSurvey({
   const [busy, setBusy] = React.useState(false);
   // A retry after a failed cancellation must not save the same reason twice.
   const savedRef = React.useRef<string | null>(null);
+  const close = React.useCallback(() => setOpen(false), []);
   const title = `Cancel your ${planName} plan?`;
   return (
     <Dialog
@@ -48,28 +119,49 @@ export function CancelFlowSurvey({
         aria-describedby={undefined}
       >
         <DialogTitle className="sr-only">{title}</DialogTitle>
-        {/* Sending the reason and cancelling happen in one step, so a failed
-            cancellation keeps the reason for retry. */}
-        <Survey
-          title={title}
-          description={`You’ll keep ${planName} until ${endsOn ?? "the end of this billing period"}. Before you go, why are you leaving?`}
-          location={location}
-          submitLabel="Cancel plan"
-          skipLabel="Keep my plan"
-          thankYouMessage="Your plan is cancelled. Thanks for telling us."
-          className="max-w-none"
-          submit={async (payload) => {
-            const key = JSON.stringify(payload);
-            if (savedRef.current !== key) {
-              await submit?.(payload);
-              savedRef.current = key;
+        {/* Saving the reason and cancelling are one send, so a failed
+            cancellation keeps the reason and note for Retry. */}
+        <Feedback
+          onSubmit={async (feedback) => {
+            setBusy(true);
+            try {
+              const key = JSON.stringify(feedback);
+              if (savedRef.current !== key) {
+                await save?.(feedback);
+                savedRef.current = key;
+              }
+              await cancelPlan();
+            } finally {
+              setBusy(false);
             }
-            await cancelPlan();
           }}
-          onStateChange={(state) => setBusy(state === "submitting")}
-          onSkip={() => setOpen(false)}
-          onDone={() => setOpen(false)}
-        />
+          className="max-w-none"
+        >
+          <FeedbackTitle>{title}</FeedbackTitle>
+          <FeedbackDescription>
+            You’ll keep {planName} until{" "}
+            {endsOn ?? "the end of this billing period"}. Before you go, why are
+            you leaving?
+          </FeedbackDescription>
+          <FeedbackOptions>
+            {reasons.map((reason) => (
+              <FeedbackOption
+                key={reason.value}
+                value={reason.value}
+                notePlaceholder={reason.prompt}
+              >
+                {reason.label}
+              </FeedbackOption>
+            ))}
+          </FeedbackOptions>
+          <FeedbackNote />
+          <FeedbackError>Couldn’t cancel your plan.</FeedbackError>
+          <PlanActions />
+          <FeedbackThanks>
+            Your plan is cancelled. Thanks for telling us.
+          </FeedbackThanks>
+          <CloseAfterThanks close={close} />
+        </Feedback>
       </DialogContent>
     </Dialog>
   );

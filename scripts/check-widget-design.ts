@@ -43,15 +43,53 @@ function usesSemanticVariable(value: string) {
 }
 
 // A native radio and the label that holds it have no shadcn primitive that
-// works on every base, so the emoji faces use them directly.
-function isNativeRadio(node: ts.JsxOpeningLikeElement) {
+// works on every base, so the emoji faces use them directly. A checkbox
+// passes only when hidden inside a label that draws the whole option, as the
+// reason rows and chips do; a visible checkbox is shadcn's Checkbox.
+function inputTypes(node: ts.JsxOpeningLikeElement): string[] {
+  for (const attribute of node.attributes.properties) {
+    if (
+      !ts.isJsxAttribute(attribute) ||
+      attribute.name.getText() !== "type" ||
+      attribute.initializer === undefined
+    )
+      continue;
+    if (ts.isStringLiteral(attribute.initializer))
+      return [attribute.initializer.text];
+    const expression = ts.isJsxExpression(attribute.initializer)
+      ? attribute.initializer.expression
+      : undefined;
+    if (
+      expression &&
+      ts.isConditionalExpression(expression) &&
+      ts.isStringLiteral(expression.whenTrue) &&
+      ts.isStringLiteral(expression.whenFalse)
+    )
+      return [expression.whenTrue.text, expression.whenFalse.text];
+  }
+  return [];
+}
+
+function isVisuallyHidden(node: ts.JsxOpeningLikeElement) {
   return node.attributes.properties.some(
     (attribute) =>
       ts.isJsxAttribute(attribute) &&
-      attribute.name.getText() === "type" &&
+      attribute.name.getText() === "className" &&
       attribute.initializer !== undefined &&
       ts.isStringLiteral(attribute.initializer) &&
-      attribute.initializer.text === "radio",
+      /(?:^|\s)sr-only(?:\s|$)/.test(attribute.initializer.text),
+  );
+}
+
+function isNativeRadio(node: ts.JsxOpeningLikeElement) {
+  const types = inputTypes(node);
+  if (types.length === 0) return false;
+  if (types.every((type) => type === "radio")) return true;
+  return (
+    types.every((type) => type === "radio" || type === "checkbox") &&
+    isVisuallyHidden(node) &&
+    ts.isJsxElement(node.parent) &&
+    node.parent.openingElement.tagName.getText() === "label"
   );
 }
 

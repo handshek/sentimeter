@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect } from "react";
-import { ToastFeedback, reportProblem } from "@workspace/widgets";
+import {
+  ToastFeedback,
+  reportProblem,
+} from "@workspace/widgets/blocks/toast-feedback";
 import { Button } from "@workspace/ui/components/button";
 import { cn } from "@workspace/ui/lib/utils";
 import { exampleScenes, type WidgetExampleProps } from "@/lib/widget-catalog";
@@ -19,6 +22,10 @@ function allowToast() {
     // Without storage the toast already limits itself per mount.
   }
 }
+
+// Docs examples never send anything: a short wait shows the sending state.
+const pretendToSave = () =>
+  new Promise<void>((resolve) => setTimeout(resolve, 700));
 
 function Lines({ widths }: { widths: string[] }) {
   return (
@@ -82,6 +89,7 @@ export function ToastStage({ options }: { options: WidgetExampleProps }) {
         detectDeadClicks={options.detectDeadClicks}
         message={options.message}
         actionLabel={options.actionLabel}
+        onSubmit={pretendToSave}
       />
     </div>
   );

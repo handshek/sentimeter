@@ -38,51 +38,36 @@ Sentimeter uses three runtime surfaces:
 
 ### Widget
 
-An installable React feedback surface. Current widget types are `emoji`,
-`thumbs`, `star`, `nps`, `form`, and `survey`. Widgets must work as open code inside the developer's
-shadcn project, not as opaque iframes or remote embeds. `packages/widgets` is
-the sole canonical source for Widget behavior; workspace imports and Registry
-Items are two forms of that behavior.
+An installable React feedback surface. Emoji Feedback, Like / Dislike, Star
+Rating and NPS are one parts primitive, `Feedback`, with a different picker;
+Survey is a card of `Feedback` steps; Feedback Form, Response Feedback, Toast
+Feedback and Selection Feedback are blocks built from its parts. Widgets must
+work as open code inside the developer's shadcn project, not as opaque iframes
+or remote embeds. `packages/widgets` is the sole canonical source for Widget
+behavior; workspace imports and Registry Items are two forms of that behavior.
 
-Negative picks open an optional comment before submission: emoji and stars 1–2,
-thumbs down (0), and NPS 0–6. Other picks wait for Send: a round check in the
-inline bar, a Cancel and Send strip in the card. Hosts can set `followUp` to
-`always` to ask for a comment after every pick, or `never` to send every pick
-at once. Successful
-confirmation stays on screen. NPS is a recommendation score from 0–10.
+A pick opens an optional note, then Send or Cancel; `FeedbackNote when` can
+limit the note to negative picks or keep it always open, and `submitOnPick`
+sends a pick at once. NPS is a recommendation score from 0–10: 0–6 are
+negative, 7–8 neutral, 9–10 positive.
 
 ### Feedback Form
 
-A stacked free-text widget, installed as `feedback-form`. It asks "What happened?"
-and requires non-empty text. Its `form` payload carries trimmed `text` and
-optional `context`, without a rating value. Context contains the page URL as
-origin plus pathname (no query or hash), the pathname as route, browser and OS families inferred
-from the user agent, and viewport width/height in CSS pixels. It samples context
-after mount for the muted preview and again at each submit attempt. It collects
-no raw user-agent string, versions, console errors, screenshots, or categories.
-Without `submit`, the form sends and stores nothing.
-
-Success shows "Got it. Sorry about that." and "We read every message." persistently.
-`onDone` fires once about two seconds after confirmation appears, allowing a host
-container to close itself. Unmounting cancels the pending callback. The form owns
-no popover, dialog, sheet, or floating trigger.
+A block, installed as `feedback-form`, built from the `Feedback` parts. It asks
+for a kind (Bug, Idea or Other) and keeps a note open whose prompt follows the
+pick; Send needs a kind and text. `onSubmit` receives the primitive's
+`{ value, label, tone, note, choices }` payload. With `onClose` it shows a
+close button for a host container; it owns no popover, dialog or trigger.
 
 ### Survey
 
-A stacked single-choice widget, installed as `survey`. It asks "Why are you
-leaving?" with a host-supplied list of label/value pairs or five default reasons.
-Picking a reason opens an optional note whose prompt follows the reason. Each
-option may override that prompt with `notePlaceholder`; custom reasons default
-to "Tell us more (optional)". Radio rows support arrow-key selection and stay
-44px tall. Its `survey` payload includes the chosen string `value`, optional
-trimmed `text`, and `location`; it collects no page or device context.
-
-Skip calls `onSkip` without submitting, resetting, or showing confirmation. The
-host decides whether to dismiss its container. Send requires a selected reason;
-success shows "Thanks for telling us." persistently and calls `onDone` about two
-seconds later. Unmounting cancels that pending callback. Failed submissions retain
-the reason and note for retry. The host owns subscription cancellation and any
-container around the widget.
+A multi-step card, installed as `survey` at `components/ui/survey.tsx` beside
+the primitive. Each `SurveyStep` is a `Feedback` root with one picker (faces,
+scale, options or words) and an optional note; the footer shows "2 of 4" with
+Back, Skip for optional steps, and Next or Finish. Answers are saved together
+at Finish, one per step (null for a skipped step); `SurveyThanks` takes any
+content, such as a reward. A single "Why are you leaving?" list is a
+`FeedbackOptions` card, not a Survey.
 
 ### Block
 

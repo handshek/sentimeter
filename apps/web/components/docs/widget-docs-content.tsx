@@ -3,14 +3,7 @@
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { RotateCcw, Smartphone } from "lucide-react";
 import { cn } from "@workspace/ui/lib/utils";
-import Link from "next/link";
 import { Button } from "@workspace/ui/components/button";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@workspace/ui/components/accordion";
 import {
   Tabs,
   TabsContent,
@@ -18,15 +11,8 @@ import {
   TabsTrigger,
 } from "@workspace/ui/components/tabs";
 import {
-  feedbackFormContextDescription,
-  feedbackFormCompletionDescription,
-  surveyOptionsDescription,
-  surveyCompletionDescription,
-  getCompoundSnippet,
   getUsageSnippet,
-  isRatingWidget,
   localExampleNote,
-  type WidgetDemoOptions,
   type WidgetDocConfig,
   type WidgetExample,
 } from "@/lib/widget-catalog";
@@ -235,7 +221,9 @@ function PrimitiveDocsContent({
   installCommands: InstallCommands | null;
 }) {
   const primitive = widget.primitive!;
-  const [variant, setVariant] = useState<PrimitiveVariant>("card");
+  const [chosen, setVariant] = useState<PrimitiveVariant>("card");
+  // Card-only parts, such as the scale and the survey, have no inline code.
+  const variant = primitive.previewCode.inline ? chosen : "card";
   const [phone, setPhone] = useState(false);
   const layout = variant === "inline" ? "inline" : "stacked";
 
@@ -244,18 +232,20 @@ function PrimitiveDocsContent({
       <section id="preview" aria-label="Live Preview" className="min-w-0">
         <PreviewPanel
           label="Widget Example"
-          code={primitive.previewCode[variant]}
+          code={primitive.previewCode[variant] ?? primitive.previewCode.card}
           controls={
             <>
-              <Segmented
-                label="Variant"
-                value={variant}
-                options={[
-                  ["card", "Card"],
-                  ["inline", "Inline"],
-                ]}
-                onChange={setVariant}
-              />
+              {primitive.previewCode.inline ? (
+                <Segmented
+                  label="Variant"
+                  value={variant}
+                  options={[
+                    ["card", "Card"],
+                    ["inline", "Inline"],
+                  ]}
+                  onChange={setVariant}
+                />
+              ) : null}
               <Button
                 type="button"
                 variant="ghost"
@@ -344,19 +334,21 @@ function PrimitiveDocsContent({
           </TabsList>
           <TabsContent value="local">
             <CodeBlock
-              code={primitive.previewCode[variant]}
+              code={
+                primitive.previewCode[variant] ?? primitive.previewCode.card
+              }
               label="Local example"
             />
           </TabsContent>
           <TabsContent value="custom" className="docs-section">
             <p className="ds-body text-muted-foreground">
-              Implement <code>/api/feedback</code> in your app. Validate and
-              store the feedback before returning success. onSubmit receives{" "}
-              <code>{"{ rating, note }"}</code>; throw to show the error and Try
-              again.
+              Implement the endpoint in your app. Validate and store the
+              feedback before returning success. {primitive.payload}
             </p>
             <CodeBlock
-              code={primitive.backendCode[variant]}
+              code={
+                primitive.backendCode[variant] ?? primitive.backendCode.card
+              }
               label="Your backend"
             />
           </TabsContent>
@@ -409,46 +401,27 @@ function WidgetDocsContentForProps({
   widget: WidgetDocConfig;
   installCommands: InstallCommands | null;
 }) {
-  const rating = isRatingWidget(widget);
   const { guide } = widget;
-  const defaults = widget.example;
-  const [options, setOptions] = useState<WidgetDemoOptions>(defaults);
   const [phone, setPhone] = useState(false);
-  function updateOptions(next: Partial<WidgetDemoOptions>) {
-    setOptions((current) => ({ ...current, ...next }));
-  }
 
   return (
     <div className="docs-content">
       <section id="preview" aria-label="Live Preview" className="min-w-0">
         <PreviewPanel
           label="Widget Example"
-          code={getUsageSnippet(widget, options)}
+          code={getUsageSnippet(widget)}
           controls={
-            <>
-              {rating ? (
-                <Segmented
-                  label="Layout"
-                  value={options.layout}
-                  options={[
-                    ["stacked", "Stacked"],
-                    ["inline", "Inline"],
-                  ]}
-                  onChange={(layout) => updateOptions({ layout })}
-                />
-              ) : null}
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label="Phone width"
-                aria-pressed={phone}
-                className={cn("max-sm:hidden", phone && "bg-accent")}
-                onClick={() => setPhone((value) => !value)}
-              >
-                <Smartphone aria-hidden="true" className="size-4" />
-              </Button>
-            </>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Phone width"
+              aria-pressed={phone}
+              className={cn("max-sm:hidden", phone && "bg-accent")}
+              onClick={() => setPhone((value) => !value)}
+            >
+              <Smartphone aria-hidden="true" className="size-4" />
+            </Button>
           }
         >
           {(reset) => (
@@ -458,12 +431,7 @@ function WidgetDocsContentForProps({
                 phone && "max-w-sm border-x border-border",
               )}
             >
-              <WidgetDemo
-                widget={widget}
-                options={options}
-                reset={reset}
-                framed={false}
-              />
+              <WidgetDemo widget={widget} reset={reset} framed={false} />
             </div>
           )}
         </PreviewPanel>
@@ -486,16 +454,9 @@ function WidgetDocsContentForProps({
           Usage
         </h2>
         <p className="ds-body text-muted-foreground">
-          The code matches the preview above. Without a <code>submit</code>{" "}
-          handler, nothing is sent or stored. To save feedback, open the Your
-          backend tab, or read{" "}
-          <Link
-            href="/components/getting-started#submission"
-            className="docs-link"
-          >
-            Connect your backend
-          </Link>{" "}
-          for errors and retries.
+          The code matches the preview above. Without <code>onSubmit</code>,
+          nothing is sent or stored. To save feedback, open the Your backend
+          tab. The pattern is one file you own: edit its words and parts there.
         </p>
         <Tabs defaultValue="local">
           <TabsList aria-label="Submission Example">
@@ -503,80 +464,26 @@ function WidgetDocsContentForProps({
             <TabsTrigger value="custom">Your backend</TabsTrigger>
           </TabsList>
           <TabsContent value="local">
-            <CodeBlock
-              code={getUsageSnippet(widget, options)}
-              label="Local example"
-            />
+            <CodeBlock code={getUsageSnippet(widget)} label="Local example" />
           </TabsContent>
           <TabsContent value="custom" className="docs-section">
             <p className="ds-body text-muted-foreground">
               Implement <code>/api/feedback</code> in your app. Validate the
-              payload and persist it before returning success.{" "}
-              {guide ? (
-                guide.payload
-              ) : (
-                <>
-                  The payload includes <code>location</code> and{" "}
-                  <code>widgetType</code>,{" "}
-                  {rating ? (
-                    <>
-                      <code>value</code> and optional <code>text</code>.
-                    </>
-                  ) : widget.preview === "survey" ? (
-                    <>
-                      the chosen string <code>value</code> and optional{" "}
-                      <code>text</code>.
-                    </>
-                  ) : (
-                    <>
-                      <code>text</code> and <code>context</code>.
-                    </>
-                  )}
-                </>
-              )}
+              feedback and store it before returning success. {guide?.payload}
             </p>
             <CodeBlock
-              code={getUsageSnippet(widget, options, "custom")}
+              code={getUsageSnippet(widget, undefined, "custom")}
               label="Your backend"
             />
           </TabsContent>
         </Tabs>
-        {rating ? (
-          <Accordion type="single" collapsible>
-            <AccordionItem value="compound">
-              <AccordionTrigger className="min-h-11">
-                Compose the parts yourself
-              </AccordionTrigger>
-              <AccordionContent>
-                <CodeBlock
-                  code={getCompoundSnippet(widget)}
-                  label="Compound Example"
-                />
-              </AccordionContent>
-            </AccordionItem>
-          </Accordion>
-        ) : guide ? (
-          <div className="space-y-4">
-            {guide.behavior.map((paragraph) => (
-              <p key={paragraph} className="ds-body text-muted-foreground">
-                {paragraph}
-              </p>
-            ))}
-          </div>
-        ) : (
-          <div className="space-y-4">
-            <p className="ds-body text-muted-foreground">
-              {widget.preview === "survey"
-                ? surveyOptionsDescription
-                : feedbackFormContextDescription}
+        <div className="space-y-4">
+          {guide?.behavior.map((paragraph) => (
+            <p key={paragraph} className="ds-body text-muted-foreground">
+              {paragraph}
             </p>
-            <p className="ds-body text-muted-foreground">
-              {widget.preview === "survey"
-                ? surveyCompletionDescription
-                : feedbackFormCompletionDescription}
-            </p>
-          </div>
-        )}
+          ))}
+        </div>
       </section>
       <section aria-labelledby="props" className="docs-section min-w-0">
         <h2 id="props" className="ds-section-title">

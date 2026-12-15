@@ -258,7 +258,10 @@ Decorative icons have `aria-hidden`; icon-only actions have an accessible name.
 The built-in faces are Lucide line icons in both widget layouts.
 
 Motion communicates a state change. Animate only transform, opacity, and
-clip-path; never animate layout-driven text. Use one strong ease-out through
+clip-path; never animate layout-driven text. One exception: the survey card
+eases its height for 180 ms between steps of different heights, because
+transform or clip-path can't move the host's page under the card, and a
+shrinking card would otherwise slide over it. Use one strong ease-out through
 `--ds-ease`, with `--ds-duration-fast` (120 ms) for control feedback and
 `--ds-duration-normal` (180 ms) for a small disclosure. Keep each state's
 transform function list identical. Every entrance has a reduced-motion path.
@@ -266,6 +269,7 @@ Avoid decorative motion in operational UI. The site has a global reduced-motion
 rule; installed widgets must provide their own reduced-motion classes because
 host apps do not receive that stylesheet. The motion specimen also has a local
 reduction toggle for inspection without changing operating-system settings.
+<!-- 2026-12-14, Doop board "Step height change: three ways to animate it": the user picked "Animate height" after "let's try to get A to work flawlessly". -->
 
 Use visible focus (`focus-visible:ds-focus` for suitable links/custom composition
 boundaries, or the primitive's own focus treatment), semantic heading order,
@@ -285,20 +289,25 @@ the exception: it follows its own section below.
 
 `packages/widgets/src/feedback.tsx` is a one-file parts primitive with
 `variant="card"` (default) and `variant="inline"`. Its picker is the only part
-that changes between widgets: `FeedbackFaces`, `FeedbackStars`, and
-`FeedbackThumbs` are presets of `FeedbackChoices`, and every choice is
-`{ value, label, tone }` with any glyph. Stars fill every choice up to the
-pick. Every class that differs between card and inline lives in the file's
+that changes between widgets: `FeedbackFaces`, `FeedbackStars`,
+`FeedbackThumbs` and `FeedbackScale` (0–10) are presets of `FeedbackChoices`,
+`FeedbackOptions` lists reasons, and every choice is `{ value, label, tone }`
+with any glyph. A value is a number or a stable string id. Stars fill every
+choice up to the pick. Every class that differs between card and inline lives in the file's
 `layouts` table, and `/spec` checks the two against each other in a browser.
-The sections after this one describe the compound widgets that are not rebuilt
-yet (NPS, form, survey): their `layout` prop, `followUp`, `--feedback-*` tokens, equal
-Cancel/Send pair, 6 / 12 / 16 rhythm, and "Try again" do not apply here.
+NPS, Survey, and the Feedback Form, Response, Toast and Selection blocks are
+built from it too. The sections after this one describe the old compound
+widgets that some blocks still use: their `layout` prop, `followUp`,
+`--feedback-*` tokens, equal Cancel/Send pair, 6 / 12 / 16 rhythm, and "Try
+again" do not apply here.
 
 | Part    | Card                                                                                                                                            | Inline                                                                |
 | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | Surface | `bg-card ring-1 ring-foreground/8`, `rounded-xl`, `shadow-xs`, `max-w-84`                                                                       | Same edge, `rounded-full`, `shadow-sm`; opens into a `rounded-xl` box |
 | Insets  | `px-3 pt-2 pb-3`: text, controls and the footer's buttons all start 12 px from the sides; the title's line height makes the 8 px top read as 13 | Title `ps-4`, faces `pe-2`, note `px-2`                               |
 | Choices | One `border-input` outline split by `border-border` dividers, 40 px cells with a 44 px hit area, 16 px icons, note attached                     | 32 px circles with a 44 px hit area, 16 px icons                      |
+| Scale   | The choices' outline with eleven cells; "Not likely" / "Very likely" under it, which give way to the attached note                              | Card only                                                             |
+| Options | The choices' outline split into 44 px rows, a radio dot per row or a checkbox with `multiple`; a pick tints its row `bg-foreground/5`           | 36 px chips that wrap on their own line, 8 px apart for 44 px targets |
 | Footer  | `bg-muted/60` band, no line above it; ghost Cancel beside `size="sm"` Send                                                                      | `border-t bg-muted/50` band, same buttons                             |
 
 Each rule below traces to the user's own words, quoted in its comment.
@@ -357,9 +366,17 @@ Each rule below traces to the user's own words, quoted in its comment.
   <!-- 2026-12-08: "Some of the focus style is broken on the input, by the way. It animates in, but it looks awkward." -->
 - **A picked face shows a neutral tint, never the primary color:**
   `has-checked:bg-foreground/10` and `has-checked:text-foreground`. `widget/face-pick`
-  fails a checked-state `*-primary` class inside a `*-face` slot. Stars and
-  NPS keep their primary fill.
+  fails a checked-state `*-primary` class inside a `*-face` slot. The scale's
+  cells and the options' rows and chips take the same neutral tint; only the
+  compound Stars and NPS widgets keep their primary fill.
   <!-- 2026-12-03, design board, on a primary wash over the picked face: "This is stupid. No need to do this." "I mean the highlight btw" "I like the narrow style widget without the purple highlight bullshit." No reason given. -->
+- **Options carry their own note prompt. With one pick the note asks that
+  option's question; with several it asks one shared question ("Anything
+  else? (optional)" unless `FeedbackNote` sets its own). The submission's
+  `choices` lists every pick in order; `value`, `label` and `tone` describe
+  the first.** A hidden native checkbox inside the label that draws its option
+  passes `widget/raw-control`, like the faces' radios; a visible one is
+  shadcn's Checkbox.
 - **The note fades in with opacity only; it never slides down.**
   Why: the slide "looks unnatural and awkward".
   <!-- 2026-12-03: "the text box slides down on picking an option, it looks unnatural and awkward." -->
@@ -369,6 +386,36 @@ Each rule below traces to the user's own words, quoted in its comment.
 - **In dark mode the faces and the note sit on `bg-background`, darker than
   the card, not shadcn's default `dark:bg-input/30` field.**
   <!-- 2026-12-03, design board: "I like this dark background. Why isn't this what's being used on the components on the site?" No reason given. -->
+
+### Survey card
+
+`packages/widgets/src/survey.tsx` asks several questions in one card, one
+step at a time. It is built on the Feedback primitive: each `SurveyStep` holds
+the primitive's own Title, Description, picker and Note, without drawing a card,
+footer or thank-you of its own. The survey is card only, with no inline layout,
+and the host places it: no fixed position and no close button. It is not the
+single-choice reasons survey described further down.
+
+- **Progress is a 2 px line along the card's top edge, clipped by its rounded
+  corners: a `bg-foreground/5` track with a `bg-foreground/35` fill that grows
+  one step at a time, plus "2 of 4" at the footer's left. No dots.**
+- **The footer is the Feedback card's tinted band: the count on the left, then
+  Back from the second step on, Skip only on a step marked `optional`, and
+  Next. Next stays disabled until the step has an answer, and reads "Finish"
+  on the last step.**
+- **Everything starts on the card's 12 px edge, as in the Feedback card: each
+  step's title, description, picker and note, and the footer's contents.**
+- **Answers are saved together at Finish through `onSubmit(answers)`; `onStep`
+  reports each answer as the person moves on. Leaving halfway sends nothing.
+  Sending and failure look like Send's: a spinner, then the error above the
+  footer and Retry.**
+- **Steps change with at most an opacity fade, never a slide. Focus moves to
+  the new step, so the whole survey can be finished from the keyboard.**
+- **`SurveyThanks` takes any children, such as a reward with a code and a
+  call to action; without them it shows the primitive's check and thank-you
+  line. A reward is a block a host writes, not a survey part.**
+
+<!-- 2026-12-13: decided with the user on the approved v2-survey draft (one survey with steps inside, top progress line, Back/Skip/Next, save at Finish, free-form thanks). No quote recorded. -->
 
 ### Composition
 
@@ -390,11 +437,12 @@ A pick that asks for no note waits for Send: the inline bar shows a round
 check after the choices, the card opens its action strip. Only
 `followUp="never"` sends on the pick itself.
 
-The stacked rhythm is 0 / 8 / 12 px: the question and description line boxes
-touch, 8 between groups, and a 12 px card inset. Line height pads the touching
-pair to about 9 px from the question's baseline to the description's capitals,
-under the 12.5 px from the description to the choices, so the two read as one
-header. The action strip is full bleed, with a hairline above it.
+The stacked rhythm is 0 / 12 / 8 px: the question and description line boxes
+touch and read as one header, which sits 12 px above the picker; every other
+part keeps the card's 8 px gap, and the card's inset is 12 px. A card without
+a description keeps 8 px under its question, so a description adds space only
+where it needs it. The action strip is full bleed, with a hairline above it.
+<!-- 2026-12-15, after a 4 px title-to-description gap: "the description should be closer to the heading. just look at shadcn blocks", and "the spacing increased even when there is no description. I don't want that to happen." Earlier, 2026-12-14: "Think of the headline and the description as one component… the spacing between the combined component… with the footer or the input will be a little larger." -->
 
 | Part           | Contract                                                                                                      |
 | -------------- | ------------------------------------------------------------------------------------------------------------- |
@@ -471,7 +519,7 @@ import { NpsScore } from "@workspace/widgets";
 />;
 ```
 
-Emoji Feedback, Star Rating and Like / Dislike are one parts primitive
+Emoji Feedback, Star Rating, Like / Dislike and NPS are one parts primitive
 (`packages/widgets/src/feedback.tsx`, installed at
 `components/ui/feedback.tsx`). It does not use the `--feedback-*` tokens:
 it styles itself with the host's shadcn tokens, follows the host icon library

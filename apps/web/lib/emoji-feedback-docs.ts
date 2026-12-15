@@ -34,7 +34,7 @@ export const pickerTitle = {
 } as const satisfies Record<FeedbackPicker, Record<PrimitiveVariant, string>>;
 
 /** Adds the import line for the parts a snippet uses. */
-function withImports(body: string, extra = "") {
+export function withImports(body: string, extra = "") {
   const names = [
     ...new Set(body.match(/\b(?:Feedback\w*|useFeedback)\b/g) ?? []),
   ];
@@ -56,7 +56,7 @@ function withImports(body: string, extra = "") {
   return `${extra}import {\n${parts}\n} from "${EMOJI_FEEDBACK_IMPORT}"\n\n${body}`;
 }
 
-const actions = `  <FeedbackError />
+export const actions = `  <FeedbackError />
   <FeedbackFooter>
     <FeedbackCancel />
     <FeedbackSend />
@@ -541,6 +541,10 @@ export function primitiveDocs(picker: FeedbackPicker) {
               .replaceAll("the faces", `the ${picker}`)
               .replaceAll("the face", `the ${noun}`),
           ),
+    payload:
+      "onSubmit receives { value, label, tone, note, choices }; throw to show the error and Retry.",
+    usage:
+      "Swap the picker part, <FeedbackFaces />, <FeedbackStars /> or <FeedbackThumbs />, to change what people pick; every other part stays the same. For your own picker, write <FeedbackChoices> with a <FeedbackChoice value label tone> per answer and any glyph as its child.",
     accessibility:
       picker === "faces"
         ? emojiAccessibility

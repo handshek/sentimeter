@@ -16,7 +16,7 @@ export type BlockDocConfig = {
   name: string;
   slug: BlockSlug;
   description: string;
-  kind: "Block";
+  kind: "Pattern";
   situationGroup: BlockSituation;
   registryName: string;
   props: WidgetDocRow[];
@@ -29,17 +29,14 @@ const row = (
   description: string,
 ): WidgetDocRow => ({ prop, type, defaultValue, description });
 
-const submitRow = (payload: string) =>
-  row(
-    "submit",
-    `WidgetSubmit<${payload}>`,
-    "-",
-    "Async handler that saves the feedback. Without it, the form completes locally.",
-  );
-
 const blockProps: Record<BlockSlug, WidgetDocRow[]> = {
   "floating-feedback": [
-    submitRow("FormPayload"),
+    row(
+      "onSubmit",
+      "(report: FloatingFeedbackReport) => void | Promise<void>",
+      "-",
+      "Saves { value, label, tone, note, choices, page }: value is bug, idea or other, and page is the path it came from. Throw to show the error and Retry. Without it, the report finishes locally.",
+    ),
     row(
       "corner",
       '"bottom-right" | "bottom-left"',
@@ -47,26 +44,19 @@ const blockProps: Record<BlockSlug, WidgetDocRow[]> = {
       "Which corner the button sits in.",
     ),
     row("label", "string", '"Feedback"', "Text on the button."),
-    row(
-      "location",
-      "string",
-      '"floating-feedback"',
-      "Identifier sent with every report.",
-    ),
   ],
   "report-problem": [
-    submitRow("FormPayload"),
+    row(
+      "onSubmit",
+      "(report: ProblemReport) => void | Promise<void>",
+      "-",
+      "Saves { value, label, tone, note, choices, page }: value is broken, confusing or other, and page is the path it came from. Throw to show the error and Retry. Without it, the report finishes locally.",
+    ),
     row(
       "label",
       "string",
       '"Report a problem"',
       "Text on the button that opens the dialog.",
-    ),
-    row(
-      "location",
-      "string",
-      '"report-problem"',
-      "Identifier sent with every report.",
     ),
   ],
   "error-feedback": [
@@ -74,7 +64,7 @@ const blockProps: Record<BlockSlug, WidgetDocRow[]> = {
       "error",
       "Error & { digest?: string }",
       "-",
-      "Passed by Next.js. Only the digest is sent, as the report location.",
+      "Passed by Next.js. Only the digest goes into the report, beside the note.",
     ),
     row(
       "reset",
@@ -117,21 +107,20 @@ const blockProps: Record<BlockSlug, WidgetDocRow[]> = {
       "cancelPlan",
       "() => void | Promise<void>",
       "required",
-      "Your real cancellation. It runs after the reason is sent; if it throws, the reason is kept for retry.",
+      "Your real cancellation. It runs after the reason is saved; if it throws, the reason and note are kept for Retry.",
     ),
-    submitRow("SurveyPayload"),
+    row(
+      "onSubmit",
+      "(feedback: FeedbackSubmission) => void | Promise<void>",
+      "-",
+      "Saves { value, label, tone, note, choices }: value is the reason, such as too-expensive. A retry after a failed cancellation doesn't save it twice. Without it, nothing is saved and only cancelPlan runs.",
+    ),
     row("planName", "string", '"Pro"', "Plan name in the dialog title."),
     row(
       "endsOn",
       "string",
       "-",
       'When the plan ends, such as "30 Nov". Without it, the dialog says the end of this billing period.',
-    ),
-    row(
-      "location",
-      "string",
-      '"cancel-flow"',
-      "Identifier sent with every reason.",
     ),
   ],
 };
@@ -185,7 +174,7 @@ const blockDefinitions: Array<
 
 export const blockDocs: BlockDocConfig[] = blockDefinitions.map((block) => ({
   ...block,
-  kind: "Block",
+  kind: "Pattern",
   registryName: block.slug,
   props: blockProps[block.slug],
 }));

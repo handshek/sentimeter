@@ -15,19 +15,19 @@ account and no network request. Each preview has its own Reset button.
 - `demo-reset`: Reset gives a fresh widget and focuses the first reaction.
 - `demo-keyboard`: the reactions are one Tab stop; arrow keys, Home and End move within them, and Space or Enter chooses.
 - `demo-examples`: region "Examples" repeats the widget under headings such as "Inline", "Send every pick at once" and "Your own question", each with its own Preview/Code tabs and Reset.
-- `demo-nps`: NPS asks first ("Not likely", "Maybe", "Very likely"), then shows the matching scores.
-- `demo-form-survey`: Feedback Form sends a required text; Survey sends one chosen reason with an optional note.
+- `demo-nps`: NPS is the feedback card with radios "0" … "10"; every score opens the note, whose prompt follows the score ("What would make it a 10?" for 0–8, "What do you love most?" for 9–10).
+- `demo-form-survey`: Feedback Form picks Bug, Idea or Other and sends a required note; Survey asks four steps ("1 of 4" … "4 of 4") with Back, Skip on the optional last step, Next and Finish.
 
 ## How to get to it (user POV)
 
-| Page                         | Group (repeats per example) | Reactions                                                                              |
-| ---------------------------- | --------------------------- | -------------------------------------------------------------------------------------- |
-| `/components/emoji-feedback` | "Emoji Feedback example"    | radios "Awful", "Bad", "Okay", "Good", "Great" in a radiogroup named by the title      |
-| `/components/like-dislike`   | "Like / Dislike example"    | radios "Yes", "No" in a radiogroup named by the title                                  |
-| `/components/star-rating`    | "Star Rating example"       | radios "1 star", "2 stars" … "5 stars" in a radiogroup named by the title              |
-| `/components/nps`            | "NPS example"               | "Not likely", "Maybe", "Very likely", then "Score 0 of 10" … "Score 10 of 10"          |
-| `/components/feedback-form`  | "Feedback Form example"     | `textbox "What happened?"` and `button "Send"`                                         |
-| `/components/survey`         | "Survey example"            | radiogroup "Why are you leaving?" with "Too expensive" … "Other", then `button "Send"` |
+| Page                         | Group (repeats per example) | Reactions                                                                          |
+| ---------------------------- | --------------------------- | ---------------------------------------------------------------------------------- |
+| `/components/emoji-feedback` | "Emoji Feedback example"    | radios "Awful", "Bad", "Okay", "Good", "Great" in a radiogroup named by the title  |
+| `/components/like-dislike`   | "Like / Dislike example"    | radios "Yes", "No" in a radiogroup named by the title                              |
+| `/components/star-rating`    | "Star Rating example"       | radios "1 star", "2 stars" … "5 stars" in a radiogroup named by the title          |
+| `/components/nps`            | "NPS example"               | radios "0" … "10" in a radiogroup named by the title                               |
+| `/components/feedback-form`  | "Feedback Form example"     | radios "Bug", "Idea", "Other", `textbox "Note"` and `button "Send"`                |
+| `/components/survey`         | "Survey example"            | step 1 faces, step 2 radios "0" … "10", step 3 checkboxes, step 4 words and a note |
 
 - The docs sidebar (a `complementary` landmark, not `navigation`) links "Emoji Feedback", "Like / Dislike", "Star Rating", "NPS", "Feedback Form" and "Survey" to the same pages.
 - The main preview sits in `region "Live Preview"`, above a note "Examples run locally. Nothing is sent or stored." The examples sit in `region "Examples"`.
@@ -47,9 +47,9 @@ Preconditions:
 - **Keyboard.** After Reset, Tab into the faces, `$SV press ArrowRight` moves and checks the next face, and Space checks the focused one.
 - **An example.** In "Ask why only after a low pick", `radio "Great"` shows only Send; `radio "Awful"` opens the note. In "Show why a send failed", the first Send shows the error under the note and Send becomes "Try again"; the second succeeds.
 - **Thumbs and stars.** `/components/like-dislike` and `/components/star-rating` are the same primitive with `FeedbackThumbs` and `FeedbackStars`, so Pick, Note and Send, Cancel and Inline work as above. `$SV click --role radio --name "No" "${P[@]}"` opens the note; on the stars page, `radio "4 stars"` checks and fills stars 1 to 4. In "Ask why only after No", `radio "Yes"` shows only Send.
-- **NPS.** `$SV open /components/nps`, then `$SV click --role button --name "Not likely" "${P[@]}"`. The snapshot shows `button "Not likely" [pressed]` and `group "Recommendation score"` with "Score 0 of 10" … "Score 6 of 10", the first one `[focused]`. `$SV click --role button --name "Score 3 of 10" "${P[@]}"` shows the note and Send; Send with the note empty leads to "Thanks for the feedback!", and with a note to "Thanks, we'll look into it.". After Reset, "Maybe" shows "Score 7 of 10" and "Score 8 of 10", and "Very likely" shows "Score 9 of 10" and "Score 10 of 10"; any of these shows Cancel and Send without a note.
-- **Feedback Form.** `$SV open /components/feedback-form`. `button "Send"` is `[disabled]`. `$SV type --role textbox --name "What happened?" --text "Export button does nothing" "${P[@]}"` enables it. `$SV click --role button --name "Send" "${P[@]}"`, then `$SV wait --text "Got it. Sorry about that."`.
-- **Survey.** `$SV open /components/survey`, then `$SV click --role radio --name "Too expensive" "${P[@]}"`. The snapshot shows `radio "Too expensive" [checked, focused]`, `textbox "What would make it worth the price? (optional)"` and an enabled `Send`. Send, then `$SV wait --text "Thanks for telling us."`.
+- **NPS.** `$SV open /components/nps`, then `$SV click --role radio --name "3" "${P[@]}"`. The snapshot shows `radio "3" [checked]`, `textbox "Note"`, Cancel and Send; the note's placeholder is "What would make it a 10?". `radio "10"` changes it to "What do you love most?". Send leads to "Thanks for the feedback!".
+- **Feedback Form.** `$SV open /components/feedback-form`. `button "Send"` is `[disabled]`. `$SV click --role radio --name "Bug" "${P[@]}"`, then `$SV type --role textbox --name "Note" --text "Export button does nothing" "${P[@]}"` enables it. Send, then `$SV wait --text "Got it. We read every message."`.
+- **Survey.** `$SV open /components/survey`. `radio "Good"` enables Next; Next shows "2 of 4" and the 0–10 scale; step 3 takes checkboxes such as "Dashboard"; step 4 shows Back, Skip and Finish, with words "Bug", "Idea", "Other" and `textbox "Note"`. Finish shows "Sending", then "Thanks for the feedback!". In Examples, "A reward at the end" finishes on "Thanks for answering" with the code, Copy and "Claim 20% off".
 - **Proof.** Finish with `$SV net-check`. It must report no requests leaving `127.0.0.1`.
 
 ## Gotchas

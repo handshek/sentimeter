@@ -64,7 +64,7 @@ user paths, stable handles, required state, commands, and observable proof.
 - [Registry](./registry.md): the Worker serving `/r/<name>.json`, which
   `shadcn add` installs.
 
-Not mapped yet: the block pages at `/components/blocks/<slug>`, the
+Not mapped yet: the block pages at `/components/patterns/<slug>`, the
 `/components` index, `/design-system` chapters, `/components/getting-started`,
 the contents of the search dialog (`Search ⌘K`), and `/privacy`. The hosted dashboard and waitlist
 are deliberately out of scope. They must stay closed during verification.

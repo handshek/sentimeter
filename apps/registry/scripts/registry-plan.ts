@@ -14,7 +14,6 @@ export type SourceMapping = Readonly<{
   item:
     | "feedback-system"
     | "feedback"
-    | "nps"
     | "feedback-form"
     | "survey"
     | "response-feedback"
@@ -154,40 +153,49 @@ export const SOURCE_MAPPINGS: readonly SourceMapping[] = [
     type: "registry:ui",
     item: "feedback",
   },
-  {
-    source: "nps-score.tsx",
-    staged: "nps-score.tsx",
-    target: "components/sentimeter/nps-score.tsx",
-    item: "nps",
-  },
+  // The old form and reasons survey ship with the old system until no block
+  // imports them, then go with it.
   {
     source: "feedback-form.tsx",
     staged: "feedback-form.tsx",
     target: "components/sentimeter/feedback-form.tsx",
-    item: "feedback-form",
+    item: "feedback-system",
+  },
+  {
+    source: "reasons-survey.tsx",
+    staged: "reasons-survey.tsx",
+    target: "components/sentimeter/reasons-survey.tsx",
+    item: "feedback-system",
   },
   {
     source: "survey.tsx",
     staged: "survey.tsx",
-    target: "components/sentimeter/survey.tsx",
+    target: "components/ui/survey.tsx",
+    type: "registry:ui",
     item: "survey",
   },
   {
-    source: "response-feedback.tsx",
-    staged: "response-feedback.tsx",
-    target: "components/sentimeter/response-feedback.tsx",
+    source: "blocks/feedback-form.tsx",
+    staged: "blocks/feedback-form.tsx",
+    target: "components/sentimeter/blocks/feedback-form.tsx",
+    item: "feedback-form",
+  },
+  {
+    source: "blocks/response-feedback.tsx",
+    staged: "blocks/response-feedback.tsx",
+    target: "components/sentimeter/blocks/response-feedback.tsx",
     item: "response-feedback",
   },
   {
-    source: "toast-feedback.tsx",
-    staged: "toast-feedback.tsx",
-    target: "components/sentimeter/toast-feedback.tsx",
+    source: "blocks/toast-feedback.tsx",
+    staged: "blocks/toast-feedback.tsx",
+    target: "components/sentimeter/blocks/toast-feedback.tsx",
     item: "toast-feedback",
   },
   {
-    source: "selection-feedback.tsx",
-    staged: "selection-feedback.tsx",
-    target: "components/sentimeter/selection-feedback.tsx",
+    source: "blocks/selection-feedback.tsx",
+    staged: "blocks/selection-feedback.tsx",
+    target: "components/sentimeter/blocks/selection-feedback.tsx",
     item: "selection-feedback",
   },
   {
@@ -321,33 +329,28 @@ export function createExpectedRegistry(
         type: "registry:ui",
         title: "Feedback",
         description:
-          "A feedback primitive in one file (components/ui/feedback.tsx). Compose Feedback with Title, Description, one picker (Faces, Stars, Thumbs, or your own Choices), Note, Error, Footer, Cancel, Send and Thanks, and pass onSubmit({ value, label, tone, note }). Icons follow the project's icon library (lucide, tabler, hugeicons, phosphor or remixicon); faces can also use emoji.",
+          "A feedback primitive in one file (components/ui/feedback.tsx). Compose Feedback with Title, Description, one picker (Faces, Stars, Thumbs, Scale, Options, or your own Choices), Note, Error, Footer, Cancel, Send and Thanks, and pass onSubmit({ value, label, tone, note, choices }). Icons follow the project's icon library (lucide, tabler, hugeicons, phosphor or remixicon); faces can also use emoji.",
         registryDependencies: ["button", "textarea"],
         docs: EMOJI_FEEDBACK_DOCS,
         files: filesFor("feedback"),
       },
       {
-        name: "nps",
-        type: "registry:block",
-        title: "NPS",
-        description: "A 0–10 recommendation scale with optional follow-up.",
-        registryDependencies: [`${REGISTRY_BASE_URL}/feedback-system.json`],
-        files: filesFor("nps"),
-      },
-      {
         name: "feedback-form",
         type: "registry:block",
         title: "Feedback Form",
-        description: "Free-text feedback with page and browser context.",
-        registryDependencies: [`${REGISTRY_BASE_URL}/feedback-system.json`],
+        description:
+          "A feedback card built from the Feedback parts: Bug, Idea or Other, then a note.",
+        dependencies: ["lucide-react"],
+        registryDependencies: [`${REGISTRY_BASE_URL}/feedback.json`, "button"],
         files: filesFor("feedback-form"),
       },
       {
         name: "survey",
-        type: "registry:block",
+        type: "registry:ui",
         title: "Survey",
-        description: "Single-choice reasons with an optional follow-up note.",
-        registryDependencies: [`${REGISTRY_BASE_URL}/feedback-system.json`],
+        description:
+          "A card that asks several questions one step at a time (components/ui/survey.tsx). Each SurveyStep holds the Feedback parts; onSubmit(answers) saves every answer at Finish.",
+        registryDependencies: [`${REGISTRY_BASE_URL}/feedback.json`, "button"],
         files: filesFor("survey"),
       },
       {
@@ -355,9 +358,8 @@ export function createExpectedRegistry(
         type: "registry:block",
         title: "Response Feedback",
         description:
-          "Two thumbs under an AI or chat answer; a bad vote asks why.",
-        dependencies: ["lucide-react"],
-        registryDependencies: [`${REGISTRY_BASE_URL}/feedback-system.json`],
+          "Thumbs under an AI or chat answer; thumbs down asks why with reason chips and a note.",
+        registryDependencies: [`${REGISTRY_BASE_URL}/feedback.json`, "button"],
         files: filesFor("response-feedback"),
       },
       {
@@ -365,9 +367,12 @@ export function createExpectedRegistry(
         type: "registry:block",
         title: "Toast Feedback",
         description:
-          "A once-per-session toast after a failure that opens the feedback form.",
+          "A once-per-session toast after a failure that opens the feedback card.",
         dependencies: ["lucide-react"],
-        registryDependencies: [`${REGISTRY_BASE_URL}/feedback-form.json`],
+        registryDependencies: [
+          `${REGISTRY_BASE_URL}/feedback-form.json`,
+          "button",
+        ],
         files: filesFor("toast-feedback"),
       },
       {
@@ -377,7 +382,7 @@ export function createExpectedRegistry(
         description:
           "Select text to suggest an edit or report it, with the quote attached.",
         dependencies: ["lucide-react"],
-        registryDependencies: [`${REGISTRY_BASE_URL}/feedback-system.json`],
+        registryDependencies: [`${REGISTRY_BASE_URL}/feedback.json`, "button"],
         files: filesFor("selection-feedback"),
       },
       {
@@ -388,7 +393,7 @@ export function createExpectedRegistry(
           "A floating Feedback pill with a desktop popover and mobile bottom sheet.",
         dependencies: ["lucide-react"],
         registryDependencies: [
-          `${REGISTRY_BASE_URL}/feedback-form.json`,
+          `${REGISTRY_BASE_URL}/feedback.json`,
           "button",
           "popover",
           "sheet",
@@ -402,7 +407,7 @@ export function createExpectedRegistry(
         description: "A header button that opens a feedback form in a dialog.",
         dependencies: ["lucide-react"],
         registryDependencies: [
-          `${REGISTRY_BASE_URL}/feedback-form.json`,
+          `${REGISTRY_BASE_URL}/feedback.json`,
           "button",
           "dialog",
         ],
@@ -415,10 +420,7 @@ export function createExpectedRegistry(
         description:
           "A Next.js error boundary with inline feedback and a retry action.",
         dependencies: ["lucide-react"],
-        registryDependencies: [
-          `${REGISTRY_BASE_URL}/feedback-form.json`,
-          "button",
-        ],
+        registryDependencies: [`${REGISTRY_BASE_URL}/feedback.json`, "button"],
         files: filesFor("error-feedback"),
       },
       {
@@ -446,7 +448,7 @@ export function createExpectedRegistry(
         description:
           "A cancellation dialog with reasons and a host-owned cancel action.",
         registryDependencies: [
-          `${REGISTRY_BASE_URL}/survey.json`,
+          `${REGISTRY_BASE_URL}/feedback.json`,
           "button",
           "dialog",
         ],

@@ -45,24 +45,25 @@ describe("Registry Item Adapter", () => {
     );
   });
 
-  test("installs NPS with its shared dependency and host-local export", async () => {
+  test("installs Survey beside the feedback primitive in components/ui", async () => {
     const paths = await createTestPaths();
     await runRegistryCommand("check", {
       paths,
       shadcnBuild: writeFakeShadcnOutput,
       hostTypecheck: async ({ fixtureRoot }) => {
         const source = await readFile(
-          path.join(fixtureRoot, "components/sentimeter/nps-score.tsx"),
+          path.join(fixtureRoot, "components/ui/survey.tsx"),
           "utf8",
         );
-        assert.match(source, /export function NpsScore/);
-        assert.match(source, /from "\.\/feedback-system"/);
+        assert.match(source, /function Survey\(/);
+        assert.match(source, /from "\.\/feedback"/);
         assert.doesNotMatch(source, /@workspace\//);
         const example = await readFile(
-          path.join(fixtureRoot, "components/host-example.tsx"),
+          path.join(fixtureRoot, "components/host-survey-example.tsx"),
           "utf8",
         );
-        assert.match(example, /<NpsScore layout="inline" followUp="negative"/);
+        assert.match(example, /<SurveyStep optional>/);
+        assert.match(example, /onSubmit=\{async \(answers: SurveyAnswer\[\]\)/);
       },
     });
   });
@@ -106,26 +107,37 @@ describe("Registry Item Adapter", () => {
     });
   });
 
-  test("installs Survey with host options and a string reason payload", async () => {
+  test("installs the rebuilt blocks on the feedback primitive", async () => {
     const paths = await createTestPaths();
     await runRegistryCommand("check", {
       paths,
       shadcnBuild: writeFakeShadcnOutput,
       hostTypecheck: async ({ fixtureRoot }) => {
-        const source = await readFile(
-          path.join(fixtureRoot, "components/sentimeter/survey.tsx"),
+        for (const block of [
+          "feedback-form",
+          "response-feedback",
+          "selection-feedback",
+        ]) {
+          const source = await readFile(
+            path.join(fixtureRoot, `components/sentimeter/blocks/${block}.tsx`),
+            "utf8",
+          );
+          assert.match(source, /from "@\/components\/ui\/feedback"/);
+          assert.doesNotMatch(source, /feedback-system|@workspace\//);
+        }
+        const toast = await readFile(
+          path.join(
+            fixtureRoot,
+            "components/sentimeter/blocks/toast-feedback.tsx",
+          ),
           "utf8",
         );
-        assert.match(source, /export function Survey/);
-        assert.match(source, /from "\.\/feedback-system"/);
-        assert.doesNotMatch(source, /@workspace\//);
+        assert.match(toast, /from "\.\/feedback-form"/);
         const example = await readFile(
-          path.join(fixtureRoot, "components/host-survey-example.tsx"),
+          path.join(fixtureRoot, "components/host-blocks-example.tsx"),
           "utf8",
         );
-        assert.match(example, /<Survey options=\{options\}/);
-        assert.match(example, /payload.widgetType === "survey"/);
-        assert.match(example, /const reason: string = payload.value/);
+        assert.match(example, /<ResponseFeedback responseId="msg_42"/);
       },
     });
   });
@@ -277,7 +289,7 @@ describe("Registry Item Adapter", () => {
           await writeFakeShadcnOutput(options);
           builds += 1;
           if (builds !== 2) return;
-          const itemPath = path.join(options.outputRoot, "nps.json");
+          const itemPath = path.join(options.outputRoot, "survey.json");
           const item: unknown = JSON.parse(await readFile(itemPath, "utf8"));
           await writeFile(itemPath, JSON.stringify(item), "utf8");
         },
@@ -326,7 +338,7 @@ describe("Registry Item Adapter", () => {
       "built output fails validation",
       async (options: Parameters<ShadcnBuildAdapter>[0]) => {
         await writeFakeShadcnOutput(options);
-        await rm(path.join(options.outputRoot, "nps.json"));
+        await rm(path.join(options.outputRoot, "survey.json"));
       },
       isAdapterError("output_drift"),
     ],
@@ -367,12 +379,12 @@ describe("Registry Item Adapter", () => {
       {
         name: "missing file",
         mutate: (outputRoot) =>
-          rm(path.join(outputRoot, "nps.json"), { force: true }),
+          rm(path.join(outputRoot, "survey.json"), { force: true }),
       },
       {
         name: "changed content",
         mutate: async (outputRoot) => {
-          const itemPath = path.join(outputRoot, "nps.json");
+          const itemPath = path.join(outputRoot, "survey.json");
           const item = JSON.parse(await readFile(itemPath, "utf8")) as {
             files: Array<{ content: string }>;
           };

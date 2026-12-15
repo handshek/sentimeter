@@ -1,14 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  FeedbackForm,
-  NpsScore,
-  ResponseFeedback,
-  SelectionFeedback,
-  Survey,
-  type WidgetState,
-} from "@workspace/widgets";
+import { FeedbackForm } from "@workspace/widgets/blocks/feedback-form";
+import { ResponseFeedback } from "@workspace/widgets/blocks/response-feedback";
+import { SelectionFeedback } from "@workspace/widgets/blocks/selection-feedback";
 import { Button } from "@workspace/ui/components/button";
 import { RotateCcw } from "lucide-react";
 import { cn } from "@workspace/ui/lib/utils";
@@ -19,6 +14,15 @@ import {
   type WidgetExampleProps,
 } from "@/lib/widget-catalog";
 import { EmojiFeedbackExample } from "./emoji-feedback-example";
+import { NpsExample } from "./nps-example";
+import { SurveyExample } from "./survey-example";
+
+/** Whether the demo is sending, so Reset waits for it. */
+type WidgetState = "idle" | "submitting";
+
+// Docs examples never send anything: a short wait shows the sending state.
+const pretendToSave = () =>
+  new Promise<void>((resolve) => setTimeout(resolve, 700));
 
 type DemoOptions = WidgetDemoOptions & WidgetExampleProps;
 
@@ -68,11 +72,15 @@ function DemoWidget({
   onStateChange: (state: WidgetState) => void;
 }) {
   const { preview } = widget;
-  const { layout, size, followUp, title, description } = options;
-  const rating = { layout, size, followUp, onStateChange };
-  const text = {
-    ...(title === undefined ? {} : { title }),
-    ...(description === undefined ? {} : { description }),
+  const { layout, title } = options;
+  // Tracks the send through the block's own onSubmit, so Reset waits for it.
+  const save = async () => {
+    onStateChange("submitting");
+    try {
+      await pretendToSave();
+    } finally {
+      onStateChange("idle");
+    }
   };
   switch (preview) {
     case "emoji":
@@ -95,7 +103,9 @@ function DemoWidget({
         />
       );
     case "nps":
-      return <NpsScore {...rating} {...text} />;
+      return <NpsExample id={exampleId} onSubmit={save} />;
+    case "survey":
+      return <SurveyExample id={exampleId} onSubmit={save} />;
     case "response":
       return (
         <div className="flex w-full max-w-md flex-col gap-3 text-left">
@@ -107,7 +117,7 @@ function DemoWidget({
           <ResponseFeedback
             reasons={options.reasons}
             responseId={options.responseId}
-            onStateChange={onStateChange}
+            onSubmit={save}
           />
         </div>
       );
@@ -131,7 +141,7 @@ function DemoWidget({
           <SelectionFeedback
             editLabel={options.editLabel}
             reportLabel={options.reportLabel}
-            onStateChange={onStateChange}
+            onSubmit={save}
           >
             {article ? (
               <article className="ds-body flex flex-col gap-2">
@@ -147,22 +157,13 @@ function DemoWidget({
         </div>
       );
     }
-    case "survey":
-      return (
-        <Survey
-          {...(title === undefined ? {} : { title })}
-          options={options.options}
-          onStateChange={onStateChange}
-        />
-      );
     default:
       return (
         <FeedbackForm
           {...(title === undefined ? {} : { title })}
-          {...(options.placeholder === undefined
-            ? {}
-            : { placeholder: options.placeholder })}
-          onStateChange={onStateChange}
+          placeholder={options.placeholder}
+          defaultKind={options.defaultKind}
+          onSubmit={save}
         />
       );
   }

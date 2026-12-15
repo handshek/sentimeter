@@ -1,16 +1,12 @@
 import registry from "registry/registry.json";
-import type {
-  WidgetFollowUp,
-  WidgetLayout,
-  WidgetSize,
-} from "@workspace/widgets";
 import { REGISTRY_URL } from "registry/site.config";
 import {
   primitiveDocs,
   type PrimitiveExample,
   type PrimitivePart,
-  type PrimitiveVariant,
 } from "./emoji-feedback-docs";
+import { npsDocs } from "./nps-docs";
+import { surveyDocs } from "./survey-docs";
 
 export {
   SITE_URL,
@@ -80,8 +76,9 @@ function commonFolder(paths: string[]) {
   return `${first!.slice(0, depth).join("/")}/`;
 }
 
-// Toast Feedback installs the Feedback Form it opens, so its file list follows
-// registry dependencies on other Sentimeter items.
+// A block installs the feedback primitive it is built from, and Toast Feedback
+// the Feedback Form it opens, so a file list follows registry dependencies on
+// other Sentimeter items.
 function withSentimeterDependencies(name: string): RegistryItem[] {
   const item = getRegistryItem(name);
   const nested = item.registryDependencies.flatMap((dependency) => {
@@ -161,9 +158,8 @@ export type WidgetDocConfig = {
     | "selection";
   componentName:
     | "Feedback"
-    | "NpsScore"
-    | "FeedbackForm"
     | "Survey"
+    | "FeedbackForm"
     | "ResponseFeedback"
     | "ToastFeedback"
     | "SelectionFeedback";
@@ -172,7 +168,7 @@ export type WidgetDocConfig = {
   examples: WidgetExample[];
   usageSnippet: string;
   props: WidgetDocRow[];
-  /** Page and Markdown prose for widgets outside the rating, form, and survey families. */
+  /** Page and Markdown prose for a block's payload and behavior. */
   guide?: WidgetGuide;
   /** A parts primitive: examples are code, and parts replace the props table. */
   primitive?: PrimitiveDoc;
@@ -180,13 +176,17 @@ export type WidgetDocConfig = {
 };
 
 export type PrimitiveDoc = {
-  /** Plain strings so the docs page can hand them to client components. */
-  previewCode: Record<PrimitiveVariant, string>;
-  backendCode: Record<PrimitiveVariant, string>;
+  /** Plain strings so the docs page can hand them to client components. Card-only parts have no inline code. */
+  previewCode: { card: string; inline?: string };
+  backendCode: { card: string; inline?: string };
   examples: PrimitiveExample[];
   parts: PrimitivePart[];
   behavior: readonly string[];
   accessibility: string;
+  /** What onSubmit receives. */
+  payload: string;
+  /** How the parts compose, for agents reading the Markdown. */
+  usage: string;
 };
 
 export type WidgetGuide = {
@@ -196,41 +196,28 @@ export type WidgetGuide = {
   accessibility: string;
 };
 
-const ratingComponents: readonly WidgetDocConfig["componentName"][] = [
-  "NpsScore",
-];
-
-/** Ratings share layout, followUp, size, and the compound parts. */
-export function isRatingWidget(widget: Pick<WidgetDocConfig, "componentName">) {
-  return ratingComponents.includes(widget.componentName);
-}
-
-/** Widgets that stand alone as a card, as the design-system specimens show them. */
-export function isCardWidget(
-  widget: Pick<WidgetDocConfig, "guide" | "primitive">,
-) {
-  return !widget.guide && !widget.primitive;
+/** Card-only widgets, as the design-system specimens show them. */
+export function isCardWidget(widget: Pick<WidgetDocConfig, "preview">) {
+  return ["nps", "survey", "form"].includes(widget.preview);
 }
 
 export const localExampleNote =
   "Examples run locally. Nothing is sent or stored.";
 
 export type WidgetDemoOptions = {
-  layout: WidgetLayout;
-  size: WidgetSize;
-  followUp: WidgetFollowUp;
+  layout: "stacked" | "inline";
+  /** Read only by the design-system specimens' controls. */
+  size?: "sm" | "default" | "md" | "lg";
+  followUp?: "negative" | "always" | "never";
 };
 
 /** Props an example may set. Each one renders live and prints as code. */
 export type WidgetExampleProps = {
-  layout?: WidgetLayout;
-  followUp?: WidgetFollowUp;
+  layout?: WidgetDemoOptions["layout"];
   title?: string;
-  description?: string;
-  glyphs?: readonly string[];
-  glyph?: { glyph: string; label: string };
   placeholder?: string;
-  options?: readonly { label: string; value: string }[];
+  defaultKind?: "bug" | "idea" | "other";
+  question?: string;
   responseId?: string;
   reasons?: readonly string[];
   message?: string;
@@ -245,7 +232,7 @@ export type WidgetExampleProps = {
 /** Host content around the previews, shared by each preview and its code. */
 export const exampleScenes = {
   answer: [
-    "Run shadcn add with the component’s registry URL. The source lands in components/sentimeter, ready to edit.",
+    "Run shadcn add with the component’s registry URL. The source lands in your components folder, ready to edit.",
     "It reads your theme tokens, so it matches the rest of your app.",
   ],
   simulateLabel: "Simulate a failed request",
@@ -276,20 +263,16 @@ export type WidgetExample = {
 
 const quote = (value: string) => JSON.stringify(value);
 
-// Example props print in this order, after the preview's own options.
+// Example props print in this order.
 function exampleProps(props: WidgetExampleProps = {}) {
   const lines: string[] = [];
   if (props.title !== undefined) lines.push(`title=${quote(props.title)}`);
-  if (props.description !== undefined)
-    lines.push(`description=${quote(props.description)}`);
+  if (props.question !== undefined)
+    lines.push(`question=${quote(props.question)}`);
   if (props.placeholder !== undefined)
     lines.push(`placeholder=${quote(props.placeholder)}`);
-  if (props.glyphs)
-    lines.push(`glyphs={[${props.glyphs.map(quote).join(", ")}]}`);
-  if (props.glyph)
-    lines.push(
-      `glyph={{ glyph: ${quote(props.glyph.glyph)}, label: ${quote(props.glyph.label)} }}`,
-    );
+  if (props.defaultKind !== undefined)
+    lines.push(`defaultKind=${quote(props.defaultKind)}`);
   if (props.responseId !== undefined)
     lines.push(`responseId=${quote(props.responseId)}`);
   if (props.reasons)
@@ -308,58 +291,59 @@ function exampleProps(props: WidgetExampleProps = {}) {
     lines.push(`editLabel=${quote(props.editLabel)}`);
   if (props.reportLabel !== undefined)
     lines.push(`reportLabel=${quote(props.reportLabel)}`);
-  if (props.options)
-    lines.push(
-      `options={[\n${props.options
-        .map(
-          (option) =>
-            `        { label: ${quote(option.label)}, value: ${quote(option.value)} },`,
-        )
-        .join("\n")}\n      ]}`,
-    );
   return lines;
 }
 
+/** The type a block's onSubmit receives, and the file it comes from. */
+function submissionType(
+  widget: Pick<WidgetDocConfig, "componentName">,
+  sourcePath: string,
+) {
+  return widget.componentName === "FeedbackForm"
+    ? { name: "FeedbackSubmission", from: "@/components/ui/feedback" }
+    : { name: `${widget.componentName}Submission`, from: `@/${sourcePath}` };
+}
+
+/** A block's usage, from its own file and the props an example sets. */
 export function getUsageSnippet(
-  widget: Pick<WidgetDocConfig, "registryName" | "componentName" | "example">,
-  options?: Partial<WidgetDemoOptions> & WidgetExampleProps,
+  widget: Pick<WidgetDocConfig, "registryName" | "componentName">,
+  options?: WidgetExampleProps,
   submission: "local" | "custom" = "local",
 ) {
-  const { size, layout, followUp } = {
-    ...widget.example,
-    ...options,
-  };
-  const rating = isRatingWidget(widget);
-  const props = [
-    ...(rating && layout !== "stacked" ? [`layout="${layout}"`] : []),
-    ...(rating && size !== "default" ? [`size="${size}"`] : []),
-    ...(rating && followUp !== "negative" ? [`followUp="${followUp}"`] : []),
-    ...exampleProps(options),
-    ...(submission === "custom" ? ["submit={saveFeedback}"] : []),
-  ];
-  const customSubmit =
-    submission === "custom"
-      ? `\nimport type { WidgetSubmit } from "@/components/sentimeter/feedback-system";
-
-// Implement /api/feedback in your app: validate and persist the payload there.
-const saveFeedback: WidgetSubmit = async (payload) => {
-  const response = await fetch("/api/feedback", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  if (!response.ok) throw new Error("Your feedback could not be saved.");
-};\n`
-      : "";
-
   const sourcePath = getRegistryItem(
     widget.registryName,
   ).files[0]!.target.replace(/\.tsx?$/, "");
+  const props = [
+    ...exampleProps(options),
+    ...(submission === "custom" ? ["onSubmit={saveFeedback}"] : []),
+  ];
+  const type = submissionType(widget, sourcePath);
+  const customSubmit =
+    submission === "custom"
+      ? `\n
+// Implement /api/feedback in your app: validate and store it there.
+async function saveFeedback(feedback: ${type.name}) {
+  const response = await fetch("/api/feedback", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...feedback, page: window.location.pathname }),
+  });
+  if (!response.ok) throw new Error("Your feedback could not be saved.");
+}`
+      : "";
+
   const scene = options?.scene;
-  const imports =
-    widget.componentName === "ToastFeedback"
-      ? "ToastFeedback, reportProblem"
-      : widget.componentName;
+  const names = [
+    widget.componentName,
+    ...(widget.componentName === "ToastFeedback" ? ["reportProblem"] : []),
+    ...(submission === "custom" && type.from === `@/${sourcePath}`
+      ? [`type ${type.name}`]
+      : []),
+  ];
+  const typeImport =
+    submission === "custom" && type.from !== `@/${sourcePath}`
+      ? `\nimport type { ${type.name} } from "${type.from}";`
+      : "";
   const helper =
     scene === "fetch"
       ? `\n
@@ -375,7 +359,7 @@ async function saveSettings() {
 
   return `"use client";
 
-import { ${imports} } from "@/${sourcePath}";${customSubmit}${helper}
+import { ${names.join(", ")} } from "@/${sourcePath}";${typeImport}${customSubmit}${helper}
 
 export function FeedbackExample() {
   return (
@@ -435,287 +419,70 @@ ${article.paragraphs.map((paragraph) => `        <p>\n          ${paragraph}\n  
   return element(componentName, props, 4);
 }
 
-export function getCompoundSnippet(widget: WidgetDocConfig) {
-  if (!isRatingWidget(widget)) return getUsageSnippet(widget);
-  const ratingVariant = widget.preview === "star" ? "stars" : widget.preview;
-  const title =
-    widget.preview === "nps"
-      ? "How likely are you to recommend us?"
-      : "How was your experience?";
-  const placeholder =
-    widget.preview === "nps"
-      ? "What would make it better?"
-      : "What went wrong?";
-  return `"use client";
+const row = (
+  prop: string,
+  type: string,
+  defaultValue: string,
+  description: string,
+): WidgetDocRow => ({ prop, type, defaultValue, description });
 
-import {
-  FeedbackDescription, FeedbackFooter, FeedbackInput, FeedbackRating,
-  FeedbackResponse, FeedbackTitle, FeedbackWidget,
-} from "@/components/sentimeter/feedback-system";
+const classNameRow = row(
+  "className",
+  "string",
+  "-",
+  "Additional class names applied to the root.",
+);
 
-export function FeedbackExample() {
-  return (
-    <FeedbackWidget widgetType="${widget.preview}" followUp="negative">
-      <div data-slot="feedback-header" className="flex flex-col gap-1">
-        <FeedbackTitle>${title}</FeedbackTitle>
-        <FeedbackDescription>Your feedback helps us improve.</FeedbackDescription>
-      </div>
-      <FeedbackResponse>
-        <FeedbackRating variant="${ratingVariant}" />
-        <FeedbackInput placeholder="${placeholder}" />
-      </FeedbackResponse>
-      <FeedbackFooter submitLabel="Send" />
-    </FeedbackWidget>
-  );
-}`;
-}
-
-const sharedProps: WidgetDocRow[] = [
-  {
-    prop: "location",
-    type: "string",
-    defaultValue: '"/"',
-    description: "Stable route or identifier included in the submit payload.",
-  },
-  {
-    prop: "disabled",
-    type: "boolean",
-    defaultValue: "false",
-    description: "Disables selection and submission interactions.",
-  },
-  {
-    prop: "className",
-    type: "string",
-    defaultValue: "-",
-    description: "Additional class names applied to the root widget.",
-  },
-  {
-    prop: "style",
-    type: "FeedbackStyle",
-    defaultValue: "-",
-    description:
-      "Inline styles and typed --feedback-* token overrides, scoped to this widget. No global theme changes.",
-  },
-  {
-    prop: "layout",
-    type: '"stacked" | "inline"',
-    defaultValue: '"stacked"',
-    description:
-      "Stacked is the card. Inline is a one-line bar that opens after a choice and collapses when done; it shows the title but not the description.",
-  },
-  {
-    prop: "title",
-    type: "ReactNode",
-    defaultValue: '"Rate your experience" / "Was this helpful?"',
-    description: "Main heading rendered above the rating control.",
-  },
-  {
-    prop: "description",
-    type: "ReactNode",
-    defaultValue: "-",
-    description: "Optional supporting text below the title.",
-  },
-  {
-    prop: "followUp",
-    type: '"negative" | "always" | "never"',
-    defaultValue: '"negative"',
-    description:
-      '"negative" asks for optional text after a negative pick; "always" asks after every pick; "never" sends every pick at once. Otherwise a pick without a note waits for Send.',
-  },
-  {
-    prop: "submitLabel",
-    type: "string",
-    defaultValue: '"Send"',
-    description: "Label used for the submit action.",
-  },
-  {
-    prop: "showCancel",
-    type: "boolean",
-    defaultValue: "true",
-    description:
-      "Shows Cancel beside Send during follow-up. Cancel clears the unsent choice and comment.",
-  },
-  {
-    prop: "cancelLabel",
-    type: "string",
-    defaultValue: '"Cancel"',
-    description: "Label used for the Cancel action.",
-  },
-  {
-    prop: "thankYouMessage",
-    type: "ReactNode",
-    defaultValue: "Fits the outcome",
-    description:
-      'Persistent message shown after a successful submission, such as "Glad it worked!" or "Thanks, we\'ll look into it." after a note. In the stacked card it replaces the whole card at its idle height.',
-  },
-  {
-    prop: "thankYouDescription",
-    type: "ReactNode",
-    defaultValue: "Fits the outcome",
-    description:
-      'Quieter line under the thank-you in the stacked card, such as "Your note went straight to the team."',
-  },
-  {
-    prop: "size",
-    type: '"sm" | "default" | "md" | "lg"',
-    defaultValue: '"default"',
-    description: "Controls the overall widget scale.",
-  },
-  {
-    prop: "closeButton",
-    type: "boolean",
-    defaultValue: "false",
-    description: "Shows a close button that dismisses the whole widget.",
-  },
-  {
-    prop: "submit",
-    type: "WidgetSubmit<RatingPayload>",
-    defaultValue: "-",
-    description:
-      "Custom async handler receiving widgetType, value, optional text, and location. Without a handler, submission completes locally.",
-  },
-  {
-    prop: "onSelect",
-    type: "(value: number) => void",
-    defaultValue: "-",
-    description: "Fires when a rating is selected.",
-  },
-  {
-    prop: "onStateChange",
-    type: "(state: WidgetState) => void",
-    defaultValue: "-",
-    description: "Called when the widget machine changes state.",
-  },
-  {
-    prop: "onSubmitStart",
-    type: "(payload: RatingPayload) => void",
-    defaultValue: "-",
-    description: "Fires right before submission begins.",
-  },
-  {
-    prop: "onSubmitSuccess",
-    type: "(payload: RatingPayload) => void",
-    defaultValue: "-",
-    description: "Fires after a successful submission.",
-  },
-  {
-    prop: "onSubmitError",
-    type: "(error: unknown, payload: RatingPayload) => void",
-    defaultValue: "-",
-    description:
-      "Fires with the original thrown error and payload when submission fails.",
-  },
-  {
-    prop: "onReset",
-    type: "() => void",
-    defaultValue: "-",
-    description: "Fires when Cancel clears an unsent choice.",
-  },
-  {
-    prop: "onCancel",
-    type: "() => void",
-    defaultValue: "-",
-    description: "Fires when the close button dismisses the widget.",
-  },
-];
-
-function propsForTitle(title: string) {
-  return sharedProps.map((row) =>
-    row.prop === "title"
-      ? {
-          ...row,
-          defaultValue: JSON.stringify(title),
-        }
-      : row,
-  );
-}
-
-export const feedbackFormContextDescription =
-  "FeedbackForm collects the page URL without its query string or hash (origin and pathname), the pathname as route, browser and OS family inferred from navigator.userAgent, and window.innerWidth/innerHeight in CSS pixels. Unknown browser or OS families use Unknown. The muted line previews the route, browser, OS, and viewport after mount; context is sampled again at each submit attempt. It collects no user-agent string, versions, console errors, screenshots, or categories. Without submit, nothing is sent or stored.";
-
-export const feedbackFormCompletionDescription =
-  "Send is disabled for empty or whitespace-only text. A successful submission replaces the field with Got it. Sorry about that. and We read every message. The thank-you stays mounted. onDone fires once about 2 seconds after it appears, so a host can close its popover, dialog, or sheet. Unmounting cancels the pending callback. A failed submission retains the text and offers Try again.";
-
-export const surveyOptionsDescription =
-  "Pass options as readonly { label: string, value: string, notePlaceholder?: string } pairs with unique values. Defaults are Too expensive (too-expensive), Something didn't work (not-working), Missing a feature I need (missing-feature), Switching to another tool (switching), and Other (other). Each reason opens an optional note: What would make it worth the price?, What didn't work?, What's missing?, What are you switching to?, or Tell us more. Screen readers hear each prompt followed by (optional). Set notePlaceholder on a reason to replace its prompt; custom reasons default to Tell us more.";
-
-export const surveyCompletionDescription =
-  "Pick one reason, then optionally add a note. Changing the reason clears the previous note. Send stays disabled until a reason is picked. Skip calls onSkip without submitting, resetting, or showing a thank-you; the host decides whether to dismiss its container. Skip appears only when onSkip is passed, works before or after a pick, and is disabled while submitting. Send includes the chosen reason value and any non-empty trimmed note. Success shows Thanks for telling us. persistently; onDone fires once about 2 seconds later. Unmounting cancels the pending callback. Errors retain the selected reason and note for retry. Survey collects no page or device context.";
-
-type Payload =
-  "FormPayload" | "SurveyPayload" | "ResponsePayload" | "SelectionPayload";
-
-const submissionRows = [
-  "onStateChange",
-  "onSubmitStart",
-  "onSubmitSuccess",
-  "onSubmitError",
-];
-
-function sharedRows(
-  names: string[],
-  payload: Payload,
-  descriptions: Record<string, string> = {},
-) {
-  return sharedProps
-    .filter((row) => names.includes(row.prop))
-    .map((row) => ({
-      ...row,
-      type: row.type.replace("RatingPayload", payload),
-      description: descriptions[row.prop] ?? row.description,
-    }));
-}
-
-const formProps = (payload: "FormPayload" | "SurveyPayload") =>
-  sharedRows(
-    [
-      "location",
-      "disabled",
-      "className",
-      "style",
-      "submitLabel",
-      ...submissionRows,
-    ],
-    payload,
-  );
+const formGuide: WidgetGuide = {
+  payload:
+    'onSubmit receives the feedback primitive\'s { value, label, tone, note, choices }: value is "bug", "idea" or "other", and note is the trimmed text. Throw to show the error and Retry.',
+  behavior: [
+    "The card asks for a kind first: Bug, Idea or Other. The note is always open, and its prompt follows the pick: What happened, and what did you expect? for a bug, What would make it better? for an idea. Send waits for a pick and some text.",
+    "While sending, the card locks and Send shows a spinner. If onSubmit throws, the error appears under the note and Send becomes Retry; the text is kept. After a successful send, Got it. We read every message. replaces the card. With onClose, a close button sits in the corner, for a popover, dialog or toast; it waits while a report is sending.",
+  ],
+  composition:
+    "Feedback Form is a pattern: one file, built from the feedback primitive's parts (FeedbackChoices with words, an always-open FeedbackNote, FeedbackSend and FeedbackThanks). Edit the words, prompts or thank-you in the file itself.",
+  accessibility:
+    "The kinds are native radios in a radiogroup named by the title. The note is named Note and its prompt follows the pick. Every target is at least 44px tall, and the card fits a 288px container.",
+};
 
 const responseGuide: WidgetGuide = {
   payload:
-    'The submit payload is { widgetType: "response", location: string, value: 0 | 1, responseId?: string, reason?: string, text?: string }. Good is 1 and Bad is 0. reason and text come only with Bad; text is trimmed and omitted when empty.',
+    "onSubmit receives { helpful: boolean, reasons: string[], note: string, responseId?: string }. Thumbs up sends helpful: true with no reasons; thumbs down sends helpful: false with the reasons in the order they were picked and the trimmed note.",
   behavior: [
-    "Good sends at once. Bad opens What went wrong? with the reasons as toggles and an optional Tell us more note; Send stays disabled until a reason is picked or a note is typed. Cancel clears the unsent vote and returns focus to Bad.",
-    "After success only the chosen thumb stays, beside Thanks for the feedback, and the vote is final. A failed Good shows Couldn't send. Pick again to retry. A failed Bad keeps the reason and note and offers Try again.",
+    "Thumbs up sends at once and shows Thanks for the feedback. Thumbs down sends nothing yet: the bar opens What went wrong? with the reasons as chips, several of which can be picked, and an optional note. Send waits for a reason; Cancel goes back to the thumbs.",
+    "While sending, the bar locks and shows a spinner. If onSubmit throws, the error appears with Retry, and the reasons and note are kept.",
   ],
   composition:
-    "Response Feedback has no card, layout, or follow-up options. The thumbs are 32px icons with a 44px hit area, sized to sit beside your own Copy and Regenerate buttons. The reason panel uses the shared surface, response well, and Cancel and Send pair.",
+    "Response Feedback is a pattern built from the feedback primitive's inline bar: FeedbackThumbs with submitOnPick, then FeedbackOptions as chips with a note. It sits under your answer beside your own Copy and Regenerate buttons, and wraps its chips in a narrow chat column.",
   accessibility:
-    "The thumbs sit in a group named Rate this response, are named Good response and Bad response, and use aria-pressed. Opening the reason panel moves focus to the first reason; reasons are toggle buttons with aria-pressed.",
+    "The thumbs are native radios named Yes and No in a group named by the question. Thumbs down moves focus to the first reason; Cancel returns it to thumbs down. Reasons are checkboxes, and every target is at least 44px tall.",
 };
 
 const toastGuide: WidgetGuide = {
   payload:
-    'The form\'s submit payload is { widgetType: "form", location: string, text: string, context?: { url: string, route: string, browser: string, os: string, viewport: { width: number, height: number } }, error?: { name: string, message: string } }. error comes from reportProblem(error): an Error sends its name and message (up to 300 characters); any other value is sent as name Error with its text. A toast raised by dead clicks attaches no error.',
+    "onSubmit receives the Feedback Form's { value, label, tone, note, choices }, plus error?: { name: string, message: string }. error comes from reportProblem(error): an Error sends its name and message (up to 300 characters); any other value is sent as name Error with its text. A toast raised by dead clicks attaches no error.",
   behavior: [
     "Mount ToastFeedback once, near your app root. Call reportProblem(error?) from anywhere after a failed request or action. With detectDeadClicks on, three clicks within one second on the same thing that does nothing also raise it; clicks on links, buttons, fields, and the toast don't count.",
-    "The toast appears at most once per browser session, tracked in sessionStorage under sentimeter:toast-feedback-shown; without storage, once per page load. It asks Something not working? with Tell us and Dismiss. Tell us opens the Feedback Form with the error attached. Escape, Dismiss, or Close feedback hides it and returns focus to where the user was. A report still sending stays open so a failure can be retried; after Got it. Sorry about that. the form closes about 2 seconds later.",
+    "The toast appears at most once per browser session, tracked in sessionStorage under sentimeter:toast-feedback-shown; without storage, once per page load. It asks Something not working? with Tell us and Dismiss. Tell us opens the Feedback Form card with Bug picked and the error attached. Escape, Dismiss, or Close feedback hides it and returns focus to where the person was. A report still sending stays open so a failure can be retried; after the thank-you, the card closes about 2 seconds later.",
   ],
   composition:
-    "The toast and the form sit in a fixed container 16px from the bottom right, 23rem wide from the sm breakpoint and full width with 16px insets below it. The toast is one row on the shared surface; the form is the Feedback Form card with a close button.",
+    "The toast and the card sit in a fixed container 16px from the bottom right, 21rem wide from the sm breakpoint and full width with 16px insets below it. The toast is one row on the feedback card's quiet surface; the card is the Feedback Form pattern, installed with it.",
   accessibility:
-    "The toast row is a polite status, so screen readers hear it without focus moving. Tell us moves focus to the form's text field. Dismiss and Close feedback are named icon buttons with 44px hit areas, and Escape closes either state.",
+    "The toast row is a polite status, so screen readers hear it without focus moving. Tell us moves focus to the note. Dismiss and Close feedback are named icon buttons with 44px hit areas, and Escape closes either state.",
 };
 
 const selectionGuide: WidgetGuide = {
   payload:
-    'The submit payload is { widgetType: "selection", location: string, kind: "edit" | "report", quote: string, text?: string }. The quote is the selected text with whitespace collapsed, cut to 1000 characters. text is trimmed and omitted when empty.',
+    'onSubmit receives { kind: "edit" | "report", quote: string, note: string }. The quote is the selected text with whitespace collapsed, cut to 1000 characters; note is trimmed and empty when skipped.',
   behavior: [
-    "Select text inside the wrapped content and a toolbar with Suggest edit and Report appears above it, or below it on touch screens, where the system menu sits above. Selections that leave the content, or sit in fields, editable regions, or the widget itself, are ignored. Pressing a toolbar button keeps the selection.",
-    "Both actions open a panel with the quote. Suggest edit asks for a Suggested change and needs text before Send; Report asks What's wrong? and the note is optional. Cancel or Escape closes without sending. Success shows Thanks. We'll take a look. and closes about 2 seconds later. A request still sending keeps the panel open, and a failure keeps the note for Try again.",
+    "Select text inside the wrapped content and a bar with Suggest edit and Report appears above it, or below it on touch screens, where the system menu sits above. Selections that leave the content, or sit in fields, editable regions, or the widget itself, are ignored. Pressing a bar button keeps the selection.",
+    "Both actions open the feedback card with the quote attached above the note. Suggest edit needs a suggestion before Send; a report's note is optional. Cancel or Escape closes without sending. Success shows Thanks. We'll take a look. and closes about 2 seconds later. A request still sending keeps the card open, and a failure keeps the note for Retry.",
   ],
   composition:
-    "The toolbar and panel open as a manual popover in the browser's top layer, so a host's overflow or stacking can't clip them, while they stay inside the wrapper in the DOM for modals and focus traps. The panel is up to 20rem wide and keeps 8px from the viewport edges.",
+    "The bar and card open as a manual popover in the browser's top layer, so a host's overflow or stacking can't clip them, while they stay inside the wrapper in the DOM for modals and focus traps. The card is the feedback primitive's card, up to 21rem wide, 8px from the viewport edges; its title, quote and note share the card's 12px edge.",
   accessibility:
-    "The toolbar has role toolbar and is named Feedback on selection. The panel is a dialog named by the chosen action, and opening it moves focus to its text field. Closing returns focus to where it was, or to the wrapper.",
+    "The bar has role toolbar and is named Feedback on selection. The card is a dialog named by the chosen action, and opening it moves focus to the note. Closing returns focus to where it was, or to the wrapper.",
 };
 
 const widgetDefinitions: Record<
@@ -733,11 +500,7 @@ const widgetDefinitions: Record<
     preview: "emoji",
     componentName: "Feedback",
     examples: [],
-    example: {
-      layout: "stacked",
-      size: "default",
-      followUp: "negative",
-    },
+    example: { layout: "stacked" },
     props: [],
     primitive: primitiveDocs("faces"),
   },
@@ -752,11 +515,7 @@ const widgetDefinitions: Record<
     preview: "thumbs",
     componentName: "Feedback",
     examples: [],
-    example: {
-      layout: "stacked",
-      size: "default",
-      followUp: "negative",
-    },
+    example: { layout: "stacked" },
     props: [],
     primitive: primitiveDocs("thumbs"),
   },
@@ -771,11 +530,7 @@ const widgetDefinitions: Record<
     preview: "star",
     componentName: "Feedback",
     examples: [],
-    example: {
-      layout: "stacked",
-      size: "default",
-      followUp: "negative",
-    },
+    example: { layout: "stacked" },
     props: [],
     primitive: primitiveDocs("stars"),
   },
@@ -783,44 +538,22 @@ const widgetDefinitions: Record<
     slug: "nps",
     name: "NPS",
     description:
-      "An NPS survey component (0–10) for React and shadcn/ui. People answer in words first, then pick a score from that range. Scores of 0–6 ask what would make it better.",
-    registryName: "nps",
+      "An NPS survey component (0–10) for React and shadcn/ui, built from the same parts as Emoji Feedback. Every score opens a note whose prompt follows the score. One file in components/ui.",
+    registryName: "feedback",
     tabLabel: "NPS",
     icon: "nps",
     preview: "nps",
-    componentName: "NpsScore",
-    examples: [
-      {
-        id: "always",
-        title: "A note after every score",
-        description: "Promoters get the note box too.",
-        props: { followUp: "always" },
-      },
-      {
-        id: "never",
-        title: "Send every score at once",
-        description: "No note box. Each score sends straight away.",
-        props: { followUp: "never" },
-      },
-      {
-        id: "question",
-        title: "Your own question",
-        description: "Name your product in the question.",
-        props: { title: "How likely are you to recommend Acme to a teammate?" },
-      },
-    ],
-    example: {
-      layout: "stacked",
-      size: "default",
-      followUp: "negative",
-    },
-    props: propsForTitle("How likely are you to recommend us?"),
+    componentName: "Feedback",
+    examples: [],
+    example: { layout: "stacked" },
+    props: [],
+    primitive: npsDocs(),
   },
   "feedback-form": {
     slug: "feedback-form",
     name: "Feedback Form",
     description:
-      "A feedback form for React and shadcn/ui. One text box, with the page, browser and screen size attached.",
+      "A feedback form pattern for React and shadcn/ui: Bug, Idea or Other, then a note. Built from the feedback primitive's parts.",
     registryName: "feedback-form",
     tabLabel: "Form",
     icon: "emoji",
@@ -830,141 +563,79 @@ const widgetDefinitions: Record<
       {
         id: "bug",
         title: "A bug report",
-        description: "Change the title and the hint in the text box.",
+        description:
+          "Start with Bug picked, and change the title and the note's prompt.",
         props: {
           title: "Report a bug",
           placeholder: "What did you expect to happen?",
+          defaultKind: "bug",
         },
       },
     ],
-    example: {
-      layout: "stacked",
-      size: "default",
-      followUp: "negative",
-    },
+    example: { layout: "stacked" },
     props: [
-      ...formProps("FormPayload"),
-      {
-        prop: "title",
-        type: "string",
-        defaultValue: '"What happened?"',
-        description: "Heading above the text field.",
-      },
-      {
-        prop: "placeholder",
-        type: "string",
-        defaultValue: '"Tell us what went wrong or what you expected…"',
-        description: "Hint inside the named text field.",
-      },
-      {
-        prop: "thankYouMessage",
-        type: "ReactNode",
-        defaultValue: '"Got it. Sorry about that."',
-        description:
-          "Persistent confirmation, followed by We read every message.",
-      },
-      {
-        prop: "submit",
-        type: "WidgetSubmit<FormPayload>",
-        defaultValue: "-",
-        description:
-          "Async handler receiving widgetType: form, location, trimmed text, and context. Without it, completion is local.",
-      },
-      {
-        prop: "onDone",
-        type: "() => void",
-        defaultValue: "-",
-        description:
-          "Fires once about 2 seconds after confirmation appears. Hosts can close their container; unmounting cancels the callback.",
-      },
+      row(
+        "onSubmit",
+        "(feedback: FeedbackSubmission) => void | Promise<void>",
+        "-",
+        'Saves { value, label, tone, note, choices }: value is "bug", "idea" or "other". Throw to show the error and Retry. Without it, nothing is sent or stored.',
+      ),
+      row("title", "ReactNode", '"Send feedback"', "Heading above the kinds."),
+      row(
+        "placeholder",
+        "string",
+        "Follows the pick",
+        "Replaces the note's prompt, which otherwise follows Bug, Idea or Other.",
+      ),
+      row(
+        "defaultKind",
+        '"bug" | "idea" | "other"',
+        "-",
+        "Starts with a kind already picked.",
+      ),
+      row(
+        "onClose",
+        "() => void",
+        "-",
+        "Shows a close button in the corner, for a popover, dialog or toast.",
+      ),
+      row(
+        "thanks",
+        "ReactNode",
+        '"Got it. We read every message."',
+        "Shown after a successful send.",
+      ),
+      row(
+        "autoFocus",
+        "boolean",
+        "false",
+        "Focuses the note when the card appears.",
+      ),
+      row("disabled", "boolean", "false", "Locks the card."),
+      classNameRow,
     ],
+    guide: formGuide,
   },
   survey: {
     slug: "survey",
     name: "Survey",
     description:
-      "A one-question survey for React and shadcn/ui. Users pick a reason, then add an optional note.",
+      "A multi-step survey component for React and shadcn/ui. One question at a time in one card, built from the feedback parts, saved together at Finish. One file in components/ui.",
     registryName: "survey",
     tabLabel: "Survey",
     icon: "emoji",
     preview: "survey",
     componentName: "Survey",
-    examples: [
-      {
-        id: "reasons",
-        title: "Your own reasons",
-        description:
-          "Pass the reasons that fit your question. Each one opens an optional note.",
-        props: {
-          title: "Why are you downgrading?",
-          options: [
-            { label: "Too expensive", value: "price" },
-            { label: "I only needed it once", value: "one-off" },
-            { label: "Missing an integration", value: "integration" },
-            { label: "Other", value: "other" },
-          ],
-        },
-      },
-    ],
-    example: {
-      layout: "stacked",
-      size: "default",
-      followUp: "negative",
-    },
-    props: [
-      ...formProps("SurveyPayload"),
-      {
-        prop: "title",
-        type: "string",
-        defaultValue: '"Why are you leaving?"',
-        description: "Question naming the reason group.",
-      },
-      {
-        prop: "description",
-        type: "string",
-        defaultValue: '"One click helps us improve."',
-        description: "Supporting text below the question.",
-      },
-      {
-        prop: "options",
-        type: "readonly SurveyOption[]",
-        defaultValue: "Five cancellation reasons",
-        description: surveyOptionsDescription,
-      },
-      {
-        prop: "thankYouMessage",
-        type: "ReactNode",
-        defaultValue: '"Thanks for telling us."',
-        description: "Persistent confirmation after Send succeeds.",
-      },
-      {
-        prop: "submit",
-        type: "WidgetSubmit<SurveyPayload>",
-        defaultValue: "-",
-        description:
-          "Async handler receiving widgetType: survey, location, the chosen string value, and optional trimmed text. Without it, completion is local.",
-      },
-      {
-        prop: "onSkip",
-        type: "() => void",
-        defaultValue: "-",
-        description:
-          "Called by Skip before or after a pick. Does not submit, reset, or show confirmation. The host owns dismissal.",
-      },
-      {
-        prop: "onDone",
-        type: "() => void",
-        defaultValue: "-",
-        description:
-          "Fires once about 2 seconds after confirmation appears. Unmounting cancels the callback.",
-      },
-    ],
+    examples: [],
+    example: { layout: "stacked" },
+    props: [],
+    primitive: surveyDocs(),
   },
   "response-feedback": {
     slug: "response-feedback",
     name: "Response Feedback",
     description:
-      "Thumbs up/down for AI and chat answers, for React and shadcn/ui. Good sends at once; Bad asks for a reason.",
+      "Thumbs up/down for AI and chat answers, for React and shadcn/ui. Thumbs up sends at once; thumbs down asks why with reason chips.",
     registryName: "response-feedback",
     tabLabel: "Response",
     icon: "thumbs",
@@ -975,7 +646,7 @@ const widgetDefinitions: Record<
         id: "reasons",
         title: "Your own reasons",
         description:
-          "Pass the reasons that fit your answers. Bad shows them as toggles above the note.",
+          "Pass the reasons that fit your answers. Thumbs down shows them as chips above the note.",
         props: {
           reasons: ["Wrong answer", "Out of date", "Missing a source", "Other"],
         },
@@ -988,37 +659,34 @@ const widgetDefinitions: Record<
         props: { responseId: "msg_42" },
       },
     ],
-    example: {
-      layout: "stacked",
-      size: "default",
-      followUp: "negative",
-    },
+    example: { layout: "stacked" },
     props: [
-      ...sharedRows(
-        ["location", "disabled", "className", "style", ...submissionRows],
-        "ResponsePayload",
+      row(
+        "onSubmit",
+        "(feedback: ResponseFeedbackSubmission) => void | Promise<void>",
+        "-",
+        "Saves { helpful, reasons, note, responseId }. Throw to show the error and Retry. Without it, nothing is sent or stored.",
       ),
-      {
-        prop: "responseId",
-        type: "string",
-        defaultValue: "-",
-        description:
-          "Your id for the answer, sent with the vote as responseId.",
-      },
-      {
-        prop: "reasons",
-        type: "readonly string[]",
-        defaultValue: "Five reasons",
-        description:
-          "Toggles offered after Bad; one can be picked. Defaults are Not accurate, Didn't follow instructions, Too long, Unsafe, and Other.",
-      },
-      {
-        prop: "submit",
-        type: "WidgetSubmit<ResponsePayload>",
-        defaultValue: "-",
-        description:
-          "Async handler receiving widgetType: response, location, value (1 for Good, 0 for Bad), and responseId, reason, and trimmed text when present. Without it, completion is local.",
-      },
+      row(
+        "responseId",
+        "string",
+        "-",
+        "Your id for the answer, sent with the vote as responseId.",
+      ),
+      row(
+        "question",
+        "string",
+        '"Was this helpful?"',
+        "The question beside the thumbs.",
+      ),
+      row(
+        "reasons",
+        "readonly string[]",
+        "Five reasons",
+        "Chips offered after thumbs down; several can be picked. Defaults are Not accurate, Didn’t follow instructions, Too long, Unsafe, and Other.",
+      ),
+      row("disabled", "boolean", "false", "Locks the thumbs and reasons."),
+      classNameRow,
     ],
     guide: responseGuide,
   },
@@ -1026,7 +694,7 @@ const widgetDefinitions: Record<
     slug: "toast-feedback",
     name: "Toast Feedback",
     description:
-      "A once-per-session toast for React and shadcn/ui. After a failure it asks “Something not working?” and opens the Feedback Form with the error attached.",
+      "A once-per-session toast for React and shadcn/ui. After a failure it asks “Something not working?” and opens the Feedback Form card with the error attached.",
     registryName: "toast-feedback",
     tabLabel: "Toast",
     icon: "emoji",
@@ -1054,71 +722,50 @@ const widgetDefinitions: Record<
         props: { message: "Did something go wrong?", actionLabel: "Report it" },
       },
     ],
-    example: {
-      layout: "stacked",
-      size: "default",
-      followUp: "negative",
-    },
+    example: { layout: "stacked" },
     props: [
-      ...sharedRows(
-        [
-          "location",
-          "disabled",
-          "className",
-          "style",
-          "submitLabel",
-          ...submissionRows,
-        ],
-        "FormPayload",
-        {
-          className: "Additional class names applied to the toast container.",
-        },
+      row(
+        "onSubmit",
+        "(feedback: ToastFeedbackSubmission) => void | Promise<void>",
+        "-",
+        "Saves the Feedback Form's { value, label, tone, note, choices } plus the reported error. Throw to show the error and Retry. Without it, nothing is sent or stored.",
       ),
-      {
-        prop: "detectDeadClicks",
-        type: "boolean",
-        defaultValue: "true",
-        description:
-          "Offers the toast after three clicks within one second on the same spot that does nothing. Clicks on links, buttons, fields, and the toast don't count.",
-      },
-      {
-        prop: "message",
-        type: "string",
-        defaultValue: '"Something not working?"',
-        description: "Question shown in the toast.",
-      },
-      {
-        prop: "actionLabel",
-        type: "string",
-        defaultValue: '"Tell us"',
-        description: "Button in the toast that opens the Feedback Form.",
-      },
-      {
-        prop: "title",
-        type: "string",
-        defaultValue: '"What happened?"',
-        description: "Heading above the form's text field.",
-      },
-      {
-        prop: "placeholder",
-        type: "string",
-        defaultValue: '"Tell us what went wrong or what you expected…"',
-        description: "Hint inside the named text field.",
-      },
-      {
-        prop: "thankYouMessage",
-        type: "ReactNode",
-        defaultValue: '"Got it. Sorry about that."',
-        description:
-          "Confirmation, followed by We read every message. The form closes about 2 seconds later.",
-      },
-      {
-        prop: "submit",
-        type: "WidgetSubmit<FormPayload>",
-        defaultValue: "-",
-        description:
-          "Async handler receiving widgetType: form, location, trimmed text, context, and the reported error's name and message. Without it, completion is local.",
-      },
+      row(
+        "detectDeadClicks",
+        "boolean",
+        "true",
+        "Offers the toast after three clicks within one second on the same spot that does nothing. Clicks on links, buttons, fields, and the toast don't count.",
+      ),
+      row(
+        "message",
+        "string",
+        '"Something not working?"',
+        "Question shown in the toast.",
+      ),
+      row(
+        "actionLabel",
+        "string",
+        '"Tell us"',
+        "Button in the toast that opens the card.",
+      ),
+      row(
+        "title",
+        "string",
+        '"What happened?"',
+        "The card's title once the toast opens it.",
+      ),
+      row(
+        "placeholder",
+        "string",
+        "Follows the pick",
+        "Replaces the note's prompt in the card.",
+      ),
+      row(
+        "className",
+        "string",
+        "-",
+        "Additional class names applied to the toast container.",
+      ),
     ],
     guide: toastGuide,
   },
@@ -1136,7 +783,7 @@ const widgetDefinitions: Record<
       {
         id: "labels",
         title: "Your own labels",
-        description: "Rename the two toolbar actions.",
+        description: "Rename the two actions on the bar.",
         props: { editLabel: "Suggest a fix", reportLabel: "Flag" },
       },
       {
@@ -1147,57 +794,50 @@ const widgetDefinitions: Record<
         props: { scene: "article" },
       },
     ],
-    example: {
-      layout: "stacked",
-      size: "default",
-      followUp: "negative",
-    },
+    example: { layout: "stacked" },
     props: [
-      ...sharedRows(
-        ["location", "disabled", "className", "style", ...submissionRows],
-        "SelectionPayload",
-        {
-          disabled: "Hides the toolbar and ignores new selections.",
-          className: "Additional class names applied to the wrapping element.",
-          style:
-            "Inline styles and typed --feedback-* token overrides for the toolbar and panel. No global theme changes.",
-        },
+      row(
+        "onSubmit",
+        "(feedback: SelectionFeedbackSubmission) => void | Promise<void>",
+        "-",
+        "Saves { kind, quote, note }. Throw to show the error and Retry. Without it, nothing is sent or stored.",
       ),
-      {
-        prop: "children",
-        type: "ReactNode",
-        defaultValue: "-",
-        description:
-          "Content people can select from. A selection must start and end inside it.",
-      },
-      {
-        prop: "editLabel",
-        type: "string",
-        defaultValue: '"Suggest edit"',
-        description:
-          "Toolbar action that opens a suggested change. It also names the panel.",
-      },
-      {
-        prop: "reportLabel",
-        type: "string",
-        defaultValue: '"Report"',
-        description:
-          "Toolbar action that opens a report. It also names the panel.",
-      },
-      {
-        prop: "thankYouMessage",
-        type: "ReactNode",
-        defaultValue: '"Thanks. We\'ll take a look."',
-        description:
-          "Confirmation shown before the panel closes about 2 seconds later.",
-      },
-      {
-        prop: "submit",
-        type: "WidgetSubmit<SelectionPayload>",
-        defaultValue: "-",
-        description:
-          "Async handler receiving widgetType: selection, location, kind (edit or report), the quote, and optional trimmed text. Without it, completion is local.",
-      },
+      row(
+        "children",
+        "ReactNode",
+        "-",
+        "Content people can select from. A selection must start and end inside it.",
+      ),
+      row(
+        "editLabel",
+        "string",
+        '"Suggest edit"',
+        "Bar action that opens a suggested change. It also titles the card.",
+      ),
+      row(
+        "reportLabel",
+        "string",
+        '"Report"',
+        "Bar action that opens a report. It also titles the card.",
+      ),
+      row(
+        "thanks",
+        "ReactNode",
+        '"Thanks. We’ll take a look."',
+        "Shown before the card closes about 2 seconds later.",
+      ),
+      row(
+        "disabled",
+        "boolean",
+        "false",
+        "Hides the bar and ignores new selections.",
+      ),
+      row(
+        "className",
+        "string",
+        "-",
+        "Additional class names applied to the wrapping element.",
+      ),
     ],
     guide: selectionGuide,
   },

@@ -2,6 +2,22 @@ import type { Root } from "fumadocs-core/page-tree";
 import { blockDocs } from "./block-catalog";
 import { widgetDocs } from "./widget-catalog";
 
+// Components are the primitive with one picker each, plus Survey. Patterns are
+// ready-made uses of them with copy and placement decided; their pages keep
+// their /components addresses.
+export const PATTERN_WIDGETS = new Set<string>([
+  "feedback-form",
+  "response-feedback",
+  "toast-feedback",
+  "selection-feedback",
+]);
+
+const widgetPage = (widget: (typeof widgetDocs)[number]) => ({
+  type: "page" as const,
+  name: widget.name,
+  url: `/components/${widget.slug}`,
+});
+
 export const docsTree: Root = {
   name: "Docs",
   children: [
@@ -9,16 +25,17 @@ export const docsTree: Root = {
     { type: "page", name: "All components", url: "/components" },
     { type: "page", name: "Docs", url: "/components/getting-started" },
     { type: "separator", name: "Components" },
-    ...widgetDocs.map((widget) => ({
-      type: "page" as const,
-      name: widget.name,
-      url: `/components/${widget.slug}`,
-    })),
-    { type: "separator", name: "Blocks" },
+    ...widgetDocs
+      .filter((widget) => !PATTERN_WIDGETS.has(widget.slug))
+      .map(widgetPage),
+    { type: "separator", name: "Patterns" },
+    ...widgetDocs
+      .filter((widget) => PATTERN_WIDGETS.has(widget.slug))
+      .map(widgetPage),
     ...blockDocs.map((block) => ({
       type: "page" as const,
       name: block.name,
-      url: `/components/blocks/${block.slug}`,
+      url: `/components/patterns/${block.slug}`,
     })),
   ],
 };
@@ -79,7 +96,7 @@ export const gettingStartedSections = [
     url: "#accessibility",
     depth: 2,
     content:
-      "Keyboard focus, accessible reaction names, aria-pressed, success and error announcements. Minimum container width 288px. Reaction targets stay 44px tall; NPS asks in words first, then shows at most seven 44px scores. Arrow keys move within a rating scale and choose Survey reasons. FeedbackForm attaches page and device context; Survey collects a reason and optional note.",
+      "Keyboard focus, accessible reaction names, aria-pressed, success and error announcements. Minimum container width 288px. Reaction targets stay 44px tall; the NPS scale divides the card's width evenly into eleven 44px tall scores. Arrow keys move within a rating scale, a scale and a list of options. Survey asks one question at a time and moves focus to each new step.",
   },
   {
     title: "Using an AI agent",

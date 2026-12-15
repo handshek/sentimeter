@@ -272,7 +272,7 @@ export function PopoverWidgetDemo({ common }: { common: WidgetCommon }) {
                 await common.submit?.({
                   widgetType: "emoji",
                   location: common.location,
-                  value,
+                  value: Number(value),
                   ...(note ? { text: note } : {}),
                 });
                 // A dismissed widget's submission can still finish after the
@@ -512,7 +512,7 @@ function WidgetRig({
                     const payload: WidgetPayload = {
                       widgetType: "emoji",
                       location: widgetCommon.location,
-                      value,
+                      value: Number(value),
                       ...(note ? { text: note } : {}),
                     };
                     widgetCommon.onSubmitStart(payload);

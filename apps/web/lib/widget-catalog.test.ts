@@ -3,7 +3,6 @@ import {
   getInstallCommands,
   getUsageSnippet,
   getWidgetDoc,
-  isRatingWidget,
   widgetDocs,
 } from "./widget-catalog";
 import { getAgentIndex, getWidgetMarkdown } from "./widget-markdown";
@@ -29,26 +28,15 @@ test("every launch widget has a complete, compatible registry install", () => {
   expect(emoji.shadcnDependencies).toEqual(["button", "textarea"]);
   expect(emoji.packageDependencies).toEqual([]);
 
-  for (const widget of widgetDocs.filter((doc) => !doc.primitive)) {
+  for (const widget of widgetDocs) {
     const metadata = widget.installMetadata;
-    expect(metadata.targetFiles).toContain(metadata.widgetFiles[0]!);
-    expect(metadata.targetFiles).toContain(
-      "components/sentimeter/feedback-system/core/errors.ts",
-    );
-    expect(metadata.targetFiles).toContain(
-      "components/sentimeter/feedback-system/design-system.ts",
-    );
-    expect(metadata.sharedFolder).toBe(
-      "components/sentimeter/feedback-system/",
-    );
-    expect(metadata.shadcnDependencies).toEqual([
-      "button",
-      "textarea",
-      "label",
-    ]);
-    expect(metadata.packageDependencies).toEqual(["lucide-react"]);
+    expect(metadata.targetFiles).toContain("components/ui/feedback.tsx");
+    expect(
+      metadata.targetFiles.some((path) => path.includes("feedback-system")),
+    ).toBe(false);
+    expect(metadata.shadcnDependencies).toEqual(["button", "textarea"]);
     expect(getInstallCommands(widget.registryName).bun).toBe(
-      `bunx shadcn@latest add "${REGISTRY_URL}/r/${widget.slug}.json"`,
+      `bunx shadcn@latest add "${REGISTRY_URL}/r/${widget.registryName}.json"`,
     );
   }
   expect(getWidgetDoc("not-a-widget")).toBeUndefined();
@@ -66,37 +54,29 @@ test("install metadata names each widget's own file, plus the Feedback Form that
     "emoji-feedback": ["components/ui/feedback.tsx"],
     "like-dislike": ["components/ui/feedback.tsx"],
     "star-rating": ["components/ui/feedback.tsx"],
-    nps: ["components/sentimeter/nps-score.tsx"],
-    "feedback-form": ["components/sentimeter/feedback-form.tsx"],
-    survey: ["components/sentimeter/survey.tsx"],
-    "response-feedback": ["components/sentimeter/response-feedback.tsx"],
-    "toast-feedback": [
-      "components/sentimeter/toast-feedback.tsx",
-      "components/sentimeter/feedback-form.tsx",
+    nps: ["components/ui/feedback.tsx"],
+    "feedback-form": [
+      "components/sentimeter/blocks/feedback-form.tsx",
+      "components/ui/feedback.tsx",
     ],
-    "selection-feedback": ["components/sentimeter/selection-feedback.tsx"],
+    survey: ["components/ui/survey.tsx", "components/ui/feedback.tsx"],
+    "response-feedback": [
+      "components/sentimeter/blocks/response-feedback.tsx",
+      "components/ui/feedback.tsx",
+    ],
+    "toast-feedback": [
+      "components/sentimeter/blocks/toast-feedback.tsx",
+      "components/sentimeter/blocks/feedback-form.tsx",
+      "components/ui/feedback.tsx",
+    ],
+    "selection-feedback": [
+      "components/sentimeter/blocks/selection-feedback.tsx",
+      "components/ui/feedback.tsx",
+    ],
   });
 });
 
-test("generated examples keep submission options and stay free of hosted details", () => {
-  expect(
-    Object.fromEntries(
-      widgetDocs.map((widget) => [
-        widget.slug,
-        getUsageSnippet(widget).includes('layout="inline"'),
-      ]),
-    ),
-  ).toEqual({
-    "emoji-feedback": false,
-    "like-dislike": false,
-    "star-rating": false,
-    nps: false,
-    "feedback-form": false,
-    survey: false,
-    "response-feedback": false,
-    "toast-feedback": false,
-    "selection-feedback": false,
-  });
+test("block examples save through onSubmit and stay free of hosted details", () => {
   expect(getWidgetMarkdown(getWidgetDoc("like-dislike")!)).toContain(
     "<FeedbackThumbs />",
   );
@@ -104,37 +84,32 @@ test("generated examples keep submission options and stay free of hosted details
     "<FeedbackStars />",
   );
   for (const widget of widgetDocs) {
-    const example = getUsageSnippet(
-      widget,
-      { layout: "inline", followUp: "always", size: "lg" },
-      "custom",
-    );
-    if (!isRatingWidget(widget)) {
-      expect(example).not.toContain("layout=");
-      expect(example).not.toContain("followUp=");
-      expect(example).not.toContain("size=");
-    } else {
-      expect(example).toContain('layout="inline"');
-      expect(example).toContain('followUp="always"');
-      expect(example).toContain('size="lg"');
-    }
-    expect(example).not.toContain("autoHide");
-    expect(example).toContain("submit={saveFeedback}");
     const markdown = getWidgetMarkdown(widget);
     expect(markdown).not.toContain("apiKey");
     expect(markdown).not.toContain("/dashboard");
     expect(markdown).not.toContain("Hosted Analytics");
-    expect(widget.props.map((row) => row.prop)).not.toContain("endpoint");
+    expect(markdown).not.toContain("feedback-system");
+    if (widget.primitive) continue;
+    const example = getUsageSnippet(widget, undefined, "custom");
+    expect(example).toContain("onSubmit={saveFeedback}");
+    expect(example).toContain("async function saveFeedback(feedback: ");
+    expect(example).not.toContain("submit={");
+    expect(widget.props.map((row) => row.prop)).toContain("onSubmit");
   }
 });
 
-test("NPS docs connect the public item to its source and launch behavior", () => {
+test("NPS docs point at the feedback primitive with a score-led note", () => {
   const nps = getWidgetDoc("nps")!;
-  expect(nps.componentName).toBe("NpsScore");
-  expect(nps.example.followUp).toBe("negative");
-  const example = getUsageSnippet(nps);
-  expect(example).toContain("@/components/sentimeter/nps-score");
-  expect(getWidgetMarkdown(nps)).toContain("NPS 0–6");
+  expect(nps.registryName).toBe("feedback");
+  expect(nps.componentName).toBe("Feedback");
+  const preview = nps.primitive!.previewCode.card;
+  expect(preview).toContain("<FeedbackScale />");
+  expect(preview).toContain("What would make it a 10?");
+  expect(preview).toContain("What do you love most?");
+  expect(nps.primitive!.previewCode.inline).toBeUndefined();
+  const markdown = getWidgetMarkdown(nps);
+  expect(markdown).toContain("tone is negative for 0–6");
+  expect(markdown).not.toContain("a face is picked");
   expect(getAgentIndex()).toContain("/components/nps/markdown");
   expect(docsTree.children).toContainEqual({
     type: "page",
@@ -143,47 +118,31 @@ test("NPS docs connect the public item to its source and launch behavior", () =>
   });
 });
 
-test("FeedbackForm docs describe its payload, context, and container callback", () => {
-  const form = getWidgetDoc("feedback-form")!;
-  expect(form.componentName).toBe("FeedbackForm");
-  expect(getUsageSnippet(form)).toContain(
-    "@/components/sentimeter/feedback-form",
-  );
-  expect(form.props.map((row) => row.prop)).toContain("onDone");
-  expect(form.props.map((row) => row.prop)).not.toContain("followUp");
-  const markdown = getWidgetMarkdown(form);
-  expect(markdown).toContain('widgetType: "form"');
-  expect(markdown).toContain("window.innerWidth/innerHeight in CSS pixels");
-  expect(markdown).toContain("without its query string or hash");
-  expect(markdown).toContain("Unmounting cancels the pending callback");
-  expect(markdown).not.toContain('layout="inline"');
-  expect(markdown).not.toContain("Negative means");
-  expect(getAgentIndex()).toContain("/components/feedback-form/markdown");
-  expect(docsTree.children).toContainEqual({
-    type: "page",
-    name: "Feedback Form",
-    url: "/components/feedback-form",
-  });
-});
-
-test("Survey docs describe reason values, optional notes, and host-owned Skip", () => {
+test("Survey docs install survey.tsx beside the primitive and show every kind of step", () => {
   const survey = getWidgetDoc("survey")!;
+  expect(survey.registryName).toBe("survey");
   expect(survey.componentName).toBe("Survey");
-  expect(getUsageSnippet(survey)).toContain("@/components/sentimeter/survey");
-  expect(survey.props.map((row) => row.prop)).toContain("options");
-  expect(survey.props.map((row) => row.prop)).toContain("onSkip");
-  expect(survey.props.map((row) => row.prop)).not.toContain("followUp");
+  const preview = survey.primitive!.previewCode.card;
+  expect(preview).toContain('from "@/components/ui/survey"');
+  for (const part of [
+    "<FeedbackFaces />",
+    "<FeedbackScale />",
+    "<FeedbackOptions multiple>",
+    "<SurveyStep optional>",
+    "<SurveyFooter />",
+    "<SurveyThanks />",
+  ]) {
+    expect(preview).toContain(part);
+  }
+  expect(survey.primitive!.examples.map((example) => example.id)).toEqual([
+    "survey-reasons",
+    "survey-reward",
+    "survey-landing",
+  ]);
   const markdown = getWidgetMarkdown(survey);
-  expect(markdown).toContain('widgetType: "survey"');
-  expect(markdown).toContain("value: string");
   expect(markdown).toContain(
-    "Skip calls onSkip without submitting, resetting, or showing a thank-you",
+    "Adds `components/ui/survey.tsx` and `components/ui/feedback.tsx`.",
   );
-  expect(markdown).toContain("notePlaceholder");
-  expect(markdown).toContain("too-expensive");
-  expect(markdown).toContain("Survey collects no page or device context");
-  expect(markdown).not.toContain('layout="inline"');
-  expect(markdown).not.toContain("Negative means");
   expect(getAgentIndex()).toContain("/components/survey/markdown");
   expect(docsTree.children).toContainEqual({
     type: "page",
@@ -192,10 +151,29 @@ test("Survey docs describe reason values, optional notes, and host-owned Skip", 
   });
 });
 
+test("Feedback Form docs describe the kinds and the primitive's payload", () => {
+  const form = getWidgetDoc("feedback-form")!;
+  expect(form.componentName).toBe("FeedbackForm");
+  const custom = getUsageSnippet(form, undefined, "custom");
+  expect(custom).toContain(
+    'import { FeedbackForm } from "@/components/sentimeter/blocks/feedback-form";\nimport type { FeedbackSubmission } from "@/components/ui/feedback";',
+  );
+  expect(form.props.map((row) => row.prop)).toContain("defaultKind");
+  expect(form.props.map((row) => row.prop)).toContain("onClose");
+  const markdown = getWidgetMarkdown(form);
+  expect(markdown).toContain('value is "bug", "idea" or "other"');
+  expect(getAgentIndex()).toContain("/components/feedback-form/markdown");
+  expect(docsTree.children).toContainEqual({
+    type: "page",
+    name: "Feedback Form",
+    url: "/components/feedback-form",
+  });
+});
+
 test("Response Feedback docs print reasons and responseId and describe its payload", () => {
   const response = getWidgetDoc("response-feedback")!;
   expect(getUsageSnippet(response)).toContain(
-    "@/components/sentimeter/response-feedback",
+    "@/components/sentimeter/blocks/response-feedback",
   );
   const [reasons, responseId] = response.examples;
   expect(getUsageSnippet(response, reasons!.props)).toContain(
@@ -204,11 +182,14 @@ test("Response Feedback docs print reasons and responseId and describe its paylo
   expect(getUsageSnippet(response, responseId!.props)).toContain(
     'responseId="msg_42"',
   );
+  expect(getUsageSnippet(response, undefined, "custom")).toContain(
+    "type ResponseFeedbackSubmission }",
+  );
   const markdown = getWidgetMarkdown(response);
-  expect(markdown).toContain('widgetType: "response"');
-  expect(markdown).toContain("Didn't follow instructions");
-  expect(markdown).not.toContain("Negative means");
-  expect(markdown).not.toContain("The thank-you stays on screen");
+  expect(markdown).toContain(
+    "{ helpful: boolean, reasons: string[], note: string, responseId?: string }",
+  );
+  expect(markdown).toContain("Didn’t follow instructions");
   expect(getAgentIndex()).toContain("/components/response-feedback/markdown");
   expect(docsTree.children).toContainEqual({
     type: "page",
@@ -221,7 +202,7 @@ test("Toast Feedback docs show reportProblem, the failed fetch, and the session 
   const toast = getWidgetDoc("toast-feedback")!;
   const usage = getUsageSnippet(toast);
   expect(usage).toContain(
-    'import { ToastFeedback, reportProblem } from "@/components/sentimeter/toast-feedback";',
+    'import { ToastFeedback, reportProblem } from "@/components/sentimeter/blocks/toast-feedback";',
   );
   expect(usage).toContain('reportProblem(new Error("Request failed"))');
   const fetchExample = toast.examples.find((e) => e.id === "fetch")!;
@@ -235,7 +216,9 @@ test("Toast Feedback docs show reportProblem, the failed fetch, and the session 
   const markdown = getWidgetMarkdown(toast);
   expect(markdown).toContain("sentimeter:toast-feedback-shown");
   expect(markdown).toContain("error?: { name: string, message: string }");
-  expect(markdown).toContain("`components/sentimeter/feedback-form.tsx`");
+  expect(markdown).toContain(
+    "`components/sentimeter/blocks/toast-feedback.tsx`, `components/sentimeter/blocks/feedback-form.tsx` and `components/ui/feedback.tsx`",
+  );
   expect(docsTree.children).toContainEqual({
     type: "page",
     name: "Toast Feedback",
@@ -256,7 +239,6 @@ test("Selection Feedback docs wrap content and describe the quoted payload", () 
     "<h2>Connect your backend</h2>",
   );
   const markdown = getWidgetMarkdown(selection);
-  expect(markdown).toContain('widgetType: "selection"');
   expect(markdown).toContain('kind: "edit" | "report"');
   expect(docsTree.children).toContainEqual({
     type: "page",
@@ -265,19 +247,47 @@ test("Selection Feedback docs wrap content and describe the quoted payload", () 
   });
 });
 
-test("every emoji snippet defines the handlers it uses, so a copy runs", () => {
-  const primitive = getWidgetDoc("emoji-feedback")!.primitive!;
-  const snippets = [
-    primitive.previewCode.card,
-    primitive.previewCode.inline,
-    primitive.backendCode.card,
-    primitive.backendCode.inline,
-    ...primitive.examples.map((example) => example.code),
-  ];
-  for (const code of snippets) {
-    for (const [, handler] of code.matchAll(/(?:onSubmit|action)=\{(\w+)\}/g)) {
-      expect(code).toContain(`function ${handler}(`);
+test("every primitive snippet defines the handlers it uses, so a copy runs", () => {
+  for (const slug of ["emoji-feedback", "nps", "survey"]) {
+    const primitive = getWidgetDoc(slug)!.primitive!;
+    const snippets = [
+      primitive.previewCode.card,
+      primitive.previewCode.inline,
+      primitive.backendCode.card,
+      primitive.backendCode.inline,
+      ...primitive.examples.map((example) => example.code),
+    ].filter((code): code is string => code !== undefined);
+    for (const code of snippets) {
+      for (const [, handler] of code.matchAll(
+        /(?:onSubmit|action)=\{(\w+)\}/g,
+      )) {
+        expect(code).toContain(`function ${handler}(`);
+      }
     }
+    expect(primitive.previewCode.card).not.toContain("onSubmit");
   }
-  expect(primitive.previewCode.card).not.toContain("onSubmit");
+});
+
+test("the sidebar lists the primitive's pickers and Survey as Components, the rest as Patterns", () => {
+  const sections: Record<string, string[]> = {};
+  let current = "";
+  for (const node of docsTree.children) {
+    if (node.type === "separator") current = String(node.name);
+    else if (node.type === "page")
+      (sections[current] ??= []).push(String(node.name));
+  }
+  expect(sections.Components).toEqual([
+    "Emoji Feedback",
+    "Like / Dislike",
+    "Star Rating",
+    "NPS",
+    "Survey",
+  ]);
+  expect(sections.Patterns?.slice(0, 4)).toEqual([
+    "Feedback Form",
+    "Response Feedback",
+    "Toast Feedback",
+    "Selection Feedback",
+  ]);
+  expect(sections.Blocks).toBeUndefined();
 });

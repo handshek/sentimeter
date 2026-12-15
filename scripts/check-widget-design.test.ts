@@ -132,6 +132,19 @@ describe("widget design guard", () => {
     ]);
   });
 
+  test("accepts a hidden checkbox only inside the label that draws its option", () => {
+    expect(
+      rules(
+        '<label className="relative"><input type={many ? "checkbox" : "radio"} className="sr-only" />{text}</label>',
+      ),
+    ).toEqual([]);
+    expect(
+      rules(
+        '<label className="relative"><input type="checkbox" />{text}</label>',
+      ),
+    ).toEqual(["widget/raw-control", "widget/raw-control"]);
+  });
+
   test("accepts inherited corners and a literal only as a host variable's fallback", () => {
     expect(
       rules(
