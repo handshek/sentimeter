@@ -51,6 +51,24 @@ test("readSelection collapses whitespace and ignores selections outside", () => 
   document.body.innerHTML = "";
 });
 
+test("readSelection keeps a triple-click on the last paragraph, which ends where the next block starts", () => {
+  document.body.innerHTML =
+    '<div id="doc"><p id="first">First.</p><p id="last">Last paragraph.</p></div><p id="after">After</p>';
+  const doc = document.querySelector("#doc")!;
+  const range = document.createRange();
+  range.setStart(document.querySelector("#last")!.firstChild!, 0);
+  range.setEnd(document.querySelector("#after")!, 0);
+  const selection = document.getSelection()!;
+  selection.removeAllRanges();
+  selection.addRange(range);
+  assert.equal(readSelection(doc, selection)?.quote, "Last paragraph.");
+
+  // A range that reaches into the next block's text is not the same case.
+  range.setEnd(document.querySelector("#after")!.firstChild!, 3);
+  assert.equal(readSelection(doc, selection), null);
+  document.body.innerHTML = "";
+});
+
 test("placeNear goes above the selection, or below where the top has no room", () => {
   const size = { width: 100, height: 40 };
   const viewport = { width: 400, height: 800 };

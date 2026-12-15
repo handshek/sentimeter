@@ -51,7 +51,22 @@ export function readSelection(
   if (!selection || selection.rangeCount === 0 || selection.isCollapsed) {
     return null;
   }
-  const range = selection.getRangeAt(0);
+  let range = selection.getRangeAt(0);
+  const start = elementOf(range.startContainer);
+  const end = elementOf(range.endContainer);
+  // A triple-click on the last block ends at the start of whatever follows the
+  // container; nothing of that is selected, so the range stops at the
+  // container's end.
+  if (
+    start &&
+    container.contains(start) &&
+    end &&
+    !container.contains(end) &&
+    range.endOffset === 0
+  ) {
+    range = range.cloneRange();
+    range.setEnd(container, container.childNodes.length);
+  }
   const common = elementOf(range.commonAncestorContainer);
   if (!common || !container.contains(common)) return null;
   for (const node of [range.startContainer, range.endContainer]) {
