@@ -1,47 +1,37 @@
 import Link from "next/link";
-import { cn } from "@workspace/ui/lib/utils";
+import { ArrowRight } from "lucide-react";
 import type { DirectoryEntry } from "@/lib/directory";
 import { CardPreview } from "./card-preview";
 
+// One card for the landing page and the Components page: a roomy preview well,
+// then the title and an arrow. Hover and keyboard focus fade in the same edge
+// (opacity) and turn the arrow up and to the right (transform).
 export function DirectoryCard({
   entry,
-  showKind = true,
   headingLevel = 3,
 }: {
   entry: DirectoryEntry;
-  showKind?: boolean;
   headingLevel?: 2 | 3;
 }) {
   const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
     <Link
       href={entry.href}
-      className="group flex h-full min-w-0 flex-col rounded-2xl bg-muted p-1.5 hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="group relative flex h-full min-w-0 flex-col rounded-2xl bg-muted p-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
-      <div className="h-44 overflow-hidden rounded-xl bg-background sm:h-56">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 rounded-2xl border border-foreground/25 bg-foreground/5 opacity-0 transition-opacity duration-(--ds-duration-normal) ease-(--ds-ease) group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
+      />
+      <div className="relative h-56 overflow-hidden rounded-xl bg-background sm:h-64">
         <CardPreview id={entry.preview} />
       </div>
-      <div className="flex flex-col gap-1 px-2.5 pt-3 pb-2">
-        <div className="flex items-center justify-between gap-3">
-          <Heading className="ds-label truncate">{entry.name}</Heading>
-          {showKind && (
-            <span className="ds-caption flex shrink-0 items-center gap-1.5 text-muted-foreground">
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "size-1.5 rounded-full",
-                  entry.kind === "Pattern"
-                    ? "bg-primary"
-                    : "bg-muted-foreground",
-                )}
-              />
-              {entry.kind}
-            </span>
-          )}
-        </div>
-        <p className="ds-body-sm text-pretty text-muted-foreground">
-          {entry.description}
-        </p>
+      <div className="relative flex items-center justify-between gap-3 px-2.5 pt-3 pb-2">
+        <Heading className="ds-label truncate">{entry.name}</Heading>
+        <ArrowRight
+          aria-hidden="true"
+          className="size-4 shrink-0 transition-transform duration-(--ds-duration-normal) ease-(--ds-ease) group-hover:-rotate-45 group-focus-visible:-rotate-45 motion-reduce:transition-none"
+        />
       </div>
     </Link>
   );

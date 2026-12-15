@@ -15,7 +15,7 @@ export function DirectoryGroups() {
               </h2>
               <p className="ds-body text-muted-foreground">{lead}</p>
             </div>
-            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {entries.map((entry) => (
                 <li key={entry.href} className="min-w-0">
                   <DirectoryCard entry={entry} />
