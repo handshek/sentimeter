@@ -36,7 +36,7 @@ export default function ErrorPage({
   // The boundary swaps the page out from under the person, so focus would be
   // left on <body>; the heading takes it, and a screen reader reads it.
   const heading = React.useRef<HTMLHeadingElement>(null);
-  React.useEffect(() => heading.current?.focus(), []);
+  React.useEffect(() => heading.current?.focus({ preventScroll: true }), []);
 
   return (
     // Not <main>: the app's layout owns that landmark, and two are invalid.
