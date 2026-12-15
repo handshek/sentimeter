@@ -222,3 +222,100 @@ test("a draft survives the viewport crossing the phone breakpoint", () => {
     window.matchMedia = original;
   }
 });
+
+function deferred() {
+  let reject!: (error: Error) => void;
+  const promise = new Promise<void>((_, fail) => (reject = fail));
+  return { promise, reject };
+}
+
+test("a running report keeps the dialog open, and a failed one keeps its draft", async () => {
+  const save = deferred();
+  render(<ReportProblem onSubmit={() => save.promise} />);
+  const trigger = screen.getByRole("button", { name: "Report a problem" });
+  fireEvent.click(trigger);
+  fireEvent.click(screen.getByRole("radio", { name: "Broken" }));
+  type("Export fails");
+  await click(/Send/);
+  assert.equal(
+    (screen.getByRole("button", { name: "Cancel" }) as HTMLButtonElement)
+      .disabled,
+    true,
+  );
+  fireEvent.keyDown(document.activeElement ?? document.body, {
+    key: "Escape",
+  });
+  assert.equal(trigger.getAttribute("aria-expanded"), "true");
+  await act(async () => save.reject(new Error("Offline")));
+  await screen.findByRole("alert");
+  fireEvent.keyDown(document.activeElement ?? document.body, {
+    key: "Escape",
+  });
+  assert.equal(trigger.getAttribute("aria-expanded"), "false");
+  fireEvent.click(trigger);
+  assert.equal(
+    (screen.getByRole("textbox") as HTMLTextAreaElement).value,
+    "Export fails",
+  );
+  assert.equal(
+    (screen.getByRole("radio", { name: "Broken" }) as HTMLInputElement).checked,
+    true,
+  );
+});
+
+test("Cancel drops a failed report's draft", async () => {
+  render(
+    <ReportProblem
+      onSubmit={() => {
+        throw new Error("Offline");
+      }}
+    />,
+  );
+  const trigger = screen.getByRole("button", { name: "Report a problem" });
+  fireEvent.click(trigger);
+  fireEvent.click(screen.getByRole("radio", { name: "Broken" }));
+  type("Export fails");
+  await click(/Send/);
+  await screen.findByRole("alert");
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  fireEvent.click(trigger);
+  assert.equal(
+    (screen.getByRole("radio", { name: "Broken" }) as HTMLInputElement).checked,
+    false,
+  );
+  assert.equal(screen.queryByRole("textbox"), null);
+});
+
+test("a running floating report keeps the popover open, and a failed one keeps its draft", async () => {
+  const save = deferred();
+  render(<FloatingFeedback onSubmit={() => save.promise} />);
+  const pill = screen.getByRole("button", { name: "Feedback" });
+  fireEvent.click(pill);
+  fireEvent.click(screen.getByRole("radio", { name: "Bug" }));
+  type("Save does nothing");
+  await click(/Send/);
+  fireEvent.keyDown(document.activeElement ?? document.body, {
+    key: "Escape",
+  });
+  assert.equal(pill.getAttribute("aria-expanded"), "true");
+  await act(async () => save.reject(new Error("Offline")));
+  await screen.findByRole("alert");
+  fireEvent.keyDown(document.activeElement ?? document.body, {
+    key: "Escape",
+  });
+  assert.equal(pill.getAttribute("aria-expanded"), "false");
+  fireEvent.click(pill);
+  assert.equal(
+    (screen.getByRole("textbox") as HTMLTextAreaElement).value,
+    "Save does nothing",
+  );
+});
+
+test("the floating popover is named and has a Cancel", () => {
+  render(<FloatingFeedback />);
+  const pill = screen.getByRole("button", { name: "Feedback" });
+  fireEvent.click(pill);
+  assert.ok(screen.getByRole("dialog", { name: "Send feedback" }));
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  assert.equal(pill.getAttribute("aria-expanded"), "false");
+});
