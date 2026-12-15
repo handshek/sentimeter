@@ -728,9 +728,13 @@ function Feedback({
         data-expanded={expanded}
         data-wrapped={variant === "inline" ? wrapped : undefined}
         role="group"
-        aria-labelledby={parts.has("title") ? context.ids.title : undefined}
+        // The title and description leave with the rest once sent, so the
+        // group stops pointing at them.
+        aria-labelledby={
+          parts.has("title") && state !== "sent" ? context.ids.title : undefined
+        }
         aria-describedby={
-          variant === "card" && parts.has("description")
+          variant === "card" && parts.has("description") && state !== "sent"
             ? context.ids.description
             : undefined
         }

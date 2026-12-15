@@ -964,3 +964,16 @@ test("an unnamed picker inside Feedback leaves a host's form data alone", () => 
   for (const input of own!.querySelectorAll("input"))
     assert.equal(input.getAttribute("form"), null);
 });
+
+test("once sent, the group no longer points at the title and description it removed", async () => {
+  render(<Widget />);
+  const group = screen.getByRole("group", { name: "Please leave feedback" });
+  assert.equal(group.getAttribute("aria-describedby") !== null, true);
+
+  fireEvent.click(face("Good"));
+  await send();
+
+  assert.equal(thanks(), "Thanks for the feedback!");
+  assert.equal(group.getAttribute("aria-labelledby"), null);
+  assert.equal(group.getAttribute("aria-describedby"), null);
+});
