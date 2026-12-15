@@ -25,7 +25,7 @@ export function LandingPage({ hostedMode }: { hostedMode: HostedMode }) {
               <WaitlistSection />
             </div>
           )}
-          <div className="mt-24 sm:mt-28">
+          <div className="mt-24 mb-24 sm:mt-28 sm:mb-28">
             <ClosingSection />
           </div>
         </div>
