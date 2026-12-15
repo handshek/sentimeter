@@ -36,11 +36,11 @@ export function FooterSection({ hostedMode }: { hostedMode: HostedMode }) {
   return (
     <footer className="border-t border-border">
       <div className="ds-container">
-        <div className="grid gap-10 py-14 sm:grid-cols-2 md:grid-cols-4">
+        <div className="grid items-start gap-10 py-14 sm:grid-cols-2 md:grid-cols-4">
           <div className="sm:col-span-2">
             <Link
               href="/"
-              className="inline-flex min-h-11 items-center gap-2.5 rounded-md text-lg font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+              className="inline-flex items-center gap-2.5 rounded-md text-lg leading-none font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
             >
               <Activity aria-hidden="true" className="size-5 text-brand" />
               Sentimeter
