@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   Accordion,
   AccordionContent,
@@ -168,12 +169,12 @@ export function WidgetInstallCommand({
           shadcn’s Tailwind v4 guide
         </a>
         . Needs a current shadcn Button and Dialog; see{" "}
-        <a
+        <Link
           href="/components/getting-started#prerequisites"
           className="docs-link"
         >
           Getting Started
-        </a>
+        </Link>
         .
       </p>
 

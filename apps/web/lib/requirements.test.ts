@@ -77,3 +77,9 @@ test("the feedback item's post-install note matches the payload and UI", () => {
   expect(docs).toContain("Retry");
   expect(docs).not.toContain("Try again");
 });
+
+test("registry notes and Getting Started share one Error page warning", () => {
+  expect(getWidgetMarkdown(widgetDocs[0]!, {})).toContain(
+    "Error page is for Next.js App Router only",
+  );
+});

@@ -151,7 +151,8 @@ export default function GettingStartedPage() {
             Implement <code>/api/feedback</code> in your own app; Sentimeter
             does not provide that route. Validate untrusted input, apply your
             app’s authentication and abuse protection, and persist it before
-            returning a successful response. Send a{" "}
+            returning a successful response. Notes have no length limit in the
+            widget, so enforce one on the server. Send a{" "}
             <code>Content-Type: application/json</code> header, as the example
             does, or servers that need it ignore the body.
           </p>
@@ -189,7 +190,12 @@ export default function GettingStartedPage() {
             answer&apos;s scores, never more than seven 44px tall segments.
             Arrow keys move focus within a scale; Enter or Space chooses the
             focused value. Survey reason rows use radio semantics and 44px
-            targets; arrow keys choose the adjacent reason.
+            targets; arrow keys choose the adjacent reason. Home and End do
+            nothing on pickers, and arrow keys wrap. Below 288px of container
+            width, such as at 200% zoom on a phone, the inline layouts overflow.
+            With reduced motion, Sentimeter’s own motion stops, but your shadcn
+            Dialog and Popover keep their scale and slide animations; edit those
+            files to change that.
           </p>
           <Button asChild variant="outline">
             <Link href="/components">Browse components</Link>
