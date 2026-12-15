@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-import { Button } from "@workspace/ui/components/button";
+import { Button, buttonVariants } from "@workspace/ui/components/button";
 import { IconPlaceholder } from "@workspace/ui/components/icon-placeholder";
 import { Textarea } from "@workspace/ui/components/textarea";
 import { cn } from "@workspace/ui/lib/utils";
@@ -314,6 +314,13 @@ const SCALE: Preset = Array.from({ length: 11 }, (_, value) => ({
 const enterMotion =
   "animate-in fade-in-0 duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] has-focus-visible:animate-none";
 
+// Forced colors (Windows High Contrast) drop the ring's box-shadow and the
+// pick's translucent tint, so there focus draws an outline and a pick fills
+// with the system highlight. A pick opts out of forcing, which would otherwise
+// lay a Canvas backplate under its text.
+const forcedColors =
+  "forced-colors:has-checked:bg-[color:Highlight] forced-colors:has-checked:border-[color:CanvasText] forced-colors:has-checked:text-[color:HighlightText] forced-colors:has-checked:forced-color-adjust-none forced-colors:has-focus-visible:outline-2 forced-colors:has-focus-visible:-outline-offset-2 forced-colors:has-focus-visible:outline-[color:CanvasText]";
+
 // The card's pickers share one outline with the note attached under it. While
 // the note has keyboard focus, the ring spans both halves.
 const outline =
@@ -339,12 +346,13 @@ const layouts = {
     card: `grid auto-cols-fr grid-flow-col ${outline}`,
     inline: "flex items-center gap-0.5 px-2",
   },
-  // The card's 40px choice and the bar's 32px circle both reach 44px through
-  // ::after.
+  // The card's 40px choice and the bar's 32px circle both reach 44px tall
+  // through ::after. The bar's areas meet in the 2px gap instead of
+  // overlapping, so each press lands on the circle nearest to it.
   choice: {
     card: "h-10 border-s border-border after:absolute after:inset-x-0 after:-top-1 after:bottom-0 first:rounded-s-[inherit] first:border-s-0 last:rounded-e-[inherit] has-focus-visible:ring-inset",
     inline:
-      "size-8 rounded-full after:absolute after:-inset-1.5 after:rounded-full",
+      "size-8 rounded-full after:absolute after:-inset-x-px after:-inset-y-1.5 first:after:-start-1.5 last:after:-end-1.5",
   },
   // The card lists options as rows. The bar wraps them as chips on a line of
   // their own; unlike the note, they widen the bar up to its container.
@@ -363,7 +371,8 @@ const layouts = {
   noteField: { card: "-mt-2", inline: "w-0 min-w-full pt-2 pb-2.5" },
   note: {
     card: "rounded-t-none border-t-0 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:[clip-path:inset(0_-3px_-3px_-3px)]",
-    inline: "mx-2 w-auto rounded-lg",
+    inline:
+      "mx-2 w-auto rounded-lg focus-visible:ring-3 focus-visible:ring-ring/50",
   },
   error: {
     card: "",
@@ -407,6 +416,13 @@ type FeedbackProps = Omit<
 };
 
 const NO_PICKS: readonly FeedbackValue[] = [];
+
+// Some shadcn styles, such as Lyra and Sera, square their components in each
+// file and leave --radius alone. A host whose Button is square gets a widget
+// with no radius, so the two match.
+function hostIsSquare() {
+  return /(^|\s)rounded-none(\s|$)/.test(buttonVariants());
+}
 
 function Feedback({
   variant = "card",
@@ -728,9 +744,13 @@ function Feedback({
         data-expanded={expanded}
         data-wrapped={variant === "inline" ? wrapped : undefined}
         role="group"
-        aria-labelledby={parts.has("title") ? context.ids.title : undefined}
+        // The title and description leave with the rest once sent, so the
+        // group stops pointing at them.
+        aria-labelledby={
+          parts.has("title") && state !== "sent" ? context.ids.title : undefined
+        }
         aria-describedby={
-          variant === "card" && parts.has("description")
+          variant === "card" && parts.has("description") && state !== "sent"
             ? context.ids.description
             : undefined
         }
@@ -748,6 +768,7 @@ function Feedback({
         className={cn(
           "group/feedback relative flex w-full bg-card text-sm text-card-foreground ring-1 ring-foreground/8",
           layouts.root[variant],
+          hostIsSquare() && "[--radius:0px]",
           className,
         )}
         {...props}
@@ -766,7 +787,9 @@ function FeedbackTitle({ className, ...props }: React.ComponentProps<"p">) {
       data-slot="feedback-title"
       id={context?.ids.title}
       className={cn(
-        "text-sm leading-5 font-medium text-balance break-words",
+        // Plaintext bidi sets a prompt's punctuation by its own language, so an
+        // English prompt on a right-to-left page keeps its question mark last.
+        "font-heading text-sm leading-5 font-medium text-balance break-words [unicode-bidi:plaintext]",
         layouts.title[context?.variant ?? "card"],
         className,
       )}
@@ -789,7 +812,7 @@ function FeedbackDescription({
       // -mt-2 cancels the card's gap so the title and this line read as one
       // header; mb-1 then sets that header 12px above the choices.
       className={cn(
-        "-mt-2 mb-1 text-[0.8125rem] leading-[1.125rem] text-pretty text-muted-foreground [overflow-wrap:anywhere]",
+        "-mt-2 mb-1 text-[0.8125rem] leading-[1.125rem] text-pretty text-muted-foreground [overflow-wrap:anywhere] [unicode-bidi:plaintext]",
         className,
       )}
       {...props}
@@ -1162,6 +1185,7 @@ function FeedbackOption({
       className={cn(
         "group/choice relative flex cursor-pointer items-center text-start text-[0.8125rem] leading-5 text-foreground/80 select-none [-webkit-tap-highlight-color:transparent] hover:text-foreground has-checked:text-foreground has-disabled:cursor-default has-focus-visible:z-10 has-focus-visible:ring-2 has-focus-visible:ring-ring",
         layouts.option[choices.variant],
+        forcedColors,
         className,
       )}
       {...props}
@@ -1199,7 +1223,7 @@ function FeedbackOption({
               className="size-3 stroke-3 opacity-0 group-has-checked/choice:opacity-100"
             />
           ) : (
-            <span className="size-2 rounded-full bg-foreground opacity-0 group-has-checked/choice:opacity-100" />
+            <span className="size-2 rounded-full bg-foreground opacity-0 group-has-checked/choice:opacity-100 forced-colors:bg-[color:CanvasText]" />
           )}
         </span>
       ) : null}
@@ -1219,6 +1243,10 @@ type FeedbackChoiceProps = Omit<React.ComponentProps<"label">, "children"> & {
   /** Any glyph: an emoji, an <img>, or an icon. Defaults to the picker's own. */
   children?: React.ReactNode;
 };
+
+// A host's small Button can be 28px tall, so Cancel and Send reach 44px
+// through ::after, within the footer's padding.
+const footerTarget = "relative after:absolute after:inset-x-0 after:-inset-y-2";
 
 // Words such as "Yes" read at the title's size; only emoji glyphs grow.
 const EMOJI = /\p{Extended_Pictographic}/u;
@@ -1260,6 +1288,7 @@ function FeedbackChoice({
       className={cn(
         "group/choice relative flex cursor-pointer items-center justify-center text-muted-foreground select-none [-webkit-tap-highlight-color:transparent] hover:text-foreground not-has-checked:hover:bg-foreground/5 has-checked:bg-foreground/10 has-checked:text-foreground has-disabled:cursor-default has-focus-visible:z-10 has-focus-visible:ring-2 has-focus-visible:ring-ring data-filled:text-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.75] data-filled:[&>span_svg]:fill-current",
         layouts.choice[choices.variant],
+        forcedColors,
         className,
       )}
       {...props}
@@ -1364,11 +1393,14 @@ function FeedbackNote({
           notify(onChange, event);
           context.setNote(event.target.value);
         }}
+        // Typed text takes its own direction, whatever the page's.
+        dir="auto"
         // Focus rings appear and leave at once, like the choices' ring: on the
         // card it spans the choices and the note, and a fading ring would leave
-        // two on screen as focus moves on.
+        // two on screen as focus moves on. The border and padding are set here
+        // because some host Textareas have none.
         className={cn(
-          "h-24 min-h-0 resize-none field-sizing-fixed bg-card shadow-none transition-none read-only:opacity-60 dark:bg-background",
+          "h-24 min-h-0 resize-none field-sizing-fixed border border-input bg-card px-2.5 py-2 shadow-none transition-none read-only:opacity-60 focus-visible:border-ring dark:bg-background",
           layouts.note[context.variant],
           className,
         )}
@@ -1488,6 +1520,7 @@ function FeedbackCancel({
         if (!event.defaultPrevented) context.cancel();
       }}
       className={cn(
+        footerTarget,
         "text-muted-foreground transition-[opacity,transform] hover:text-foreground not-aria-disabled:active:scale-[0.97] aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-disabled:hover:text-muted-foreground dark:aria-disabled:hover:bg-transparent",
         className,
       )}
@@ -1545,6 +1578,7 @@ function FeedbackSend({
         // Only opacity and the press scale ease, so a keyboard focus ring
         // appears at once.
         "grid shadow-xs transition-[opacity,transform] not-aria-disabled:active:scale-[0.97] aria-disabled:opacity-70",
+        footerTarget,
         layouts.send[context.variant],
         className,
       )}

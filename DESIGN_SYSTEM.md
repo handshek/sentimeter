@@ -301,14 +301,29 @@ widgets that some blocks still use: their `layout` prop, `followUp`,
 `--feedback-*` tokens, equal Cancel/Send pair, 6 / 12 / 16 rhythm, and "Try
 again" do not apply here.
 
-| Part    | Card                                                                                                                                            | Inline                                                                |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Surface | `bg-card ring-1 ring-foreground/8`, `rounded-xl`, `shadow-xs`, `max-w-84`                                                                       | Same edge, `rounded-full`, `shadow-sm`; opens into a `rounded-xl` box |
-| Insets  | `px-3 pt-2 pb-3`: text, controls and the footer's buttons all start 12 px from the sides; the title's line height makes the 8 px top read as 13 | Title `ps-4`, faces `pe-2`, note `px-2`                               |
-| Choices | One `border-input` outline split by `border-border` dividers, 40 px cells with a 44 px hit area, 16 px icons, note attached                     | 32 px circles with a 44 px hit area, 16 px icons                      |
-| Scale   | The choices' outline with eleven cells; "Not likely" / "Very likely" under it, which give way to the attached note                              | Card only                                                             |
-| Options | The choices' outline split into 44 px rows, a radio dot per row or a checkbox with `multiple`; a pick tints its row `bg-foreground/5`           | 36 px chips that wrap on their own line, 8 px apart for 44 px targets |
-| Footer  | `bg-muted/60` band, no line above it; ghost Cancel beside `size="sm"` Send                                                                      | `border-t bg-muted/50` band, same buttons                             |
+| Part    | Card                                                                                                                                                                     | Inline                                                                      |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| Surface | `bg-card ring-1 ring-foreground/8`, `rounded-xl`, `shadow-xs`, `max-w-84`                                                                                                | Same edge, `rounded-full`, `shadow-sm`; opens into a `rounded-xl` box       |
+| Insets  | `px-3 pt-2 pb-3`: text, controls and the footer's buttons all start 12 px from the sides; the title's line height makes the 8 px top read as 13                          | Title `ps-4`, faces `pe-2`, note `px-2`                                     |
+| Choices | One `border-input` outline split by `border-border` dividers, 40 px cells with a 44 px hit area, 16 px icons, note attached                                              | 32 px circles with 44 px tall hit areas that meet between them, 16 px icons |
+| Scale   | The choices' outline with eleven cells, 44 px tall but only 24 px wide in a 288 px container; "Not likely" / "Very likely" under it, which give way to the attached note | Card only                                                                   |
+| Options | The choices' outline split into 44 px rows, a radio dot per row or a checkbox with `multiple`; a pick tints its row `bg-foreground/5`                                    | 36 px chips that wrap on their own line, 8 px apart for 44 px targets       |
+| Footer  | `bg-muted/60` band, no line above it; ghost Cancel beside `size="sm"` Send                                                                                               | `border-t bg-muted/50` band, same buttons                                   |
+
+It follows the host theme in four ways the table can't show:
+
+- **Shape.** Its radii come from `--radius`. Some shadcn styles (Lyra, Sera)
+  square their components in each file and keep `--radius`, so when the host's
+  `buttonVariants()` includes `rounded-none`, the widget sets `--radius: 0`
+  on its root. Circles stay round, as they do under a host `--radius` of 0.
+- **Forced colors.** Windows High Contrast drops box-shadow rings and
+  translucent tints, so a choice or option draws a `CanvasText` outline for
+  focus, and a pick fills with `Highlight` and `HighlightText`.
+- **Fields.** The note sets its own border, padding and focus ring, because
+  some host Textareas have no side borders, no padding or no border at all.
+- **Contrast.** Muted text and focus rings use the host's `muted-foreground`
+  and `ring`. Where a preset's own tokens fall under 4.5:1 or 3:1, so do the
+  widget's, as do the host's own components.
 
 Each rule below traces to the user's own words, quoted in its comment.
 
