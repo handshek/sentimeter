@@ -21,7 +21,7 @@ export function DirectoryCard({
     >
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 rounded-2xl border border-foreground/15 bg-foreground/5 opacity-0 transition-opacity duration-(--ds-duration-normal) ease-(--ds-ease) group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
+        className="pointer-events-none absolute inset-0 rounded-2xl border border-foreground/8 bg-foreground/5 dark:border-foreground/15 opacity-0 transition-opacity duration-(--ds-duration-normal) ease-(--ds-ease) group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
       />
       <div className="relative h-56 overflow-hidden rounded-xl bg-background sm:h-64">
         <CardPreview id={entry.preview} />
