@@ -977,3 +977,29 @@ test("once sent, the group no longer points at the title and description it remo
   assert.equal(group.getAttribute("aria-labelledby"), null);
   assert.equal(group.getAttribute("aria-describedby"), null);
 });
+
+test("in forced colors, a pick fills with the system highlight and focus draws an outline", () => {
+  render(
+    <Feedback>
+      <FeedbackTitle>Why are you leaving?</FeedbackTitle>
+      <FeedbackFaces />
+      <FeedbackOptions>
+        <FeedbackOption value="price">Too expensive</FeedbackOption>
+      </FeedbackOptions>
+    </Feedback>,
+  );
+  for (const input of [
+    face("Great"),
+    screen.getByRole("radio", { name: "Too expensive" }),
+  ]) {
+    const classes = input.closest("label")!.className.split(" ");
+    assert.ok(
+      classes.includes("forced-colors:has-checked:bg-[color:Highlight]"),
+    );
+    assert.ok(
+      classes.includes(
+        "forced-colors:has-focus-visible:outline-[color:CanvasText]",
+      ),
+    );
+  }
+});

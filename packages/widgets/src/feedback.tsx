@@ -314,6 +314,13 @@ const SCALE: Preset = Array.from({ length: 11 }, (_, value) => ({
 const enterMotion =
   "animate-in fade-in-0 duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] has-focus-visible:animate-none";
 
+// Forced colors (Windows High Contrast) drop the ring's box-shadow and the
+// pick's translucent tint, so there focus draws an outline and a pick fills
+// with the system highlight. A pick opts out of forcing, which would otherwise
+// lay a Canvas backplate under its text.
+const forcedColors =
+  "forced-colors:has-checked:bg-[color:Highlight] forced-colors:has-checked:border-[color:CanvasText] forced-colors:has-checked:text-[color:HighlightText] forced-colors:has-checked:forced-color-adjust-none forced-colors:has-focus-visible:outline-2 forced-colors:has-focus-visible:-outline-offset-2 forced-colors:has-focus-visible:outline-[color:CanvasText]";
+
 // The card's pickers share one outline with the note attached under it. While
 // the note has keyboard focus, the ring spans both halves.
 const outline =
@@ -1166,6 +1173,7 @@ function FeedbackOption({
       className={cn(
         "group/choice relative flex cursor-pointer items-center text-start text-[0.8125rem] leading-5 text-foreground/80 select-none [-webkit-tap-highlight-color:transparent] hover:text-foreground has-checked:text-foreground has-disabled:cursor-default has-focus-visible:z-10 has-focus-visible:ring-2 has-focus-visible:ring-ring",
         layouts.option[choices.variant],
+        forcedColors,
         className,
       )}
       {...props}
@@ -1203,7 +1211,7 @@ function FeedbackOption({
               className="size-3 stroke-3 opacity-0 group-has-checked/choice:opacity-100"
             />
           ) : (
-            <span className="size-2 rounded-full bg-foreground opacity-0 group-has-checked/choice:opacity-100" />
+            <span className="size-2 rounded-full bg-foreground opacity-0 group-has-checked/choice:opacity-100 forced-colors:bg-[color:CanvasText]" />
           )}
         </span>
       ) : null}
@@ -1264,6 +1272,7 @@ function FeedbackChoice({
       className={cn(
         "group/choice relative flex cursor-pointer items-center justify-center text-muted-foreground select-none [-webkit-tap-highlight-color:transparent] hover:text-foreground not-has-checked:hover:bg-foreground/5 has-checked:bg-foreground/10 has-checked:text-foreground has-disabled:cursor-default has-focus-visible:z-10 has-focus-visible:ring-2 has-focus-visible:ring-ring data-filled:text-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.75] data-filled:[&>span_svg]:fill-current",
         layouts.choice[choices.variant],
+        forcedColors,
         className,
       )}
       {...props}
