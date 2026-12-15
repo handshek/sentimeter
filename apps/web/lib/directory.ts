@@ -120,7 +120,7 @@ export const landingSections: LandingSection[] = [
   {
     id: "components",
     title: "Components",
-    lead: "Six feedback controls, from a one-tap reaction to a typed report. Each installs as source files you own.",
+    lead: "Feedback controls, from a one-tap reaction to a typed report. Each installs as source files you own.",
     entries: bySlug([
       "emoji-feedback",
       "like-dislike",
