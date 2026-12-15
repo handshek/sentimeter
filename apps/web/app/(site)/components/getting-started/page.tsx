@@ -7,6 +7,15 @@ import {
   SITE_URL,
   widgetDocs,
 } from "@/lib/widget-catalog";
+import {
+  REQUIREMENTS_LINE,
+  SETUP_NOTES,
+  SHADCN_INSTALL_URL,
+  SHADCN_TAILWIND_V4_URL,
+  SHADCN_UPDATE_COMMAND,
+  TAILWIND_UPGRADE_COMMAND,
+  TAILWIND_UPGRADE_URL,
+} from "@/lib/requirements";
 import { CodeBlock } from "@/components/docs/code-block";
 import { WidgetInstallCommand } from "@/components/docs/widget-install-command";
 import {
@@ -49,17 +58,40 @@ export default function GettingStartedPage() {
             1. Start with a shadcn app
           </h2>
           <p className="ds-body text-muted-foreground">
-            You need React, TypeScript, Tailwind CSS, and a configured shadcn
-            project. Sentimeter uses your local Button, Textarea, Label, theme
-            tokens, and utilities. Follow{" "}
-            <a
-              href="https://ui.shadcn.com/docs/installation"
-              className="docs-link"
-            >
+            <strong className="text-foreground">{REQUIREMENTS_LINE}</strong> You
+            also need TypeScript and a configured shadcn project. Sentimeter
+            uses your local Button, Textarea, Label, theme tokens, and
+            utilities. Follow{" "}
+            <a href={SHADCN_INSTALL_URL} className="docs-link">
               shadcn installation
             </a>{" "}
             if your app is not set up yet.
           </p>
+          <p className="ds-body text-muted-foreground">
+            Tailwind CSS v3 and React 18 are not supported. To upgrade Tailwind,
+            run <code>{TAILWIND_UPGRADE_COMMAND}</code> (
+            <a href={TAILWIND_UPGRADE_URL} className="docs-link">
+              Tailwind upgrade guide
+            </a>
+            ) and follow{" "}
+            <a href={SHADCN_TAILWIND_V4_URL} className="docs-link">
+              shadcn’s Tailwind v4 guide
+            </a>
+            .
+          </p>
+          <p className="ds-body text-muted-foreground">
+            The widgets need a current shadcn Button and Dialog: the Button
+            sizes <code>xs</code> and <code>icon-sm</code>, and the Dialog{" "}
+            <code>showCloseButton</code> prop. The CLI keeps a Button or Dialog
+            you already have, so if yours is older, run{" "}
+            <code>{SHADCN_UPDATE_COMMAND}</code>.
+          </p>
+          <h3 className="ds-title">Setup notes</h3>
+          <ul className="ds-body list-disc space-y-2 ps-5 text-muted-foreground">
+            {SETUP_NOTES.map((note) => (
+              <li key={note}>{note}</li>
+            ))}
+          </ul>
         </section>
         <section aria-labelledby="install" className="docs-section">
           <h2 id="install" className="ds-section-title">

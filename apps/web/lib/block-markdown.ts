@@ -1,5 +1,6 @@
 import { getBlockFiles, type BlockDocConfig } from "./block-catalog";
 import { packageManagers, REPOSITORY_URL } from "./widget-catalog";
+import { REQUIREMENTS_MARKDOWN } from "./requirements";
 import {
   INSTALL_COMING_SOON,
   installCommandsFor,
@@ -38,7 +39,9 @@ Source: ${REPOSITORY_URL} (MIT)
 
 ## Installation
 
-Requires React, TypeScript, Tailwind CSS, and a configured shadcn project. The pattern installs readable host-local source and pulls in its Sentimeter component and shadcn dependencies through registryDependencies.
+${REQUIREMENTS_MARKDOWN}
+
+The pattern installs readable host-local source and pulls in its Sentimeter component and shadcn dependencies through registryDependencies.
 
 ${commands ? packageManagers.map((manager) => `### ${manager}\n\n\`\`\`sh\n${commands[manager]}\n\`\`\``).join("\n\n") : INSTALL_COMING_SOON}
 
