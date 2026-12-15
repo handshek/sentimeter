@@ -64,7 +64,6 @@ async function saveFeedback(feedback: FeedbackSubmission) {
 export function Demo() { return <AfterTaskRating onSubmit={saveFeedback} />; }
 `,
   "cancel-flow-survey": `"use client";
-import * as React from "react";
 import { CancelFlowSurvey } from "@/components/sentimeter/blocks/cancel-flow-survey";
 import type { FeedbackSubmission } from "@/components/ui/feedback";
 async function saveFeedback(feedback: FeedbackSubmission) {
@@ -96,7 +95,14 @@ if (kind === "next") {
     path.join(d, "page.tsx"),
     `"use client";\nimport * as React from "react";\nexport default function Page() {\n  const [boom, setBoom] = React.useState(false);\n  if (boom) throw new Error("boom from test");\n  return <main className="p-8"><button type="button" id="boom" onClick={() => setBoom(true)}>Break the page</button></main>;\n}\n`,
   );
-  for (const ep of ["feedback", "survey"]) {
+  // A server component that throws, for server-error.mjs (the Error page note must carry the digest).
+  const es = path.join(base, "app/w/error-server");
+  fs.mkdirSync(es, { recursive: true });
+  fs.writeFileSync(
+    path.join(es, "page.tsx"),
+    `import { Suspense } from "react";\nimport { connection } from "next/server";\nasync function Boom(): Promise<never> {\n  await connection(); // request-time, so Cache Components cannot prerender the throw\n  throw new Error("server boom from test");\n}\nexport default function Page() {\n  return <Suspense fallback={null}><Boom /></Suspense>;\n}\n`,
+  );
+  for (const ep of ["feedback", "survey", "nps"]) {
     const dd = path.join(base, "app/api", ep);
     fs.mkdirSync(dd, { recursive: true });
     fs.writeFileSync(
@@ -104,6 +110,11 @@ if (kind === "next") {
       `import { appendFile } from "node:fs/promises";\nexport async function POST(req: Request) {\n  const body = await req.json();\n  await appendFile(process.cwd() + "/received.jsonl", JSON.stringify({ endpoint: "${ep}", at: new Date().toISOString(), body }) + "\\n");\n  return Response.json({ ok: true });\n}\n`,
     );
   }
+  // The docs' Error page recipe imports a server action from @/app/actions.
+  fs.writeFileSync(
+    path.join(base, "app/actions.ts"),
+    `"use server";\nimport { appendFile } from "node:fs/promises";\nimport type { ErrorReport } from "@/app/error";\nexport async function saveErrorReport(report: ErrorReport) {\n  await appendFile(process.cwd() + "/received.jsonl", JSON.stringify({ endpoint: "action:error", at: new Date().toISOString(), body: report }) + "\\n");\n}\n`,
+  );
   fs.writeFileSync(path.join(base, "app/w/index.json"), "");
 }
 if (kind === "vite") {
