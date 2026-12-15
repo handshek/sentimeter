@@ -130,3 +130,69 @@ test("a report can go without a note, and Cancel closes the card", async () => {
     { kind: "report", quote: "Outdated sentence.", note: "" },
   ]);
 });
+
+test("the bar is announced, and arrow keys move between its buttons", async () => {
+  render(
+    <SelectionFeedback>
+      <p>Outdated sentence.</p>
+    </SelectionFeedback>,
+  );
+  const status = screen.getByRole("status");
+  assert.equal(status.textContent, "");
+  await selectAndWait(screen.getByText("Outdated sentence."));
+  assert.equal(status.textContent, "Suggest edit or Report");
+
+  const edit = screen.getByRole("button", { name: "Suggest edit" });
+  const report = screen.getByRole("button", { name: "Report" });
+  edit.focus();
+  fireEvent.keyDown(edit, { key: "ArrowRight" });
+  assert.equal(document.activeElement, report);
+  fireEvent.keyDown(report, { key: "ArrowRight" });
+  assert.equal(document.activeElement, edit);
+  fireEvent.keyDown(edit, { key: "End" });
+  assert.equal(document.activeElement, report);
+});
+
+test("the card does not outgrow a narrow wrapper, nor shrink below 18rem", async () => {
+  render(
+    <SelectionFeedback>
+      <p>Outdated sentence.</p>
+    </SelectionFeedback>,
+  );
+  const wrapper = document.querySelector<HTMLElement>(
+    '[data-slot="selection-feedback"]',
+  )!;
+  wrapper.getBoundingClientRect = () =>
+    ({ width: 300, top: 0, bottom: 0, left: 0 }) as DOMRect;
+  await selectAndWait(screen.getByText("Outdated sentence."));
+  fireEvent.click(screen.getByRole("button", { name: "Report" }));
+  const card = screen.getByRole("dialog", { name: "Report" });
+  assert.equal(card.style.maxWidth, "min(100vw - 1rem, max(18rem, 300px))");
+});
+
+test("the bar shows after a triple-click on the last paragraph, which ends past the wrapper", async () => {
+  render(
+    <>
+      <SelectionFeedback>
+        <p>First.</p>
+        <p>Last paragraph.</p>
+      </SelectionFeedback>
+      <p>After the wrapper</p>
+    </>,
+  );
+  const wrapper = document.querySelector(
+    '[data-slot="selection-feedback"]',
+  ) as HTMLElement;
+  assert.equal(wrapper.lastElementChild?.textContent, "Last paragraph.");
+  const range = document.createRange();
+  range.setStart(screen.getByText("Last paragraph.").firstChild!, 0);
+  range.setEnd(screen.getByText("After the wrapper"), 0);
+  const selection = document.getSelection()!;
+  selection.removeAllRanges();
+  selection.addRange(range);
+  await act(async () => {
+    document.dispatchEvent(new Event("selectionchange"));
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  });
+  screen.getByRole("toolbar", { name: "Feedback on selection" });
+});

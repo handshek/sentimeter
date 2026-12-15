@@ -175,6 +175,8 @@ export function SelectionFeedback({
   const [position, setPosition] = React.useState<{
     top: number;
     left: number;
+    /** The wrapper's width, which the card does not outgrow. */
+    limit: number;
   }>();
   const kindRef = React.useRef(kind);
   kindRef.current = kind;
@@ -250,6 +252,7 @@ export function SelectionFeedback({
       setPosition({
         top: spot.top - origin.top,
         left: spot.left - origin.left,
+        limit: containerRef.current?.getBoundingClientRect().width ?? 0,
       });
     };
     place();
@@ -291,6 +294,16 @@ export function SelectionFeedback({
       data-slot="selection-feedback"
       className={className}
     >
+      {/* A toolbar that appears on its own is not announced, so this says it.
+          It sits before the content: a triple-click on the last block ends at
+          the next node, and that must not be a part of the widget. */}
+      <div
+        role="status"
+        data-slot="selection-feedback-status"
+        className="sr-only"
+      >
+        {picked && !kind && !disabled ? `${editLabel} or ${reportLabel}` : null}
+      </div>
       {children}
       {picked && (kind || !disabled) ? (
         <div
@@ -316,6 +329,13 @@ export function SelectionFeedback({
             inset: "auto",
             top: position?.top ?? -9999,
             left: position?.left ?? -9999,
+            // A card wider than a narrow wrapper would hang outside it, but
+            // it stays at least as wide as the 288px the widgets are made for.
+            ...(kind && position?.limit
+              ? {
+                  maxWidth: `min(100vw - 1rem, max(18rem, ${position.limit}px))`,
+                }
+              : null),
           }}
           // Pressing a button must not clear the selection it describes.
           onMouseDown={(event) => {
@@ -367,7 +387,10 @@ export function SelectionFeedback({
             </Feedback>
           ) : (
             // The inline bar's pill: one edge, a soft shadow.
-            <div className="flex items-center gap-0.5 rounded-full bg-card p-1 text-card-foreground shadow-md ring-1 ring-foreground/8">
+            <div
+              onKeyDown={moveAmongButtons}
+              className="flex items-center gap-0.5 rounded-full bg-card p-1 text-card-foreground shadow-md ring-1 ring-foreground/8"
+            >
               <Button
                 type="button"
                 variant="ghost"
@@ -395,6 +418,33 @@ export function SelectionFeedback({
       ) : null}
     </div>
   );
+}
+
+// A toolbar is one tab stop; the arrow keys move between its buttons.
+function moveAmongButtons(event: React.KeyboardEvent<HTMLElement>) {
+  const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
+  if (!keys.includes(event.key)) return;
+  const buttons = Array.from(
+    event.currentTarget.querySelectorAll<HTMLElement>("button"),
+  );
+  const at = buttons.indexOf(document.activeElement as HTMLElement);
+  if (at === -1) return;
+  const forward =
+    getComputedStyle(event.currentTarget).direction === "rtl" ? -1 : 1;
+  const step =
+    event.key === "ArrowRight"
+      ? forward
+      : event.key === "ArrowLeft"
+        ? -forward
+        : 0;
+  const to =
+    event.key === "Home"
+      ? 0
+      : event.key === "End"
+        ? buttons.length - 1
+        : (at + step + buttons.length) % buttons.length;
+  event.preventDefault();
+  buttons[to]?.focus();
 }
 
 // The quote is the top half of the note's field, as the faces are in the
