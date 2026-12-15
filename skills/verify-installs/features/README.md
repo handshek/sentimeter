@@ -72,5 +72,4 @@ agents) and only syntax-checked.
   the Next + npm and Vite + bun hosts, `missing-shadcn` scenarios 1 to 7,
   `themes` across 12 presets and three overlays, and `a11y` on Base UI and
   Radix hosts.
-- Not re-run since the paths and ports were generalised: the `docs-only`
-  kind. Treat a failure there as a harness bug first and fix it here.
+- `docs-only` was re-run end to end on 2026-12-15 against the live registry (run id `docs-only-2026-12-15b`, Next + npm and Vite + bun, plus a `next dev` pass); its gen-routes, patch-error and fetch-docs scripts were fixed then. Host C (Next 14) was not repeated.
