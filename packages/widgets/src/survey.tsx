@@ -501,7 +501,11 @@ function SurveyFooter({
             data-slot="survey-count"
             className="me-auto text-xs whitespace-nowrap text-muted-foreground tabular-nums"
           >
-            {survey.index + 1} of {survey.count}
+            {/* Isolated, so "1 of 4" keeps its order inside a right-to-left
+                page instead of reading "of 4 1". */}
+            <bdi>
+              {survey.index + 1} of {survey.count}
+            </bdi>
           </span>
         ) : null}
         {survey.index > 0 ? (

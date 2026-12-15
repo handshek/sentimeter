@@ -92,7 +92,10 @@ test("Next waits for a pick on a step with no Back", () => {
 
   assert.ok(step("How was setup?"));
   assert.equal(screen.queryByRole("group", { name: "Rate the docs" }), null);
-  assert.equal(screen.getByText("1 of 3").tagName, "SPAN");
+  assert.equal(
+    screen.getByText("1 of 3").closest("[data-slot=survey-count]")?.tagName,
+    "SPAN",
+  );
   assert.equal(screen.queryByRole("button", { name: /Back/ }), null);
   assert.equal(next().disabled, true);
 
@@ -106,7 +109,7 @@ test("Back returns to the earlier step with its answer kept", async () => {
   await press(/^Next/);
 
   assert.equal(document.activeElement, step("Rate the docs"));
-  assert.equal(screen.getByText("2 of 3").tagName, "SPAN");
+  assert.equal(screen.getByText("2 of 3").closest("span")?.tagName, "SPAN");
 
   await press(/Back/);
   assert.equal(document.activeElement, step("How was setup?"));
@@ -310,4 +313,16 @@ test("hydrating a note step under StrictMode and Activity settles", async () => 
   assert.deepEqual(failures, []);
   assert.equal(next().disabled, false);
   host.remove();
+});
+
+test("the step count is isolated, so it keeps its order in a right-to-left page", () => {
+  render(
+    <div dir="rtl">
+      <Steps />
+    </div>,
+  );
+  assert.equal(
+    document.querySelector("[data-slot=survey-count] > bdi")?.textContent,
+    "1 of 3",
+  );
 });
