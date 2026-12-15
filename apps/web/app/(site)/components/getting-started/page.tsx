@@ -16,6 +16,8 @@ import {
   TAILWIND_UPGRADE_COMMAND,
   TAILWIND_UPGRADE_URL,
 } from "@/lib/requirements";
+import { InlineCode } from "@/components/docs/inline-code";
+import { CopyButton } from "@/components/docs/copy-button";
 import { CodeBlock } from "@/components/docs/code-block";
 import { WidgetInstallCommand } from "@/components/docs/widget-install-command";
 import {
@@ -24,6 +26,16 @@ import {
   namespacedCommandFor,
 } from "@/lib/install-access";
 import { DocsPage } from "fumadocs-ui/layouts/notebook/page";
+import {
+  ACCESSIBILITY_NOTES,
+  BACKEND_NOTES,
+  GETTING_STARTED_LEAD,
+  getGettingStartedMarkdown,
+  LOCAL_BEHAVIOR,
+  LOCAL_COMPLETION,
+  PAYLOAD_VALUES,
+  SUBMIT_PAYLOAD,
+} from "@/lib/getting-started";
 import { gettingStartedSections } from "@/lib/docs-navigation";
 
 export const metadata: Metadata = {
@@ -46,11 +58,15 @@ export default function GettingStartedPage() {
         <p className="ds-eyebrow text-muted-foreground">
           Installation & integration
         </p>
-        <h1 className="ds-page-title">Your first feedback component.</h1>
-        <p className="ds-lead text-muted-foreground">
-          Install a component, try it locally, then save feedback using your own
-          backend. You own the source; no Sentimeter account is required.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h1 className="ds-page-title">Your first feedback component.</h1>
+          <CopyButton
+            text={getGettingStartedMarkdown()}
+            label="Copy as Markdown"
+            className="px-2 text-xs sm:px-3 sm:text-sm"
+          />
+        </div>
+        <p className="ds-lead text-muted-foreground">{GETTING_STARTED_LEAD}</p>
       </header>
       <div className="docs-content">
         <section aria-labelledby="prerequisites" className="docs-section">
@@ -115,10 +131,7 @@ export default function GettingStartedPage() {
             <CodeBlock code={widget.usageSnippet} label="Local Example" />
           </div>
           <p className="ds-body text-muted-foreground">
-            Without an <code>onSubmit</code> handler, submission completes
-            locally. Nothing is sent or stored, and the answer is logged to the
-            console. Negative picks ask for an optional comment; other picks
-            submit immediately. The thank-you stays on screen.
+            <InlineCode text={LOCAL_BEHAVIOR} />
           </p>
           <p className="ds-body text-muted-foreground">
             The widget follows your app’s theme. Adjust scoped tokens through
@@ -134,12 +147,7 @@ export default function GettingStartedPage() {
             3. Connect your backend
           </h2>
           <p className="ds-body text-muted-foreground">
-            Pass an asynchronous <code>onSubmit</code> handler. It receives{" "}
-            <code>{"{ value, label, tone, note, choices }"}</code>: the pick,
-            its visible name, a <code>negative</code>, <code>neutral</code> or{" "}
-            <code>positive</code> tone, the trimmed note (empty when skipped),
-            and every pick in order. Resolve only after saving succeeds; throw
-            on failure so users can retry.
+            <InlineCode text={SUBMIT_PAYLOAD} />
           </p>
           <div className="not-prose">
             <CodeBlock
@@ -148,32 +156,13 @@ export default function GettingStartedPage() {
             />
           </div>
           <p className="ds-body text-muted-foreground">
-            Implement <code>/api/feedback</code> in your own app; Sentimeter
-            does not provide that route. Validate untrusted input, apply your
-            app’s authentication and abuse protection, and persist it before
-            returning a successful response. Notes have no length limit in the
-            widget, so enforce one on the server. Send a{" "}
-            <code>Content-Type: application/json</code> header, as the example
-            does, or servers that need it ignore the body.
+            <InlineCode text={BACKEND_NOTES} />
           </p>
           <p className="ds-body text-muted-foreground">
-            Values: emoji faces and stars use 1–5, thumbs use 1 for Yes and 2
-            for No, and NPS uses 0–10. Floating feedback and Feedback Form send{" "}
-            <code>bug</code>, <code>idea</code> or <code>other</code>; Report a
-            problem sends <code>broken</code>, <code>confusing</code> or{" "}
-            <code>other</code>. Only Floating feedback and Report a problem add{" "}
-            <code>page</code>. With several picks on one question,{" "}
-            <code>value</code> and <code>label</code> carry the first and{" "}
-            <code>choices</code> holds all of them. NPS and Survey post to{" "}
-            <code>/api/nps</code> and <code>/api/survey</code> in their
-            examples, so implement those routes if you copy them. Response
-            Feedback and Selection Feedback send their own shapes, described on
-            their pages.
+            <InlineCode text={PAYLOAD_VALUES} />
           </p>
           <p className="ds-body text-muted-foreground">
-            Without an <code>onSubmit</code> handler, submission completes
-            locally. Nothing is sent or stored, and the answer is logged to the
-            console.
+            <InlineCode text={LOCAL_COMPLETION} />
           </p>
         </section>
         <section aria-labelledby="accessibility" className="docs-section">
@@ -181,21 +170,7 @@ export default function GettingStartedPage() {
             Keep it accessible
           </h2>
           <p className="ds-body text-muted-foreground">
-            Keep the accessible reaction names, pressed states, keyboard focus,
-            disabled states, and success/error announcements when editing
-            installed code. Give the widget at least 288px of container width.
-            Rating tiles stay on one row at 44 px; the inline layout uses 32 px
-            choices with a 44 px tall hit area. Size follows the container, not
-            the viewport. NPS asks in words first, then shows only that
-            answer&apos;s scores, never more than seven 44px tall segments.
-            Arrow keys move focus within a scale; Enter or Space chooses the
-            focused value. Survey reason rows use radio semantics and 44px
-            targets; arrow keys choose the adjacent reason. Home and End do
-            nothing on pickers, and arrow keys wrap. Below 288px of container
-            width, such as at 200% zoom on a phone, the inline layouts overflow.
-            With reduced motion, Sentimeter’s own motion stops, but your shadcn
-            Dialog and Popover keep their scale and slide animations; edit those
-            files to change that.
+            <InlineCode text={ACCESSIBILITY_NOTES} />
           </p>
           <Button asChild variant="outline">
             <Link href="/components">Browse components</Link>
