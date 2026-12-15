@@ -1,8 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { DocsPage } from "fumadocs-ui/layouts/notebook/page";
-import { Button } from "@workspace/ui/components/button";
 import { ComponentGrid } from "@/components/docs/component-grid";
 
 export const metadata: Metadata = {
@@ -25,13 +22,6 @@ export default function ComponentsPage() {
           Accessible feedback controls for shadcn apps. Each one installs as
           source files you own.
         </p>
-        <div>
-          <Button asChild variant="outline">
-            <Link href="/components/introduction">
-              Read the docs <ArrowRight aria-hidden="true" className="size-4" />
-            </Link>
-          </Button>
-        </div>
       </header>
       <ComponentGrid />
     </DocsPage>
