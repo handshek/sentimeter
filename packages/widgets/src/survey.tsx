@@ -356,8 +356,22 @@ function Survey({
 function StepReport({ index, optional }: { index: number; optional: boolean }) {
   const { choice, choices, note, noteOpen, noteRequired } = useFeedback();
   const report = useSurveyContext("SurveyStep").report;
+  const reported = React.useRef<StepSnapshot | null>(null);
   useIsomorphicLayoutEffect(() => {
-    report(index, { choice, choices, note, noteOpen, noteRequired, optional });
+    const snapshot = {
+      choice,
+      choices,
+      note,
+      noteOpen,
+      noteRequired,
+      optional,
+    };
+    // Compared here, not only in report's updater: under StrictMode and
+    // Activity, a hydrating tree can hand that updater stale state, so a
+    // report on every render never settles.
+    if (reported.current && sameSnapshot(reported.current, snapshot)) return;
+    reported.current = snapshot;
+    report(index, snapshot);
   });
   return null;
 }

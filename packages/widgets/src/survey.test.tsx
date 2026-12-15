@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
+import * as React from "react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import {
   act,
   cleanup,
@@ -275,4 +278,36 @@ test("a one-step survey shows no step count", () => {
 
   assert.equal(screen.queryByText("1 of 1"), null);
   assert.ok(screen.getByRole("button", { name: /Finish/ }));
+});
+
+test("hydrating a note step under StrictMode and Activity settles", async () => {
+  // Next 16 dev with Cache Components hydrates the page like this; a step whose
+  // note opens once registered used to re-report forever there.
+  const tree = (
+    <React.StrictMode>
+      <React.Activity mode="visible">
+        <Steps />
+      </React.Activity>
+    </React.StrictMode>
+  );
+  const host = document.createElement("div");
+  document.body.append(host);
+  host.innerHTML = renderToString(tree);
+  const failures: unknown[] = [];
+  const report = (error: unknown) => void failures.push(error);
+
+  await act(async () => {
+    hydrateRoot(host, tree, {
+      onUncaughtError: report,
+      onCaughtError: report,
+      onRecoverableError: report,
+    });
+  });
+  await act(async () => {
+    fireEvent.click(radio("Good"));
+  });
+
+  assert.deepEqual(failures, []);
+  assert.equal(next().disabled, false);
+  host.remove();
 });
