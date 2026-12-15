@@ -38,6 +38,7 @@ packages/
 scripts/                   Repo checks: docs links, env, site/widget design guards
 skills/verify-sentimeter/  Project skill: drive the built site and registry, capture proof
 skills/probe-registry-components/  Install other registries' components in a scratch lab, probe narrow widths
+skills/verify-installs/    Project skill: install widgets into real host apps, test requests, themes, a11y
 docs/                      Architecture, ADRs, runbook, research
 ```
 
@@ -72,6 +73,8 @@ Do not start `dev` or `dev:hosted` yourself; assume the user runs the dev loop.
 To prove a user-facing change in the real site, follow
 [skills/verify-sentimeter/SKILL.md](skills/verify-sentimeter/SKILL.md). It
 serves its own production build on :3107 and never touches the dev loop.
+To prove what a user's project gets after `shadcn add`, follow
+[skills/verify-installs/SKILL.md](skills/verify-installs/SKILL.md).
 Keep project verification skills in `skills/`, not in an editor's skill folder.
 
 ## Rules
