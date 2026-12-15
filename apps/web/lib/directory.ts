@@ -105,15 +105,31 @@ export type LandingGroup = {
   entries: DirectoryEntry[];
 };
 
+/** A section lists its cards in titled groups, or in one plain row. */
 export type LandingSection = {
   id: string;
   title: string;
   lead: string;
-  groups: LandingGroup[];
-};
+} & (
+  | { entries: DirectoryEntry[]; groups?: never }
+  | { groups: LandingGroup[]; entries?: never }
+);
 
-/** The landing page's two directories, each grouped by what the reader needs. */
+/** The landing page's two directories: what to install, then where it goes. */
 export const landingSections: LandingSection[] = [
+  {
+    id: "components",
+    title: "Components",
+    lead: "Six feedback controls, from a one-tap reaction to a typed report. Each installs as source files you own.",
+    entries: bySlug([
+      "emoji-feedback",
+      "like-dislike",
+      "star-rating",
+      "nps",
+      "survey",
+      "feedback-form",
+    ]),
+  },
   {
     id: "where-you-will-use-them",
     title: "Where you will use them",
@@ -145,23 +161,6 @@ export const landingSections: LandingSection[] = [
           "selection-feedback",
           "cancel-flow-survey",
         ]),
-      },
-    ],
-  },
-  {
-    id: "start-from-a-component",
-    title: "Or start from a component",
-    lead: "Six components, grouped by what they ask.",
-    groups: [
-      {
-        title: "Reactions",
-        lead: "One tap, no typing. Low scores can ask what went wrong.",
-        entries: bySlug(["emoji-feedback", "like-dislike", "star-rating"]),
-      },
-      {
-        title: "Questions",
-        lead: "When a reaction is not enough: a score, a few questions, or a typed report.",
-        entries: bySlug(["nps", "survey", "feedback-form"]),
       },
     ],
   },

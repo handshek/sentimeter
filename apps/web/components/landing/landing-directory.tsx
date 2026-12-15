@@ -1,12 +1,30 @@
-import { landingSections } from "@/lib/directory";
+import { landingSections, type DirectoryEntry } from "@/lib/directory";
 import { DirectoryCard } from "./directory-card";
 
-// Each group states its title above a full-width row, so every card keeps the
-// same roomy preview well as on the Components page.
+function CardRow({
+  entries,
+  headingLevel,
+}: {
+  entries: DirectoryEntry[];
+  headingLevel: 3 | 4;
+}) {
+  return (
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {entries.map((entry) => (
+        <li key={entry.href} className="min-w-0">
+          <DirectoryCard entry={entry} headingLevel={headingLevel} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// Each section states its title above full-width rows, so every card keeps
+// the same roomy preview well as on the Components page.
 export function LandingDirectory() {
   return (
     <div className="flex flex-col gap-24 sm:gap-28">
-      {landingSections.map(({ id, title, lead, groups }) => (
+      {landingSections.map(({ id, title, lead, entries, groups }) => (
         <section key={id} id={id} aria-labelledby={`${id}-title`}>
           <div className="mb-10 space-y-3">
             <h2 id={`${id}-title`} className="ds-section-title">
@@ -14,7 +32,8 @@ export function LandingDirectory() {
             </h2>
             <p className="ds-lead max-w-2xl text-muted-foreground">{lead}</p>
           </div>
-          {groups.map((group) => (
+          {entries ? <CardRow entries={entries} headingLevel={3} /> : null}
+          {groups?.map((group) => (
             <div key={group.title} className="border-t py-10 last:pb-0">
               <div className="mb-6 space-y-1.5">
                 <h3 className="ds-title">{group.title}</h3>
@@ -22,13 +41,7 @@ export function LandingDirectory() {
                   {group.lead}
                 </p>
               </div>
-              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {group.entries.map((entry) => (
-                  <li key={entry.href} className="min-w-0">
-                    <DirectoryCard entry={entry} headingLevel={4} />
-                  </li>
-                ))}
-              </ul>
+              <CardRow entries={group.entries} headingLevel={4} />
             </div>
           ))}
         </section>
