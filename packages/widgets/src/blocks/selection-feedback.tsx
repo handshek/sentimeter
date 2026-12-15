@@ -51,7 +51,22 @@ export function readSelection(
   if (!selection || selection.rangeCount === 0 || selection.isCollapsed) {
     return null;
   }
-  const range = selection.getRangeAt(0);
+  let range = selection.getRangeAt(0);
+  const start = elementOf(range.startContainer);
+  const end = elementOf(range.endContainer);
+  // A triple-click on the last block ends at the start of whatever follows the
+  // container; nothing of that is selected, so the range stops at the
+  // container's end.
+  if (
+    start &&
+    container.contains(start) &&
+    end &&
+    !container.contains(end) &&
+    range.endOffset === 0
+  ) {
+    range = range.cloneRange();
+    range.setEnd(container, container.childNodes.length);
+  }
   const common = elementOf(range.commonAncestorContainer);
   if (!common || !container.contains(common)) return null;
   for (const node of [range.startContainer, range.endContainer]) {
@@ -109,6 +124,22 @@ export function placeNear(
   return { top: Math.max(EDGE, top), left };
 }
 
+/**
+ * Keeps a panel's left edge within `bounds`, so it sits over the wrapper and
+ * not off to the side. A panel wider than the bounds starts at their edge.
+ */
+export function keepInside(
+  left: number,
+  width: number,
+  bounds: { left: number; width: number },
+) {
+  if (!width) return left;
+  const room = bounds.width - width;
+  return room < 0
+    ? bounds.left
+    : Math.min(Math.max(left, bounds.left), bounds.left + room);
+}
+
 export type SelectionFeedbackSubmission = {
   kind: "edit" | "report";
   /** The selected text, whitespace collapsed, up to 1000 characters. */
@@ -160,6 +191,8 @@ export function SelectionFeedback({
   const [position, setPosition] = React.useState<{
     top: number;
     left: number;
+    /** The wrapper's width, which the card does not outgrow. */
+    limit: number;
   }>();
   const kindRef = React.useRef(kind);
   kindRef.current = kind;
@@ -232,9 +265,16 @@ export function SelectionFeedback({
         // Touch devices draw their own menu above a selection.
         window.matchMedia?.("(pointer: coarse)").matches ?? false,
       );
+      const bounds = containerRef.current?.getBoundingClientRect();
       setPosition({
         top: spot.top - origin.top,
-        left: spot.left - origin.left,
+        // The card stays over the text it quotes rather than hanging off its
+        // side; the bar is small enough to sit wherever the selection is.
+        left:
+          (kindRef.current && bounds
+            ? keepInside(spot.left, panel?.offsetWidth ?? 0, bounds)
+            : spot.left) - origin.left,
+        limit: bounds?.width ?? 0,
       });
     };
     place();
@@ -276,6 +316,16 @@ export function SelectionFeedback({
       data-slot="selection-feedback"
       className={className}
     >
+      {/* A toolbar that appears on its own is not announced, so this says it.
+          It sits before the content: a triple-click on the last block ends at
+          the next node, and that must not be a part of the widget. */}
+      <div
+        role="status"
+        data-slot="selection-feedback-status"
+        className="sr-only"
+      >
+        {picked && !kind && !disabled ? `${editLabel} or ${reportLabel}` : null}
+      </div>
       {children}
       {picked && (kind || !disabled) ? (
         <div
@@ -301,6 +351,13 @@ export function SelectionFeedback({
             inset: "auto",
             top: position?.top ?? -9999,
             left: position?.left ?? -9999,
+            // A card wider than a narrow wrapper would hang outside it, but
+            // it stays at least as wide as the 288px the widgets are made for.
+            ...(kind && position?.limit
+              ? {
+                  maxWidth: `min(100vw - 1rem, max(18rem, ${position.limit}px))`,
+                }
+              : null),
           }}
           // Pressing a button must not clear the selection it describes.
           onMouseDown={(event) => {
@@ -352,7 +409,10 @@ export function SelectionFeedback({
             </Feedback>
           ) : (
             // The inline bar's pill: one edge, a soft shadow.
-            <div className="flex items-center gap-0.5 rounded-full bg-card p-1 text-card-foreground shadow-md ring-1 ring-foreground/8">
+            <div
+              onKeyDown={moveAmongButtons}
+              className="flex items-center gap-0.5 rounded-full bg-card p-1 text-card-foreground shadow-md ring-1 ring-foreground/8"
+            >
               <Button
                 type="button"
                 variant="ghost"
@@ -380,6 +440,33 @@ export function SelectionFeedback({
       ) : null}
     </div>
   );
+}
+
+// A toolbar is one tab stop; the arrow keys move between its buttons.
+function moveAmongButtons(event: React.KeyboardEvent<HTMLElement>) {
+  const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
+  if (!keys.includes(event.key)) return;
+  const buttons = Array.from(
+    event.currentTarget.querySelectorAll<HTMLElement>("button"),
+  );
+  const at = buttons.indexOf(document.activeElement as HTMLElement);
+  if (at === -1) return;
+  const forward =
+    getComputedStyle(event.currentTarget).direction === "rtl" ? -1 : 1;
+  const step =
+    event.key === "ArrowRight"
+      ? forward
+      : event.key === "ArrowLeft"
+        ? -forward
+        : 0;
+  const to =
+    event.key === "Home"
+      ? 0
+      : event.key === "End"
+        ? buttons.length - 1
+        : (at + step + buttons.length) % buttons.length;
+  event.preventDefault();
+  buttons[to]?.focus();
 }
 
 // The quote is the top half of the note's field, as the faces are in the

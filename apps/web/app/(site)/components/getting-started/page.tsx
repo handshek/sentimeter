@@ -7,6 +7,17 @@ import {
   SITE_URL,
   widgetDocs,
 } from "@/lib/widget-catalog";
+import {
+  REQUIREMENTS_LINE,
+  SETUP_NOTES,
+  SHADCN_INSTALL_URL,
+  SHADCN_TAILWIND_V4_URL,
+  SHADCN_UPDATE_COMMAND,
+  TAILWIND_UPGRADE_COMMAND,
+  TAILWIND_UPGRADE_URL,
+} from "@/lib/requirements";
+import { InlineCode } from "@/components/docs/inline-code";
+import { CopyButton } from "@/components/docs/copy-button";
 import { CodeBlock } from "@/components/docs/code-block";
 import { WidgetInstallCommand } from "@/components/docs/widget-install-command";
 import {
@@ -15,6 +26,16 @@ import {
   namespacedCommandFor,
 } from "@/lib/install-access";
 import { DocsPage } from "fumadocs-ui/layouts/notebook/page";
+import {
+  ACCESSIBILITY_NOTES,
+  BACKEND_NOTES,
+  GETTING_STARTED_LEAD,
+  getGettingStartedMarkdown,
+  LOCAL_BEHAVIOR,
+  LOCAL_COMPLETION,
+  PAYLOAD_VALUES,
+  SUBMIT_PAYLOAD,
+} from "@/lib/getting-started";
 import { gettingStartedSections } from "@/lib/docs-navigation";
 
 export const metadata: Metadata = {
@@ -37,11 +58,15 @@ export default function GettingStartedPage() {
         <p className="ds-eyebrow text-muted-foreground">
           Installation & integration
         </p>
-        <h1 className="ds-page-title">Your first feedback component.</h1>
-        <p className="ds-lead text-muted-foreground">
-          Install a component, try it locally, then save feedback using your own
-          backend. You own the source; no Sentimeter account is required.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h1 className="ds-page-title">Your first feedback component.</h1>
+          <CopyButton
+            text={getGettingStartedMarkdown()}
+            label="Copy as Markdown"
+            className="px-2 text-xs sm:px-3 sm:text-sm"
+          />
+        </div>
+        <p className="ds-lead text-muted-foreground">{GETTING_STARTED_LEAD}</p>
       </header>
       <div className="docs-content">
         <section aria-labelledby="prerequisites" className="docs-section">
@@ -49,17 +74,40 @@ export default function GettingStartedPage() {
             1. Start with a shadcn app
           </h2>
           <p className="ds-body text-muted-foreground">
-            You need React, TypeScript, Tailwind CSS, and a configured shadcn
-            project. Sentimeter uses your local Button, Textarea, Label, theme
-            tokens, and utilities. Follow{" "}
-            <a
-              href="https://ui.shadcn.com/docs/installation"
-              className="docs-link"
-            >
+            <strong className="text-foreground">{REQUIREMENTS_LINE}</strong> You
+            also need TypeScript and a configured shadcn project. Sentimeter
+            uses your local Button, Textarea, Label, theme tokens, and
+            utilities. Follow{" "}
+            <a href={SHADCN_INSTALL_URL} className="docs-link">
               shadcn installation
             </a>{" "}
             if your app is not set up yet.
           </p>
+          <p className="ds-body text-muted-foreground">
+            Tailwind CSS v3 and React 18 are not supported. To upgrade Tailwind,
+            run <code>{TAILWIND_UPGRADE_COMMAND}</code> (
+            <a href={TAILWIND_UPGRADE_URL} className="docs-link">
+              Tailwind upgrade guide
+            </a>
+            ) and follow{" "}
+            <a href={SHADCN_TAILWIND_V4_URL} className="docs-link">
+              shadcn’s Tailwind v4 guide
+            </a>
+            .
+          </p>
+          <p className="ds-body text-muted-foreground">
+            The widgets need a current shadcn Button and Dialog: the Button
+            sizes <code>xs</code> and <code>icon-sm</code>, and the Dialog{" "}
+            <code>showCloseButton</code> prop. The CLI keeps a Button or Dialog
+            you already have, so if yours is older, run{" "}
+            <code>{SHADCN_UPDATE_COMMAND}</code>.
+          </p>
+          <h3 className="ds-title">Setup notes</h3>
+          <ul className="ds-body list-disc space-y-2 ps-5 text-muted-foreground">
+            {SETUP_NOTES.map((note) => (
+              <li key={note}>{note}</li>
+            ))}
+          </ul>
         </section>
         <section aria-labelledby="install" className="docs-section">
           <h2 id="install" className="ds-section-title">
@@ -83,10 +131,7 @@ export default function GettingStartedPage() {
             <CodeBlock code={widget.usageSnippet} label="Local Example" />
           </div>
           <p className="ds-body text-muted-foreground">
-            Without a <code>submit</code> handler, submission completes locally.
-            Nothing is sent or stored. Negative picks ask for an optional
-            comment; other picks submit immediately. The thank-you stays on
-            screen.
+            <InlineCode text={LOCAL_BEHAVIOR} />
           </p>
           <p className="ds-body text-muted-foreground">
             The widget follows your app’s theme. Adjust scoped tokens through
@@ -102,15 +147,7 @@ export default function GettingStartedPage() {
             3. Connect your backend
           </h2>
           <p className="ds-body text-muted-foreground">
-            Pass an asynchronous <code>submit</code> handler. It receives{" "}
-            <code>location</code> and <code>widgetType</code>. Ratings include a
-            numeric <code>value</code> and optional <code>text</code>.
-            FeedbackForm includes required <code>text</code> and optional
-            page/device <code>context</code>. Survey includes the chosen string{" "}
-            <code>value</code> and optional <code>text</code>. The{" "}
-            <code>location</code> prop defaults to <code>{'"/"'}</code>; set it
-            to identify the feedback source. Resolve only after saving succeeds;
-            throw on failure so users can retry.
+            <InlineCode text={SUBMIT_PAYLOAD} />
           </p>
           <div className="not-prose">
             <CodeBlock
@@ -119,24 +156,13 @@ export default function GettingStartedPage() {
             />
           </div>
           <p className="ds-body text-muted-foreground">
-            Implement <code>/api/feedback</code> in your own app; Sentimeter
-            does not provide that route. Validate untrusted input, apply your
-            app’s authentication and abuse protection, and persist it before
-            returning a successful response. Emoji and stars use values 1–5;
-            thumbs use 0 or 1; NPS uses 0–10. FeedbackForm carries no numeric
-            value. Its{" "}
-            <Link href="/components/feedback-form" className="docs-link">
-              component docs
-            </Link>{" "}
-            describe exactly which page and device details it attaches. Survey
-            collects no page or device context; its value is the chosen reason.
+            <InlineCode text={BACKEND_NOTES} />
           </p>
           <p className="ds-body text-muted-foreground">
-            Your handler can throw <code>WidgetSubmitError</code> with a
-            user-facing message, optional <code>status</code>, and optional{" "}
-            <code>retryAfterMs</code>. Other errors show a safe retry message.{" "}
-            <code>onSubmitError</code> receives the original error for your own
-            logging.
+            <InlineCode text={PAYLOAD_VALUES} />
+          </p>
+          <p className="ds-body text-muted-foreground">
+            <InlineCode text={LOCAL_COMPLETION} />
           </p>
         </section>
         <section aria-labelledby="accessibility" className="docs-section">
@@ -144,16 +170,7 @@ export default function GettingStartedPage() {
             Keep it accessible
           </h2>
           <p className="ds-body text-muted-foreground">
-            Keep the accessible reaction names, pressed states, keyboard focus,
-            disabled states, and success/error announcements when editing
-            installed code. Give the widget at least 288px of container width.
-            Rating tiles stay on one row at 44 px; the inline layout uses 32 px
-            choices with a 44 px tall hit area. Size follows the container, not
-            the viewport. NPS asks in words first, then shows only that
-            answer&apos;s scores, never more than seven 44px tall segments.
-            Arrow keys move focus within a scale; Enter or Space chooses the
-            focused value. Survey reason rows use radio semantics and 44px
-            targets; arrow keys choose the adjacent reason.
+            <InlineCode text={ACCESSIBILITY_NOTES} />
           </p>
           <Button asChild variant="outline">
             <Link href="/components">Browse components</Link>

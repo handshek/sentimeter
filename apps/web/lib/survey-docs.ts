@@ -283,7 +283,7 @@ export function surveyDocs() {
     behavior: surveyBehavior,
     accessibility: surveyAccessibility,
     payload:
-      "onSubmit receives one answer per step, in order: { value, label, tone, note, choices } for an answered step, or null for a skipped one. Throw to show the error and Retry.",
+      "onSubmit receives one answer per step, in order: { value, label, tone, note, choices } for an answered step, or null for a skipped one. Throw to show the error and Retry. With multiple picks on a step, value and label carry only the first pick and choices holds all of them in order. The example posts { answers, page } to /api/survey.",
     usage:
       "Write each SurveyStep directly inside Survey, then SurveyFooter and SurveyThanks. A step holds the same parts as the feedback card: a title, an optional description, one picker and an optional note.",
   };

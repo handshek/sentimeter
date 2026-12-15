@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   Accordion,
   AccordionContent,
@@ -22,6 +23,11 @@ import {
   type PackageManager,
   type WidgetInstallMetadata,
 } from "@/lib/widget-catalog";
+import {
+  REQUIREMENTS_LINE,
+  SHADCN_TAILWIND_V4_URL,
+  TAILWIND_UPGRADE_COMMAND,
+} from "@/lib/requirements";
 import { LOCKED_COMMAND, type InstallCommands } from "@/lib/install-access";
 
 export type {
@@ -152,6 +158,25 @@ export function WidgetInstallCommand({
           ))}
         </Tabs>
       </div>
+
+      <p className="px-1 ds-caption text-muted-foreground">
+        {REQUIREMENTS_LINE} To upgrade Tailwind, run{" "}
+        <code className="ds-code" translate="no">
+          {TAILWIND_UPGRADE_COMMAND}
+        </code>{" "}
+        and follow{" "}
+        <a href={SHADCN_TAILWIND_V4_URL} className="docs-link">
+          shadcn’s Tailwind v4 guide
+        </a>
+        . Needs a current shadcn Button and Dialog; see{" "}
+        <Link
+          href="/components/getting-started#prerequisites"
+          className="docs-link"
+        >
+          Getting Started
+        </Link>
+        .
+      </p>
 
       {metadata ? (
         <div className="px-1 py-1">

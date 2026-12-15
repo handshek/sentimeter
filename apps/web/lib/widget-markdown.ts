@@ -1,3 +1,4 @@
+import registry from "registry/registry.json";
 import { blockDocs } from "./block-catalog";
 import {
   getUsageSnippet,
@@ -8,6 +9,12 @@ import {
   widgetDocs,
   type WidgetDocConfig,
 } from "./widget-catalog";
+import {
+  REQUIREMENTS_LINE,
+  REQUIREMENTS_MARKDOWN,
+  REQUIREMENTS_UPGRADE,
+  SETUP_NOTES_MARKDOWN,
+} from "./requirements";
 import {
   INSTALL_COMING_SOON,
   installCommandsFor,
@@ -42,7 +49,7 @@ Source: ${REPOSITORY_URL} (MIT)
 
 ## Prerequisites
 
-React, TypeScript, Tailwind CSS, and a configured shadcn project. See https://ui.shadcn.com/docs/installation.
+${REQUIREMENTS_MARKDOWN}
 No Sentimeter account or runtime package is required.
 
 ## Installation
@@ -106,7 +113,7 @@ Source: ${REPOSITORY_URL} (MIT)
 
 ## Prerequisites
 
-React, TypeScript, Tailwind CSS, and a configured shadcn project. See https://ui.shadcn.com/docs/installation.
+${REQUIREMENTS_MARKDOWN}
 Installed code uses your local shadcn components and theme tokens. No Sentimeter account or runtime package is required.
 
 ## Installation
@@ -166,11 +173,11 @@ export function getAgentIndex(environment: InstallEnvironment = process.env) {
 
 > Open-source feedback components and patterns for React and shadcn/ui. Install the source with the shadcn CLI and connect your own backend.
 
-Requires React, TypeScript, Tailwind CSS, and a configured shadcn app. Public demos run locally without sending or storing feedback. Pass a custom submit handler to save feedback; without one, submission completes locally.
+${REQUIREMENTS_LINE} Also TypeScript and a configured shadcn app. ${REQUIREMENTS_UPGRADE} Public demos run locally without sending or storing feedback. Pass a custom submit handler to save feedback; without one, submission completes locally.
 
 ## Getting Started
 
-- [Getting Started](${SITE_URL}/components/getting-started): Prerequisites, installation, custom persistence, errors, and accessibility.
+- [Getting Started](${SITE_URL}/components/getting-started/markdown): Prerequisites, installation, custom persistence, errors, and accessibility.
 - [Design System](${SITE_URL}/design-system): Typography, semantic color, spacing, components, page patterns, and widget composition.
 - [Widget Catalog](${SITE_URL}/components): Try ratings, Feedback Form, Survey, and feedback on answers, errors, and selected text.
 - [Repository](${REPOSITORY_URL}): Canonical source, MIT license, and contributor guidance.
@@ -193,16 +200,18 @@ ${code("json", namespaceConfig)}
 
 ${
   live
-    ? `Then use ${namespacedCommandFor("emoji-feedback", environment)} (or ${[
-        ...new Set(
-          widgetDocs
-            .slice(1)
-            .map((widget) => `@sentimeter/${widget.registryName}`),
-        ),
-      ].join(", ")}).
+    ? `Then use ${namespacedCommandFor("feedback", environment)}. The namespace names registry items, which are not the same as widgets: Emoji Feedback, Like/Dislike, Star Rating and NPS all install the \`feedback\` item. The items are ${registry.items
+        .filter((item) => item.name !== "feedback-system")
+        .map((item) => `\`${item.name}\``)
+        .join(", ")}.
 Full-URL commands in each widget document work without namespace configuration.`
     : INSTALL_COMING_SOON
 }
+
+## Setup notes
+
+${SETUP_NOTES_MARKDOWN}
+
 Use shadcn's existing MCP integration: https://ui.shadcn.com/docs/mcp. No custom Sentimeter MCP server is needed.
 `;
 }

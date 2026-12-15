@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-import { Button } from "@workspace/ui/components/button";
+import { Button, buttonVariants } from "@workspace/ui/components/button";
 import { IconPlaceholder } from "@workspace/ui/components/icon-placeholder";
 import { cn } from "@workspace/ui/lib/utils";
 
@@ -327,6 +327,8 @@ function Survey({
         // The same surface and 12px edge as the feedback card.
         className={cn(
           "relative flex w-full max-w-84 flex-col gap-2 rounded-xl bg-card px-3 pt-2 pb-3 text-sm text-card-foreground shadow-xs ring-1 ring-foreground/8 data-[state=sent]:justify-center",
+          // Square like the feedback card when the host's Button is square.
+          /(^|\s)rounded-none(\s|$)/.test(buttonVariants()) && "[--radius:0px]",
           className,
         )}
         {...props}
@@ -356,8 +358,22 @@ function Survey({
 function StepReport({ index, optional }: { index: number; optional: boolean }) {
   const { choice, choices, note, noteOpen, noteRequired } = useFeedback();
   const report = useSurveyContext("SurveyStep").report;
+  const reported = React.useRef<StepSnapshot | null>(null);
   useIsomorphicLayoutEffect(() => {
-    report(index, { choice, choices, note, noteOpen, noteRequired, optional });
+    const snapshot = {
+      choice,
+      choices,
+      note,
+      noteOpen,
+      noteRequired,
+      optional,
+    };
+    // Compared here, not only in report's updater: under StrictMode and
+    // Activity, a hydrating tree can hand that updater stale state, so a
+    // report on every render never settles.
+    if (reported.current && sameSnapshot(reported.current, snapshot)) return;
+    reported.current = snapshot;
+    report(index, snapshot);
   });
   return null;
 }
@@ -487,7 +503,11 @@ function SurveyFooter({
             data-slot="survey-count"
             className="me-auto text-xs whitespace-nowrap text-muted-foreground tabular-nums"
           >
-            {survey.index + 1} of {survey.count}
+            {/* Isolated, so "1 of 4" keeps its order inside a right-to-left
+                page instead of reading "of 4 1". */}
+            <bdi>
+              {survey.index + 1} of {survey.count}
+            </bdi>
           </span>
         ) : null}
         {survey.index > 0 ? (

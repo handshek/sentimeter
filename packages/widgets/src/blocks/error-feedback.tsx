@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { TriangleAlert } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
 import {
@@ -32,14 +33,26 @@ export default function ErrorPage({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  // The boundary swaps the page out from under the person, so focus would be
+  // left on <body>; the heading takes it, and a screen reader reads it.
+  const heading = React.useRef<HTMLHeadingElement>(null);
+  React.useEffect(() => heading.current?.focus({ preventScroll: true }), []);
+
   return (
-    <main className="mx-auto flex min-h-[60vh] w-full max-w-sm flex-col items-center justify-center gap-6 px-4 py-16 text-center">
+    // Not <main>: the app's layout owns that landmark, and two are invalid.
+    <div className="mx-auto flex min-h-[60vh] w-full max-w-sm flex-col items-center justify-center gap-6 px-4 py-16 text-center">
       <div className="flex flex-col items-center gap-2">
         <TriangleAlert
           aria-hidden="true"
           className="size-5 text-muted-foreground"
         />
-        <h1 className="text-lg font-semibold">Something broke on our side.</h1>
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          className="font-heading text-lg font-semibold outline-none"
+        >
+          Something broke on our side.
+        </h1>
         <p className="text-sm text-balance text-muted-foreground">
           Try again, or tell us what you were doing so we can fix it.
         </p>
@@ -72,6 +85,6 @@ export default function ErrorPage({
         </FeedbackFooter>
         <FeedbackThanks>Thanks. We’ll look into it.</FeedbackThanks>
       </Feedback>
-    </main>
+    </div>
   );
 }

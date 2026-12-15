@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
+import * as React from "react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import {
   act,
   cleanup,
@@ -89,7 +92,10 @@ test("Next waits for a pick on a step with no Back", () => {
 
   assert.ok(step("How was setup?"));
   assert.equal(screen.queryByRole("group", { name: "Rate the docs" }), null);
-  assert.equal(screen.getByText("1 of 3").tagName, "SPAN");
+  assert.equal(
+    screen.getByText("1 of 3").closest("[data-slot=survey-count]")?.tagName,
+    "SPAN",
+  );
   assert.equal(screen.queryByRole("button", { name: /Back/ }), null);
   assert.equal(next().disabled, true);
 
@@ -103,7 +109,7 @@ test("Back returns to the earlier step with its answer kept", async () => {
   await press(/^Next/);
 
   assert.equal(document.activeElement, step("Rate the docs"));
-  assert.equal(screen.getByText("2 of 3").tagName, "SPAN");
+  assert.equal(screen.getByText("2 of 3").closest("span")?.tagName, "SPAN");
 
   await press(/Back/);
   assert.equal(document.activeElement, step("How was setup?"));
@@ -275,4 +281,48 @@ test("a one-step survey shows no step count", () => {
 
   assert.equal(screen.queryByText("1 of 1"), null);
   assert.ok(screen.getByRole("button", { name: /Finish/ }));
+});
+
+test("hydrating a note step under StrictMode and Activity settles", async () => {
+  // Next 16 dev with Cache Components hydrates the page like this; a step whose
+  // note opens once registered used to re-report forever there.
+  const tree = (
+    <React.StrictMode>
+      <React.Activity mode="visible">
+        <Steps />
+      </React.Activity>
+    </React.StrictMode>
+  );
+  const host = document.createElement("div");
+  document.body.append(host);
+  host.innerHTML = renderToString(tree);
+  const failures: unknown[] = [];
+  const report = (error: unknown) => void failures.push(error);
+
+  await act(async () => {
+    hydrateRoot(host, tree, {
+      onUncaughtError: report,
+      onCaughtError: report,
+      onRecoverableError: report,
+    });
+  });
+  await act(async () => {
+    fireEvent.click(radio("Good"));
+  });
+
+  assert.deepEqual(failures, []);
+  assert.equal(next().disabled, false);
+  host.remove();
+});
+
+test("the step count is isolated, so it keeps its order in a right-to-left page", () => {
+  render(
+    <div dir="rtl">
+      <Steps />
+    </div>,
+  );
+  assert.equal(
+    document.querySelector("[data-slot=survey-count] > bdi")?.textContent,
+    "1 of 3",
+  );
 });

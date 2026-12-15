@@ -964,3 +964,52 @@ test("an unnamed picker inside Feedback leaves a host's form data alone", () => 
   for (const input of own!.querySelectorAll("input"))
     assert.equal(input.getAttribute("form"), null);
 });
+
+test("once sent, the group no longer points at the title and description it removed", async () => {
+  render(<Widget />);
+  const group = screen.getByRole("group", { name: "Please leave feedback" });
+  assert.equal(group.getAttribute("aria-describedby") !== null, true);
+
+  fireEvent.click(face("Good"));
+  await send();
+
+  assert.equal(thanks(), "Thanks for the feedback!");
+  assert.equal(group.getAttribute("aria-labelledby"), null);
+  assert.equal(group.getAttribute("aria-describedby"), null);
+});
+
+test("in forced colors, a pick fills with the system highlight and focus draws an outline", () => {
+  render(
+    <Feedback>
+      <FeedbackTitle>Why are you leaving?</FeedbackTitle>
+      <FeedbackFaces />
+      <FeedbackOptions>
+        <FeedbackOption value="price">Too expensive</FeedbackOption>
+      </FeedbackOptions>
+    </Feedback>,
+  );
+  for (const input of [
+    face("Great"),
+    screen.getByRole("radio", { name: "Too expensive" }),
+  ]) {
+    const classes = input.closest("label")!.className.split(" ");
+    assert.ok(
+      classes.includes("forced-colors:has-checked:bg-[color:Highlight]"),
+    );
+    assert.ok(
+      classes.includes(
+        "forced-colors:has-focus-visible:outline-[color:CanvasText]",
+      ),
+    );
+  }
+});
+
+test("the note sets its own border and padding, and typed text takes its own direction", () => {
+  render(<Widget note={{ when: "always" }} variant="inline" />);
+  const note = screen.getByRole("textbox", { name: "Note" });
+  const classes = note.className.split(" ");
+  for (const literal of ["border-input", "px-2.5", "py-2"]) {
+    assert.ok(classes.includes(literal), literal);
+  }
+  assert.equal(note.getAttribute("dir"), "auto");
+});
