@@ -57,8 +57,11 @@ export function HeaderSection({
   className,
   search = <SearchLink />,
   menu = <MobileMenu />,
+  fullWidth = false,
 }: {
   className?: string;
+  /** Match a full-width page shell (the docs) instead of the page container. */
+  fullWidth?: boolean;
   search?: ReactNode;
   menu?: ReactNode;
 }) {
@@ -69,7 +72,14 @@ export function HeaderSection({
         className,
       )}
     >
-      <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center gap-6 px-4 md:px-6">
+      <div
+        className={cn(
+          "flex h-14 items-center gap-6",
+          fullWidth
+            ? "mx-auto w-full max-w-[1440px] px-4 md:px-6"
+            : "ds-container",
+        )}
+      >
         <Link
           href="/"
           aria-label="Sentimeter home"
