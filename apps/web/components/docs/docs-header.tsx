@@ -36,7 +36,6 @@ function DocsSearchButton() {
 export function DocsHeader() {
   return (
     <HeaderSection
-      fullWidth
       className="sticky top-(--fd-docs-row-1) [grid-area:header] layout:[--fd-header-height:--spacing(14)]"
       search={<DocsSearchButton />}
       menu={
