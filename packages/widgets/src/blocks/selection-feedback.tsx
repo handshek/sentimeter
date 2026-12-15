@@ -124,6 +124,22 @@ export function placeNear(
   return { top: Math.max(EDGE, top), left };
 }
 
+/**
+ * Keeps a panel's left edge within `bounds`, so it sits over the wrapper and
+ * not off to the side. A panel wider than the bounds starts at their edge.
+ */
+export function keepInside(
+  left: number,
+  width: number,
+  bounds: { left: number; width: number },
+) {
+  if (!width) return left;
+  const room = bounds.width - width;
+  return room < 0
+    ? bounds.left
+    : Math.min(Math.max(left, bounds.left), bounds.left + room);
+}
+
 export type SelectionFeedbackSubmission = {
   kind: "edit" | "report";
   /** The selected text, whitespace collapsed, up to 1000 characters. */
@@ -249,10 +265,16 @@ export function SelectionFeedback({
         // Touch devices draw their own menu above a selection.
         window.matchMedia?.("(pointer: coarse)").matches ?? false,
       );
+      const bounds = containerRef.current?.getBoundingClientRect();
       setPosition({
         top: spot.top - origin.top,
-        left: spot.left - origin.left,
-        limit: containerRef.current?.getBoundingClientRect().width ?? 0,
+        // The card stays over the text it quotes rather than hanging off its
+        // side; the bar is small enough to sit wherever the selection is.
+        left:
+          (kindRef.current && bounds
+            ? keepInside(spot.left, panel?.offsetWidth ?? 0, bounds)
+            : spot.left) - origin.left,
+        limit: bounds?.width ?? 0,
       });
     };
     place();

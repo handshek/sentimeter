@@ -8,6 +8,7 @@ import {
   screen,
 } from "@testing-library/react";
 import {
+  keepInside,
   placeNear,
   readSelection,
   SelectionFeedback,
@@ -195,4 +196,12 @@ test("the bar shows after a triple-click on the last paragraph, which ends past 
     await new Promise((resolve) => requestAnimationFrame(resolve));
   });
   screen.getByRole("toolbar", { name: "Feedback on selection" });
+});
+
+test("keepInside pulls a panel back over its wrapper; a wider one starts at its edge", () => {
+  const bounds = { left: 100, width: 288 };
+  assert.equal(keepInside(8, 288, bounds), 100);
+  assert.equal(keepInside(300, 200, bounds), 188);
+  assert.equal(keepInside(120, 200, bounds), 120);
+  assert.equal(keepInside(8, 336, bounds), 100);
 });
