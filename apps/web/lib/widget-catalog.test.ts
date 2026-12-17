@@ -34,7 +34,11 @@ test("every launch widget has a complete, compatible registry install", () => {
     expect(
       metadata.targetFiles.some((path) => path.includes("feedback-system")),
     ).toBe(false);
-    expect(metadata.shadcnDependencies).toEqual(["button", "textarea"]);
+    expect(metadata.shadcnDependencies).toEqual(
+      widget.slug === "feedback-form" || widget.slug === "toast-feedback"
+        ? ["button", "input", "label", "textarea"]
+        : ["button", "textarea"],
+    );
     expect(getInstallCommands(widget.registryName).bun).toBe(
       `bunx shadcn@latest add "${REGISTRY_URL}/r/${widget.registryName}.json"`,
     );
@@ -156,10 +160,14 @@ test("Feedback Form docs describe the kinds and the primitive's payload", () => 
   expect(form.componentName).toBe("FeedbackForm");
   const custom = getUsageSnippet(form, undefined, "custom");
   expect(custom).toContain(
-    'import { FeedbackForm } from "@/components/sentimeter/blocks/feedback-form";\nimport type { FeedbackSubmission } from "@/components/ui/feedback";',
+    'import { FeedbackForm, type FeedbackFormSubmission } from "@/components/sentimeter/blocks/feedback-form";',
   );
   expect(form.props.map((row) => row.prop)).toContain("defaultKind");
   expect(form.props.map((row) => row.prop)).toContain("onClose");
+  const [, signedIn] = form.examples;
+  expect(getUsageSnippet(form, signedIn!.props)).toContain(
+    'user={{ name: "Priya Raman", email: "priya@northwind.dev" }}',
+  );
   const markdown = getWidgetMarkdown(form);
   expect(markdown).toContain('value is "bug" (negative), "idea" or "other"');
   expect(getAgentIndex()).toContain("/components/feedback-form/markdown");

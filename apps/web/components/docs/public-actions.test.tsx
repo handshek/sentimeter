@@ -179,7 +179,7 @@ test("FeedbackForm preview completes locally and Reset restores the empty card a
   const form = widgetDocs.find((widget) => widget.slug === "feedback-form")!;
   render(<WidgetDemo widget={form} />);
   fireEvent.click(screen.getByRole("radio", { name: "Bug" }));
-  fireEvent.change(await screen.findByRole("textbox"), {
+  fireEvent.change(await screen.findByRole("textbox", { name: "Note" }), {
     target: { value: "The save button did nothing." },
   });
   fireEvent.click(screen.getByRole("button", { name: /^Send/ }));
@@ -188,7 +188,10 @@ test("FeedbackForm preview completes locally and Reset restores the empty card a
   const bug = screen.getByRole("radio", { name: "Bug" }) as HTMLInputElement;
   expect(bug.checked).toBe(false);
   expect(document.activeElement).toBe(bug);
-  expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("");
+  expect(
+    (screen.getByRole("textbox", { name: "Note" }) as HTMLTextAreaElement)
+      .value,
+  ).toBe("");
   expect(
     screen.getByRole("button", { name: /^Send/ }).hasAttribute("disabled"),
   ).toBe(true);
