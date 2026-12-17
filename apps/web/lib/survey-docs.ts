@@ -34,8 +34,15 @@ function withSurveyImports(body: string, extra = "") {
   return `${extra}${block("Feedback", EMOJI_FEEDBACK_IMPORT)}${block("Survey", SURVEY_IMPORT)}\n${body}`;
 }
 
-/** The four steps of the main preview, shared by its code and backend code. */
-const steps = `  <SurveyStep>
+/** The opening and four steps of the main preview, shared by its code and backend code. */
+const steps = `  <SurveyIntro>
+    <FeedbackTitle>Got two minutes?</FeedbackTitle>
+    <FeedbackDescription>
+      Four quick questions about your first week with Acme. Your answers
+      shape what we fix next.
+    </FeedbackDescription>
+  </SurveyIntro>
+  <SurveyStep>
     <FeedbackTitle>How was setting up your first project?</FeedbackTitle>
     <FeedbackFaces />
   </SurveyStep>
@@ -128,9 +135,9 @@ ${actions}
   },
   {
     id: "survey-reward",
-    title: "A reward at the end",
+    title: "A reward for answering",
     description:
-      "SurveyThanks takes any children. Here the thank-you gives a discount code with Copy and a button to claim it.",
+      "SurveyIntro and SurveyThanks take any children. Here the opening says what people get for answering, and the thank-you hands over a discount code with Copy and a button to claim it.",
     code: withSurveyImports(
       `function Reward() {
   const [copied, setCopied] = React.useState(false)
@@ -172,6 +179,19 @@ ${actions}
 }
 
 <Survey>
+  <SurveyIntro>
+    <div className="flex items-start gap-3">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted">
+        <GiftIcon className="size-4.5" />
+      </span>
+      <div className="flex flex-col gap-1">
+        <p className="text-sm font-medium">Get 20% off your next month</p>
+        <p className="text-[0.8125rem] text-muted-foreground">
+          Answer two questions about your first week. It takes under a minute.
+        </p>
+      </div>
+    </div>
+  </SurveyIntro>
   <SurveyStep>
     <FeedbackTitle>How was your first week with Acme?</FeedbackTitle>
     <FeedbackFaces />
@@ -226,9 +246,15 @@ import { Button } from "@/components/ui/button"
 export const surveyParts: PrimitivePart[] = [
   {
     part: "Survey",
-    props: "onSubmit, onStep, div props",
+    props: "onSubmit, onStep, onDismiss, div props",
     description:
-      "The card. onSubmit receives every answer at Finish, one per step in order, null for a skipped step; throw to show the error and Retry. onStep reports each answer as the person moves on. Exposes data-state (open, sending, error, sent).",
+      "The card. onSubmit receives every answer at Finish, one per step in order, null for a skipped step; throw to show the error and Retry. onStep reports each answer as the person moves on. onDismiss runs when the person declines SurveyIntro, and the survey hides. Exposes data-state (open, sending, error, sent).",
+  },
+  {
+    part: "SurveyIntro",
+    props: "startLabel, dismissLabel, children",
+    description:
+      "Optional opening slide, written before the first step. Holds any content, such as a FeedbackTitle and FeedbackDescription, then Not now and Start. Pass dismissLabel={null} to leave out Not now. The line and count wait until Start.",
   },
   {
     part: "SurveyStep",
@@ -264,8 +290,9 @@ export const surveyParts: PrimitivePart[] = [
 ];
 
 export const surveyBehavior = [
+  "With SurveyIntro, the survey opens on that slide: what it's about and how long it takes, with Not now and Start. There is no line or count until Start. Not now hides the survey and calls onDismiss.",
   "Each step shows one question. Next waits for an answer, and for text when the note is required, then moves on; on the last step it reads Finish. Back returns with the answer as it was left. On a step marked optional, Next also works with nothing picked, and that step is saved as skipped (null).",
-  "A 2px line along the card's top edge fills one step at a time, and the count at the footer's left reads “2 of 4”. Steps change with a short fade, never a slide.",
+  "A 2px line along the card's top edge fills as steps are answered, so it starts empty on the first question and is full when Finish is pressed, before the thank-you shows. The count at the footer's left reads “2 of 4”. Steps change with a short fade, never a slide.",
   "Answers are saved together at Finish through onSubmit(answers); leaving halfway sends nothing. onStep reports each answer as the person moves on, for hosts that keep partial answers. While sending, Finish shows a spinner; if onSubmit throws, the error appears above the footer and Finish becomes Retry. After a successful send, SurveyThanks replaces the steps.",
   "Without onSubmit, nothing is saved: the survey finishes locally and logs the answers to the console so you can wire it up.",
   "The survey is card only. It takes its width from where you place it, up to 21rem, and fits a 288px container. Every part starts on the card's 12px edge.",
@@ -285,6 +312,6 @@ export function surveyDocs() {
     payload:
       "onSubmit receives one answer per step, in order: { value, label, tone, note, choices } for an answered step, or null for a skipped one. Throw to show the error and Retry. With multiple picks on a step, value and label carry only the first pick and choices holds all of them in order. The example posts { answers, page } to /api/survey.",
     usage:
-      "Write each SurveyStep directly inside Survey, then SurveyFooter and SurveyThanks. A step holds the same parts as the feedback card: a title, an optional description, one picker and an optional note.",
+      "Write an optional SurveyIntro, each SurveyStep directly inside Survey, then SurveyFooter and SurveyThanks. A step holds the same parts as the feedback card: a title, an optional description, one picker and an optional note.",
   };
 }

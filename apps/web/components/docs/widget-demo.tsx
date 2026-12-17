@@ -192,7 +192,8 @@ function WidgetDemoInstance({
     if (!focusAfterReset.current) return;
     container.current
       ?.querySelector<HTMLElement>(
-        'button[aria-pressed], [role="radio"], input[type="radio"], textarea',
+        // A survey's opening slide comes first, so its Start takes focus.
+        '[data-slot="survey-start"], button[aria-pressed], [role="radio"], input[type="radio"], textarea',
       )
       ?.focus();
     focusAfterReset.current = false;

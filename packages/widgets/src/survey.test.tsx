@@ -23,6 +23,7 @@ import {
 import {
   Survey,
   SurveyFooter,
+  SurveyIntro,
   SurveyStep,
   SurveyThanks,
   type SurveyAnswer,
@@ -34,13 +35,16 @@ afterEach(cleanup);
 function Steps({
   note,
   thanks,
+  intro,
   ...props
 }: Omit<SurveyProps, "children"> & {
   note?: React.ComponentProps<typeof FeedbackNote>;
   thanks?: React.ReactNode;
+  intro?: React.ReactNode;
 }) {
   return (
     <Survey {...props}>
+      {intro}
       <SurveyStep>
         <FeedbackTitle>How was setup?</FeedbackTitle>
         <FeedbackFaces />
@@ -85,6 +89,12 @@ async function press(name: RegExp) {
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name }));
   });
+}
+
+// A sent survey waits for its line to fill before it thanks.
+async function pressAndSend(name: RegExp) {
+  await press(name);
+  await act(() => new Promise((done) => setTimeout(done, 400)));
 }
 
 test("Next waits for a pick on a step with no Back", () => {
@@ -156,7 +166,7 @@ test("onStep reports each answer and Finish sends them all together", async () =
     target: { value: "  Dark mode " },
   });
   assert.equal(activeLabel(), "Finish");
-  await press(/^Finish/);
+  await pressAndSend(/^Finish/);
 
   const answers = [
     answer(4, "Good", "positive"),
@@ -205,7 +215,7 @@ test("a failed Finish shows the error and Retry sends the same answers", async (
   assert.equal(screen.getByRole("alert").textContent, "Couldn’t send.");
   assert.equal(activeLabel(), "Retry");
 
-  await press(/Retry/);
+  await pressAndSend(/Retry/);
   assert.equal(sent.length, 2);
   assert.deepEqual(sent[1], sent[0]);
   assert.equal(sent[1]?.[1], null);
@@ -233,7 +243,7 @@ test("SurveyThanks shows the host's own content after Finish", async () => {
   await press(/^Next/);
   await press(/^Next/);
   fireEvent.click(radio("Idea"));
-  await press(/^Finish/);
+  await pressAndSend(/^Finish/);
 
   assert.ok(screen.getByRole("button", { name: "Copy code" }));
   assert.equal(
@@ -324,5 +334,80 @@ test("the step count is isolated, so it keeps its order in a right-to-left page"
   assert.equal(
     document.querySelector("[data-slot=survey-count] > bdi")?.textContent,
     "1 of 3",
+  );
+});
+
+const progress = () =>
+  document.querySelector<HTMLElement>(
+    '[data-slot="survey-progress"] > div > div',
+  )?.style.transform;
+
+test("the progress line counts answered steps, so the first starts empty", async () => {
+  render(<Steps />);
+  assert.equal(progress(), "scaleX(0)");
+  fireEvent.click(radio("Good"));
+  await press(/^Next/);
+  assert.equal(progress(), `scaleX(${1 / 3})`);
+});
+
+test("SurveyIntro opens the survey with no line or count, and Start shows the first step", async () => {
+  render(
+    <Steps
+      intro={
+        <SurveyIntro>
+          <FeedbackTitle>Got two minutes?</FeedbackTitle>
+        </SurveyIntro>
+      }
+    />,
+  );
+  assert.ok(screen.getByText("Got two minutes?"));
+  assert.equal(screen.queryByRole("group", { name: "How was setup?" }), null);
+  assert.equal(screen.queryByText(/of 3/), null);
+  assert.equal(progress(), undefined);
+  await press(/^Start$/);
+  assert.equal(screen.queryByText("Got two minutes?"), null);
+  assert.equal(document.activeElement, step("How was setup?"));
+  assert.ok(screen.getByText("1 of 3"));
+  assert.equal(progress(), "scaleX(0)");
+});
+
+test("Not now hides the survey and calls onDismiss", async () => {
+  let dismissed = 0;
+  render(
+    <Steps
+      onDismiss={() => dismissed++}
+      intro={
+        <SurveyIntro>
+          <FeedbackTitle>Got two minutes?</FeedbackTitle>
+        </SurveyIntro>
+      }
+    />,
+  );
+  await press(/^Not now$/);
+  assert.equal(dismissed, 1);
+  assert.equal(document.querySelector('[data-slot="survey"]'), null);
+});
+
+test("Finish fills the line before the thank-you replaces it", async () => {
+  render(<Steps />);
+  const fill = () =>
+    (
+      document.querySelector(
+        '[data-slot="survey-progress"] div div',
+      ) as HTMLElement
+    ).style.transform;
+  fireEvent.click(radio("Good"));
+  await press(/^Next/);
+  fireEvent.click(radio("4 stars"));
+  await press(/^Next/);
+  fireEvent.click(radio("Idea"));
+  assert.equal(fill(), "scaleX(0.6666666666666666)");
+  await press(/^Finish/);
+  assert.equal(fill(), "scaleX(1)");
+  assert.equal(screen.queryByText("Thanks for the feedback!"), null);
+  await act(() => new Promise((done) => setTimeout(done, 400)));
+  assert.equal(
+    screen.getByRole("status").textContent,
+    "Thanks for the feedback!",
   );
 });
