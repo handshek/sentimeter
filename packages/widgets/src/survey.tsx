@@ -31,6 +31,8 @@ type StepSnapshot = {
 type SurveyContextValue = {
   /** The shown step, counted from 0. */
   index: number;
+  /** True while SurveyIntro shows, before the first step. */
+  intro: boolean;
   count: number;
   status: SurveyStatus;
   error: unknown;
@@ -41,6 +43,8 @@ type SurveyContextValue = {
   report: (index: number, snapshot: StepSnapshot) => void;
   next: () => void;
   back: () => void;
+  start: () => void;
+  dismiss: () => void;
   takeThanksFocus: () => boolean;
 };
 
@@ -122,16 +126,19 @@ type SurveyProps = Omit<React.ComponentProps<"div">, "onSubmit"> & {
   onSubmit?: (answers: SurveyAnswer[]) => void | Promise<void>;
   /** Reports each answer as the person moves on with Next or Finish. */
   onStep?: (answer: SurveyAnswer, index: number) => void;
+  /** Runs when the person declines SurveyIntro. The survey then hides. */
+  onDismiss?: () => void;
 };
 
 /**
- * A card that asks one question at a time. Write each SurveyStep directly
- * inside Survey (an array from map works too), then SurveyFooter and
- * SurveyThanks.
+ * A card that asks one question at a time. Write an optional SurveyIntro, each
+ * SurveyStep directly inside Survey (an array from map works too), then
+ * SurveyFooter and SurveyThanks.
  */
 function Survey({
   onSubmit,
   onStep,
+  onDismiss,
   className,
   style,
   children,
@@ -143,6 +150,8 @@ function Survey({
   const [status, setStatus] = React.useState<SurveyStatus>("open");
   const [error, setError] = React.useState<unknown>(null);
   const [moved, setMoved] = React.useState(false);
+  const [started, setStarted] = React.useState(false);
+  const [dismissed, setDismissed] = React.useState(false);
   const [steps, setSteps] = React.useState<ReadonlyMap<number, StepSnapshot>>(
     new Map(),
   );
@@ -155,7 +164,11 @@ function Survey({
   const thanksFocus = React.useRef(false);
 
   let count = 0;
+  let hasIntro = false;
   const content = React.Children.map(children, (child) => {
+    if (React.isValidElement(child) && child.type === SurveyIntro) {
+      hasIntro = true;
+    }
     if (!React.isValidElement(child) || child.type !== SurveyStep) return child;
     return (
       <StepIndexContext.Provider value={count++}>
@@ -174,6 +187,7 @@ function Survey({
 
   const current = steps.get(index);
   const last = index === count - 1;
+  const intro = hasIntro && !started;
 
   const deliver = async () => {
     if (sending.current) return;
@@ -235,6 +249,17 @@ function Survey({
     if (current && isReady(current)) leave(answerOf(current));
   };
 
+  const start = () => {
+    focusStep.current = true;
+    setMoved(true);
+    setStarted(true);
+  };
+
+  const dismiss = () => {
+    setDismissed(true);
+    notify(onDismiss);
+  };
+
   const back = () => {
     if (index === 0 || status === "sending" || status === "sent") return;
     setStatus("open");
@@ -283,7 +308,7 @@ function Survey({
     animation.onfinish = animation.oncancel = () => {
       if (resize.current === animation) resize.current = null;
     };
-  }, [index, moved]);
+  }, [index, moved, started]);
 
   React.useEffect(() => {
     if (!focusStep.current) return;
@@ -291,10 +316,11 @@ function Survey({
     rootRef.current
       ?.querySelector<HTMLElement>('[data-slot="survey-step"]:not([hidden])')
       ?.focus();
-  }, [index]);
+  }, [index, started]);
 
   const context: SurveyContextValue = {
     index,
+    intro,
     count,
     status,
     error,
@@ -303,6 +329,8 @@ function Survey({
     report,
     next,
     back,
+    start,
+    dismiss,
     takeThanksFocus: () => {
       const take = thanksFocus.current;
       thanksFocus.current = false;
@@ -311,6 +339,7 @@ function Survey({
   };
 
   const sent = status === "sent";
+  if (dismissed) return null;
 
   return (
     <SurveyContext.Provider value={context}>
@@ -333,7 +362,7 @@ function Survey({
         )}
         {...props}
       >
-        {!sent && count > 1 ? (
+        {!sent && !intro && count > 1 ? (
           // A wrapper with the card's corners clips the line to its rounding.
           <div
             aria-hidden="true"
@@ -343,7 +372,8 @@ function Survey({
             <div className="h-0.5 bg-primary/15">
               <div
                 className="h-full origin-left bg-primary transition-transform duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none rtl:origin-right"
-                style={{ transform: `scaleX(${(index + 1) / count})` }}
+                // Counts answered steps, so the first question starts empty.
+                style={{ transform: `scaleX(${index / count})` }}
               />
             </div>
           </div>
@@ -351,6 +381,65 @@ function Survey({
         {content}
       </div>
     </SurveyContext.Provider>
+  );
+}
+
+type SurveyIntroProps = React.ComponentProps<"div"> & {
+  startLabel?: React.ReactNode;
+  /** Pass null to leave out the button that declines the survey. */
+  dismissLabel?: React.ReactNode;
+};
+
+/**
+ * The opening slide, before the first step: any content, such as a
+ * FeedbackTitle and FeedbackDescription, then Not now and Start. The progress
+ * line and step count wait until Start.
+ */
+function SurveyIntro({
+  startLabel = "Start",
+  dismissLabel = "Not now",
+  className,
+  children,
+  ...props
+}: SurveyIntroProps) {
+  const survey = useSurveyContext("SurveyIntro");
+  if (!survey.intro) return null;
+
+  return (
+    <div
+      data-slot="survey-intro"
+      // Passes the card's corners down to the footer it ends with.
+      className={cn("flex min-w-0 flex-col gap-2 rounded-[inherit]", className)}
+      {...props}
+    >
+      {children}
+      <div
+        data-slot="survey-intro-footer"
+        className="-mx-3 mt-0.5 -mb-3 flex min-w-0 items-center justify-end gap-2 rounded-b-[inherit] bg-muted/60 px-3 py-2.5"
+      >
+        {dismissLabel === null ? null : (
+          <Button
+            data-slot="survey-dismiss"
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => survey.dismiss()}
+            className="text-muted-foreground transition-transform hover:text-foreground active:scale-[0.97]"
+          >
+            {dismissLabel}
+          </Button>
+        )}
+        <Button
+          data-slot="survey-start"
+          type="button"
+          size="sm"
+          onClick={() => survey.start()}
+          className="px-3.5 shadow-xs transition-transform active:scale-[0.97]"
+        >
+          {startLabel}
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -402,7 +491,8 @@ function SurveyStep({
     throw new Error("SurveyStep must be written directly inside <Survey>.");
   }
   // Steps stay mounted while hidden, so Back finds each answer as it was.
-  const shown = survey.status !== "sent" && index === survey.index;
+  const shown =
+    !survey.intro && survey.status !== "sent" && index === survey.index;
 
   return (
     <Feedback
@@ -449,7 +539,9 @@ function SurveyFooter({
   ...props
 }: SurveyFooterProps) {
   const survey = useSurveyContext("SurveyFooter");
-  if (survey.status === "sent" || survey.count === 0) return null;
+  if (survey.intro || survey.status === "sent" || survey.count === 0) {
+    return null;
+  }
   const sending = survey.status === "sending";
   const last = survey.index === survey.count - 1;
   const label = sending
@@ -633,10 +725,12 @@ function SurveyThanks({
 
 export {
   Survey,
+  SurveyIntro,
   SurveyStep,
   SurveyFooter,
   SurveyThanks,
   type SurveyProps,
+  type SurveyIntroProps,
   type SurveyStepProps,
   type SurveyFooterProps,
   type SurveyAnswer,

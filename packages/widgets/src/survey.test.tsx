@@ -23,6 +23,7 @@ import {
 import {
   Survey,
   SurveyFooter,
+  SurveyIntro,
   SurveyStep,
   SurveyThanks,
   type SurveyAnswer,
@@ -34,13 +35,16 @@ afterEach(cleanup);
 function Steps({
   note,
   thanks,
+  intro,
   ...props
 }: Omit<SurveyProps, "children"> & {
   note?: React.ComponentProps<typeof FeedbackNote>;
   thanks?: React.ReactNode;
+  intro?: React.ReactNode;
 }) {
   return (
     <Survey {...props}>
+      {intro}
       <SurveyStep>
         <FeedbackTitle>How was setup?</FeedbackTitle>
         <FeedbackFaces />
@@ -325,4 +329,55 @@ test("the step count is isolated, so it keeps its order in a right-to-left page"
     document.querySelector("[data-slot=survey-count] > bdi")?.textContent,
     "1 of 3",
   );
+});
+
+const progress = () =>
+  document.querySelector<HTMLElement>(
+    '[data-slot="survey-progress"] > div > div',
+  )?.style.transform;
+
+test("the progress line counts answered steps, so the first starts empty", async () => {
+  render(<Steps />);
+  assert.equal(progress(), "scaleX(0)");
+  fireEvent.click(radio("Good"));
+  await press(/^Next/);
+  assert.equal(progress(), `scaleX(${1 / 3})`);
+});
+
+test("SurveyIntro opens the survey with no line or count, and Start shows the first step", async () => {
+  render(
+    <Steps
+      intro={
+        <SurveyIntro>
+          <FeedbackTitle>Got two minutes?</FeedbackTitle>
+        </SurveyIntro>
+      }
+    />,
+  );
+  assert.ok(screen.getByText("Got two minutes?"));
+  assert.equal(screen.queryByRole("group", { name: "How was setup?" }), null);
+  assert.equal(screen.queryByText(/of 3/), null);
+  assert.equal(progress(), undefined);
+  await press(/^Start$/);
+  assert.equal(screen.queryByText("Got two minutes?"), null);
+  assert.equal(document.activeElement, step("How was setup?"));
+  assert.ok(screen.getByText("1 of 3"));
+  assert.equal(progress(), "scaleX(0)");
+});
+
+test("Not now hides the survey and calls onDismiss", async () => {
+  let dismissed = 0;
+  render(
+    <Steps
+      onDismiss={() => dismissed++}
+      intro={
+        <SurveyIntro>
+          <FeedbackTitle>Got two minutes?</FeedbackTitle>
+        </SurveyIntro>
+      }
+    />,
+  );
+  await press(/^Not now$/);
+  assert.equal(dismissed, 1);
+  assert.equal(document.querySelector('[data-slot="survey"]'), null);
 });
