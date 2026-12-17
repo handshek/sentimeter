@@ -18,6 +18,10 @@ type SurveyAnswer = FeedbackSubmission | null;
 
 type SurveyStatus = "open" | "sending" | "error" | "sent";
 
+// The progress line's fill duration (duration-180), then a beat at full.
+const FILL_MS = 180;
+const FULL_HOLD_MS = 120;
+
 /** What a step holds right now, read from its picker and note. */
 type StepSnapshot = {
   choice: ReturnType<typeof useFeedback>["choice"];
@@ -200,6 +204,7 @@ function Survey({
     );
     setStatus("sending");
     setError(null);
+    const started = performance.now();
     try {
       if (onSubmit) {
         // onSubmit is the save itself, not an observer: its failure is the
@@ -212,6 +217,10 @@ function Survey({
           submitted,
         );
       }
+      // The line fills its last step before the thank-you replaces it, even
+      // when the save returns at once.
+      const wait = FILL_MS + FULL_HOLD_MS - (performance.now() - started);
+      if (wait > 0) await new Promise((done) => setTimeout(done, wait));
       // Move focus to the thank-you only if it hasn't gone elsewhere.
       const active = document.activeElement;
       thanksFocus.current =
@@ -372,8 +381,11 @@ function Survey({
             <div className="h-0.5 bg-primary/15">
               <div
                 className="h-full origin-left bg-primary transition-transform duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none rtl:origin-right"
-                // Counts answered steps, so the first question starts empty.
-                style={{ transform: `scaleX(${index / count})` }}
+                // Counts answered steps, so the first question starts empty
+                // and Finish fills the last one.
+                style={{
+                  transform: `scaleX(${(status === "open" ? index : index + 1) / count})`,
+                }}
               />
             </div>
           </div>

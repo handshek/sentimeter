@@ -91,6 +91,12 @@ async function press(name: RegExp) {
   });
 }
 
+// A sent survey waits for its line to fill before it thanks.
+async function pressAndSend(name: RegExp) {
+  await press(name);
+  await act(() => new Promise((done) => setTimeout(done, 400)));
+}
+
 test("Next waits for a pick on a step with no Back", () => {
   render(<Steps />);
 
@@ -160,7 +166,7 @@ test("onStep reports each answer and Finish sends them all together", async () =
     target: { value: "  Dark mode " },
   });
   assert.equal(activeLabel(), "Finish");
-  await press(/^Finish/);
+  await pressAndSend(/^Finish/);
 
   const answers = [
     answer(4, "Good", "positive"),
@@ -209,7 +215,7 @@ test("a failed Finish shows the error and Retry sends the same answers", async (
   assert.equal(screen.getByRole("alert").textContent, "Couldn’t send.");
   assert.equal(activeLabel(), "Retry");
 
-  await press(/Retry/);
+  await pressAndSend(/Retry/);
   assert.equal(sent.length, 2);
   assert.deepEqual(sent[1], sent[0]);
   assert.equal(sent[1]?.[1], null);
@@ -237,7 +243,7 @@ test("SurveyThanks shows the host's own content after Finish", async () => {
   await press(/^Next/);
   await press(/^Next/);
   fireEvent.click(radio("Idea"));
-  await press(/^Finish/);
+  await pressAndSend(/^Finish/);
 
   assert.ok(screen.getByRole("button", { name: "Copy code" }));
   assert.equal(
@@ -380,4 +386,28 @@ test("Not now hides the survey and calls onDismiss", async () => {
   await press(/^Not now$/);
   assert.equal(dismissed, 1);
   assert.equal(document.querySelector('[data-slot="survey"]'), null);
+});
+
+test("Finish fills the line before the thank-you replaces it", async () => {
+  render(<Steps />);
+  const fill = () =>
+    (
+      document.querySelector(
+        '[data-slot="survey-progress"] div div',
+      ) as HTMLElement
+    ).style.transform;
+  fireEvent.click(radio("Good"));
+  await press(/^Next/);
+  fireEvent.click(radio("4 stars"));
+  await press(/^Next/);
+  fireEvent.click(radio("Idea"));
+  assert.equal(fill(), "scaleX(0.6666666666666666)");
+  await press(/^Finish/);
+  assert.equal(fill(), "scaleX(1)");
+  assert.equal(screen.queryByText("Thanks for the feedback!"), null);
+  await act(() => new Promise((done) => setTimeout(done, 400)));
+  assert.equal(
+    screen.getByRole("status").textContent,
+    "Thanks for the feedback!",
+  );
 });
