@@ -428,7 +428,7 @@ const formGuide: WidgetGuide = {
   payload:
     'onSubmit receives { value, label, tone, note, choices, name, email }: value is "bug" (negative), "idea" or "other" (both neutral). note, name and email are trimmed, and name and email are empty when left out. Throw to show the error and Retry.',
   behavior: [
-    "The card asks for a kind first: Bug, Idea or Other. The message is always open, and its prompt follows the pick: What happened, and what did you expect? for a bug, What would make it better? for an idea. Send waits for a pick and a message.",
+    "The card opens with Bug picked; Idea and Other are one click away. The message is always open, and its prompt follows the pick: What happened, and what did you expect? for a bug, What would make it better? for an idea. Send waits for a message. Cancel clears the draft back to Bug, and also calls onClose when you pass it.",
     "Name and email come after the message and are optional. Pass user with the signed-in person's name and email, and the two fields become a Sending as line, so nobody retypes who they are.",
     "While sending, the card locks and Send shows a spinner. If onSubmit throws, the error appears under the note and Send becomes Retry; the text is kept. After a successful send, Got it. We read every message. replaces the card. With onClose, a close button sits in the corner, for a popover, dialog or toast; it waits while a report is sending.",
   ],
@@ -555,12 +555,10 @@ const widgetDefinitions: Record<
       {
         id: "bug",
         title: "A bug report",
-        description:
-          "Start with Bug picked, and change the title and the note's prompt.",
+        description: "Change the title and the note's prompt.",
         props: {
           title: "Report a bug",
           placeholder: "What did you expect to happen?",
-          defaultKind: "bug",
         },
       },
       {
@@ -603,8 +601,8 @@ const widgetDefinitions: Record<
       row(
         "defaultKind",
         '"bug" | "idea" | "other"',
-        "-",
-        "Starts with a kind already picked.",
+        '"bug"',
+        "The kind picked when the form opens.",
       ),
       row(
         "onClose",

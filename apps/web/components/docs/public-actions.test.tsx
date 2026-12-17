@@ -175,10 +175,9 @@ test("a new package manager choice still applies when storage rejects writes", (
   }
 });
 
-test("FeedbackForm preview completes locally and Reset restores the empty card and focus", async () => {
+test("FeedbackForm preview completes locally and Reset restores the opening card and focus", async () => {
   const form = widgetDocs.find((widget) => widget.slug === "feedback-form")!;
   render(<WidgetDemo widget={form} />);
-  fireEvent.click(screen.getByRole("radio", { name: "Bug" }));
   fireEvent.change(await screen.findByRole("textbox", { name: "Note" }), {
     target: { value: "The save button did nothing." },
   });
@@ -186,7 +185,7 @@ test("FeedbackForm preview completes locally and Reset restores the empty card a
   await screen.findByText("Got it. We read every message.");
   fireEvent.click(screen.getByRole("button", { name: "Reset" }));
   const bug = screen.getByRole("radio", { name: "Bug" }) as HTMLInputElement;
-  expect(bug.checked).toBe(false);
+  expect(bug.checked).toBe(true);
   expect(document.activeElement).toBe(bug);
   expect(
     (screen.getByRole("textbox", { name: "Note" }) as HTMLTextAreaElement)
