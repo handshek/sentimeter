@@ -22,7 +22,7 @@ test("a reported problem offers the toast once, with Bug picked and the error at
   assert.equal(screen.queryByText("Something not working?"), null);
   act(() => reportProblem(new TypeError("Failed to fetch")));
   fireEvent.click(screen.getByRole("button", { name: "Tell us" }));
-  const note = screen.getByRole("textbox");
+  const note = screen.getByRole("textbox", { name: "Note" });
   assert.equal(document.activeElement, note);
   assert.equal(
     (screen.getByRole("radio", { name: "Bug" }) as HTMLInputElement).checked,

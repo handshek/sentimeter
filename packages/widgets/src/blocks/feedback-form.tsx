@@ -1,8 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { X } from "lucide-react";
+import { Bug, Lightbulb, MessageCircle, UserRound, X } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
+import { Input } from "@workspace/ui/components/input";
+import { Label } from "@workspace/ui/components/label";
 import { cn } from "@workspace/ui/lib/utils";
 import {
   Feedback,
@@ -23,23 +25,35 @@ const KINDS = [
     value: "bug",
     label: "Bug",
     tone: "negative",
+    icon: Bug,
     prompt: "What happened, and what did you expect?",
   },
   {
     value: "idea",
     label: "Idea",
     tone: "neutral",
+    icon: Lightbulb,
     prompt: "What would make it better?",
   },
   {
     value: "other",
     label: "Other",
     tone: "neutral",
+    icon: MessageCircle,
     prompt: "What’s on your mind?",
   },
 ] as const;
 
 export type FeedbackFormKind = (typeof KINDS)[number]["value"];
+
+/** The signed-in person, so the form doesn't ask who they are. */
+export type FeedbackFormUser = { name?: string; email?: string };
+
+/** Name and email are empty when the person left them out. */
+export type FeedbackFormSubmission = FeedbackSubmission & {
+  name: string;
+  email: string;
+};
 
 export type FeedbackFormProps = {
   title?: React.ReactNode;
@@ -48,10 +62,18 @@ export type FeedbackFormProps = {
   /** Starts with Bug, Idea or Other already picked. */
   defaultKind?: FeedbackFormKind;
   /**
-   * Saves `{ value, label, note }`: value is "bug", "idea" or "other". Throw
-   * to show the error and Retry. Without it, nothing is sent or stored.
+   * Replaces the Name and Email fields with a "Sending as" line, and sends
+   * these instead.
    */
-  onSubmit?: (feedback: FeedbackSubmission) => void | Promise<void>;
+  user?: FeedbackFormUser;
+  /** Pass false to leave out Name and Email, as a short report should. */
+  contact?: boolean;
+  /**
+   * Saves `{ value, label, note, name, email }`: value is "bug", "idea" or
+   * "other". Throw to show the error and Retry. Without it, nothing is sent or
+   * stored.
+   */
+  onSubmit?: (feedback: FeedbackFormSubmission) => void | Promise<void>;
   /** Shows a close button in the corner, for a popover, dialog or toast. */
   onClose?: () => void;
   thanks?: React.ReactNode;
@@ -83,14 +105,109 @@ function CloseButton({ close }: { close: () => void }) {
   );
 }
 
+type FieldProps = React.ComponentProps<typeof Input> & {
+  label: string;
+  hint: string;
+};
+
+// Same edge, surface and inset as the note above, so the typed text in every
+// field starts on one line.
+function Field({ label, hint, className, ...props }: FieldProps) {
+  const id = React.useId();
+  return (
+    <div
+      data-slot="feedback-form-field"
+      className="flex min-w-0 flex-col gap-1.5"
+    >
+      <Label
+        htmlFor={id}
+        className="min-w-0 items-baseline gap-1.5 text-[0.8125rem] leading-[1.125rem]"
+      >
+        {label}
+        <span className="truncate font-normal text-muted-foreground">
+          {hint}
+        </span>
+      </Label>
+      <Input
+        id={id}
+        dir="auto"
+        className={cn(
+          "border-input bg-card px-2.5 shadow-none read-only:opacity-60 dark:bg-background",
+          className,
+        )}
+        {...props}
+      />
+    </div>
+  );
+}
+
+type WhoProps = {
+  user?: FeedbackFormUser;
+  name: string;
+  email: string;
+  setName: (name: string) => void;
+  setEmail: (email: string) => void;
+};
+
+function Who({ user, name, email, setName, setEmail }: WhoProps) {
+  const { state } = useFeedback();
+  if (state === "sent") return null;
+
+  if (user) {
+    return (
+      <div
+        data-slot="feedback-form-user"
+        className="flex min-w-0 items-center gap-2.5 rounded-lg bg-muted/60 px-2.5 py-2"
+      >
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-card text-muted-foreground ring-1 ring-foreground/8 dark:bg-background">
+          <UserRound aria-hidden="true" className="size-3.5" />
+        </span>
+        <p className="flex min-w-0 flex-col text-[0.8125rem] leading-[1.125rem]">
+          <span className="truncate font-medium">
+            Sending as {user.name ?? user.email}
+          </span>
+          {user.name && user.email ? (
+            <span className="truncate text-muted-foreground">{user.email}</span>
+          ) : null}
+        </p>
+      </div>
+    );
+  }
+
+  const sending = state === "sending";
+  return (
+    <div className="flex min-w-0 flex-col gap-3 pt-1">
+      <Field
+        label="Name"
+        hint="Optional"
+        autoComplete="name"
+        value={name}
+        readOnly={sending}
+        onChange={(event) => setName(event.target.value)}
+      />
+      <Field
+        label="Email"
+        hint="Optional, so we can reply"
+        type="email"
+        autoComplete="email"
+        value={email}
+        readOnly={sending}
+        onChange={(event) => setEmail(event.target.value)}
+      />
+    </div>
+  );
+}
+
 /**
- * A feedback card: Bug, Idea or Other, then a note that is always open. Send
- * waits for a pick and some text.
+ * A feedback form: Bug, Idea or Other, a message, then an optional name and
+ * email. Send waits for a pick and a message.
  */
 export function FeedbackForm({
   title = "Send feedback",
   placeholder,
   defaultKind,
+  user,
+  contact = true,
   onSubmit,
   onClose,
   thanks = "Got it. We read every message.",
@@ -98,23 +215,34 @@ export function FeedbackForm({
   disabled,
   className,
 }: FeedbackFormProps) {
+  const [name, setName] = React.useState("");
+  const [email, setEmail] = React.useState("");
+
   return (
     <Feedback
       defaultValue={defaultKind ?? null}
-      onSubmit={onSubmit}
+      onSubmit={
+        onSubmit &&
+        ((feedback) =>
+          // The save itself, which Feedback awaits for its error state.
+          // eslint-disable-next-line no-restricted-syntax
+          onSubmit({
+            ...feedback,
+            name: (user ? (user.name ?? "") : name).trim(),
+            email: (user ? (user.email ?? "") : email).trim(),
+          }))
+      }
       disabled={disabled}
       className={className}
     >
       <FeedbackTitle className={cn(onClose && "pe-8")}>{title}</FeedbackTitle>
       <FeedbackChoices>
-        {KINDS.map((kind) => (
-          <FeedbackChoice
-            key={kind.value}
-            value={kind.value}
-            label={kind.label}
-            tone={kind.tone}
-          >
-            {kind.label}
+        {KINDS.map(({ value, label, tone, icon: Icon }) => (
+          <FeedbackChoice key={value} value={value} label={label} tone={tone}>
+            <span className="flex items-center gap-1.5 text-[0.8125rem] leading-[1.125rem] font-medium">
+              <Icon />
+              {label}
+            </span>
           </FeedbackChoice>
         ))}
       </FeedbackChoices>
@@ -128,6 +256,15 @@ export function FeedbackForm({
           "Pick one above, then tell us more"
         }
       />
+      {contact ? (
+        <Who
+          user={user}
+          name={name}
+          email={email}
+          setName={setName}
+          setEmail={setEmail}
+        />
+      ) : null}
       <FeedbackError />
       <FeedbackFooter>
         <FeedbackSend />

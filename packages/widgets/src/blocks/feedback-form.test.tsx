@@ -7,13 +7,12 @@ import {
   render,
   screen,
 } from "@testing-library/react";
-import type { FeedbackSubmission } from "../feedback";
-import { FeedbackForm } from "./feedback-form";
+import { FeedbackForm, type FeedbackFormSubmission } from "./feedback-form";
 
 afterEach(cleanup);
 
 test("Send waits for a kind and some text, then sends both", async () => {
-  const sent: FeedbackSubmission[] = [];
+  const sent: FeedbackFormSubmission[] = [];
   render(<FeedbackForm onSubmit={(feedback) => void sent.push(feedback)} />);
   const note = screen.getByRole("textbox", { name: "Note" });
   const send = screen.getByRole("button", { name: /^Send/ });
@@ -49,7 +48,7 @@ test("the close button calls onClose, but not while sending", async () => {
       onSubmit={() => new Promise<void>((resolve) => (finish = resolve))}
     />,
   );
-  fireEvent.change(screen.getByRole("textbox"), {
+  fireEvent.change(screen.getByRole("textbox", { name: "Note" }), {
     target: { value: "It broke" },
   });
   fireEvent.click(screen.getByRole("button", { name: /^Send/ }));
@@ -58,4 +57,71 @@ test("the close button calls onClose, but not while sending", async () => {
   await act(async () => finish());
   fireEvent.click(screen.getByRole("button", { name: "Close feedback" }));
   assert.equal(closed, 1);
+});
+
+test("name and email are optional, and Send carries them trimmed", async () => {
+  const sent: FeedbackFormSubmission[] = [];
+  render(
+    <FeedbackForm
+      defaultKind="idea"
+      onSubmit={(feedback) => void sent.push(feedback)}
+    />,
+  );
+  fireEvent.change(screen.getByRole("textbox", { name: "Note" }), {
+    target: { value: "Pin reports" },
+  });
+  await act(async () =>
+    fireEvent.click(screen.getByRole("button", { name: /^Send/ })),
+  );
+  assert.equal(sent[0]?.name, "");
+  assert.equal(sent[0]?.email, "");
+  cleanup();
+
+  render(
+    <FeedbackForm
+      defaultKind="idea"
+      onSubmit={(feedback) => void sent.push(feedback)}
+    />,
+  );
+  fireEvent.change(screen.getByRole("textbox", { name: "Note" }), {
+    target: { value: "Pin reports" },
+  });
+  fireEvent.change(screen.getByLabelText(/^Name/), {
+    target: { value: " Priya " },
+  });
+  fireEvent.change(screen.getByLabelText(/^Email/), {
+    target: { value: "priya@northwind.dev " },
+  });
+  await act(async () =>
+    fireEvent.click(screen.getByRole("button", { name: /^Send/ })),
+  );
+  assert.equal(sent[1]?.name, "Priya");
+  assert.equal(sent[1]?.email, "priya@northwind.dev");
+});
+
+test("a known user replaces the fields and is sent instead", async () => {
+  const sent: FeedbackFormSubmission[] = [];
+  render(
+    <FeedbackForm
+      defaultKind="bug"
+      user={{ name: "Priya Raman", email: "priya@northwind.dev" }}
+      onSubmit={(feedback) => void sent.push(feedback)}
+    />,
+  );
+  assert.equal(screen.queryByLabelText(/^Email/), null);
+  assert.ok(screen.getByText("Sending as Priya Raman"));
+  fireEvent.change(screen.getByRole("textbox", { name: "Note" }), {
+    target: { value: "It broke" },
+  });
+  await act(async () =>
+    fireEvent.click(screen.getByRole("button", { name: /^Send/ })),
+  );
+  assert.equal(sent[0]?.name, "Priya Raman");
+  assert.equal(sent[0]?.email, "priya@northwind.dev");
+});
+
+test("contact={false} leaves out Name and Email", () => {
+  render(<FeedbackForm contact={false} />);
+  assert.equal(screen.queryByLabelText(/^Name/), null);
+  assert.equal(screen.queryByLabelText(/^Email/), null);
 });
