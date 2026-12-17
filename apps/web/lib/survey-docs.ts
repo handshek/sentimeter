@@ -292,7 +292,7 @@ export const surveyParts: PrimitivePart[] = [
 export const surveyBehavior = [
   "With SurveyIntro, the survey opens on that slide: what it's about and how long it takes, with Not now and Start. There is no line or count until Start. Not now hides the survey and calls onDismiss.",
   "Each step shows one question. Next waits for an answer, and for text when the note is required, then moves on; on the last step it reads Finish. Back returns with the answer as it was left. On a step marked optional, Next also works with nothing picked, and that step is saved as skipped (null).",
-  "A 2px line along the card's top edge fills as steps are answered, so it starts empty on the first question, and the count at the footer's left reads “2 of 4”. Steps change with a short fade, never a slide.",
+  "A 2px line along the card's top edge fills as steps are answered, so it starts empty on the first question and is full when Finish is pressed, before the thank-you shows. The count at the footer's left reads “2 of 4”. Steps change with a short fade, never a slide.",
   "Answers are saved together at Finish through onSubmit(answers); leaving halfway sends nothing. onStep reports each answer as the person moves on, for hosts that keep partial answers. While sending, Finish shows a spinner; if onSubmit throws, the error appears above the footer and Finish becomes Retry. After a successful send, SurveyThanks replaces the steps.",
   "Without onSubmit, nothing is saved: the survey finishes locally and logs the answers to the console so you can wire it up.",
   "The survey is card only. It takes its width from where you place it, up to 21rem, and fits a 288px container. Every part starts on the card's 12px edge.",
