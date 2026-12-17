@@ -217,6 +217,7 @@ export type WidgetExampleProps = {
   title?: string;
   placeholder?: string;
   defaultKind?: "bug" | "idea" | "other";
+  user?: { name?: string; email?: string };
   question?: string;
   responseId?: string;
   reasons?: readonly string[];
@@ -273,6 +274,12 @@ function exampleProps(props: WidgetExampleProps = {}) {
     lines.push(`placeholder=${quote(props.placeholder)}`);
   if (props.defaultKind !== undefined)
     lines.push(`defaultKind=${quote(props.defaultKind)}`);
+  if (props.user)
+    lines.push(
+      `user={{ ${Object.entries(props.user)
+        .map(([key, value]) => `${key}: ${quote(value)}`)
+        .join(", ")} }}`,
+    );
   if (props.responseId !== undefined)
     lines.push(`responseId=${quote(props.responseId)}`);
   if (props.reasons)
@@ -294,16 +301,6 @@ function exampleProps(props: WidgetExampleProps = {}) {
   return lines;
 }
 
-/** The type a block's onSubmit receives, and the file it comes from. */
-function submissionType(
-  widget: Pick<WidgetDocConfig, "componentName">,
-  sourcePath: string,
-) {
-  return widget.componentName === "FeedbackForm"
-    ? { name: "FeedbackSubmission", from: "@/components/ui/feedback" }
-    : { name: `${widget.componentName}Submission`, from: `@/${sourcePath}` };
-}
-
 /** A block's usage, from its own file and the props an example sets. */
 export function getUsageSnippet(
   widget: Pick<WidgetDocConfig, "registryName" | "componentName">,
@@ -317,12 +314,12 @@ export function getUsageSnippet(
     ...exampleProps(options),
     ...(submission === "custom" ? ["onSubmit={saveFeedback}"] : []),
   ];
-  const type = submissionType(widget, sourcePath);
+  const type = `${widget.componentName}Submission`;
   const customSubmit =
     submission === "custom"
       ? `\n
 // Implement /api/feedback in your app: validate and store it there.
-async function saveFeedback(feedback: ${type.name}) {
+async function saveFeedback(feedback: ${type}) {
   const response = await fetch("/api/feedback", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -336,14 +333,8 @@ async function saveFeedback(feedback: ${type.name}) {
   const names = [
     widget.componentName,
     ...(widget.componentName === "ToastFeedback" ? ["reportProblem"] : []),
-    ...(submission === "custom" && type.from === `@/${sourcePath}`
-      ? [`type ${type.name}`]
-      : []),
+    ...(submission === "custom" ? [`type ${type}`] : []),
   ];
-  const typeImport =
-    submission === "custom" && type.from !== `@/${sourcePath}`
-      ? `\nimport type { ${type.name} } from "${type.from}";`
-      : "";
   const helper =
     scene === "fetch"
       ? `\n
@@ -359,7 +350,7 @@ async function saveSettings() {
 
   return `"use client";
 
-import { ${names.join(", ")} } from "@/${sourcePath}";${typeImport}${customSubmit}${helper}
+import { ${names.join(", ")} } from "@/${sourcePath}";${customSubmit}${helper}
 
 export function FeedbackExample() {
   return (
@@ -435,15 +426,16 @@ const classNameRow = row(
 
 const formGuide: WidgetGuide = {
   payload:
-    'onSubmit receives the feedback primitive\'s { value, label, tone, note, choices }: value is "bug" (negative), "idea" or "other" (both neutral), and note is the trimmed text. Throw to show the error and Retry.',
+    'onSubmit receives { value, label, tone, note, choices, name, email }: value is "bug" (negative), "idea" or "other" (both neutral). note, name and email are trimmed, and name and email are empty when left out. Throw to show the error and Retry.',
   behavior: [
-    "The card asks for a kind first: Bug, Idea or Other. The note is always open, and its prompt follows the pick: What happened, and what did you expect? for a bug, What would make it better? for an idea. Send waits for a pick and some text.",
+    "The card opens with Bug picked; Idea and Other are one click away. The message is always open, and its prompt follows the pick: What happened, and what did you expect? for a bug, What would make it better? for an idea. Send waits for a message. Cancel clears the draft back to Bug, and also calls onClose when you pass it.",
+    "Name and email come after the message and are optional. Pass user with the signed-in person's name and email, and the two fields become a Sending as line, so nobody retypes who they are.",
     "While sending, the card locks and Send shows a spinner. If onSubmit throws, the error appears under the note and Send becomes Retry; the text is kept. After a successful send, Got it. We read every message. replaces the card. With onClose, a close button sits in the corner, for a popover, dialog or toast; it waits while a report is sending.",
   ],
   composition:
-    "Feedback Form is a pattern: one file, built from the feedback primitive's parts (FeedbackChoices with words, an always-open FeedbackNote, FeedbackSend and FeedbackThanks). Edit the words, prompts or thank-you in the file itself.",
+    "Feedback Form is a pattern: one file, built from the feedback primitive's parts (FeedbackChoices with icons and words, an always-open FeedbackNote, FeedbackSend and FeedbackThanks) plus two shadcn Inputs. Edit the kinds, prompts, fields or thank-you in the file itself.",
   accessibility:
-    "The kinds are native radios in a radiogroup named by the title. The note is named Note and its prompt follows the pick. Every target is at least 44px tall, and the card fits a 288px container.",
+    "The kinds are native radios in a radiogroup named by the title. The note is named Note and its prompt follows the pick. Name and Email keep visible labels and fill from autocomplete. Every target is at least 44px tall, and the card fits a 288px container.",
 };
 
 const responseGuide: WidgetGuide = {
@@ -553,7 +545,7 @@ const widgetDefinitions: Record<
     slug: "feedback-form",
     name: "Feedback Form",
     description:
-      "A feedback form pattern for React and shadcn/ui: Bug, Idea or Other, then a note. Built from the feedback primitive's parts.",
+      "A feedback form for React and shadcn/ui: Bug, Idea or Other, a message, then an optional name and email. Built from the feedback primitive's parts.",
     registryName: "feedback-form",
     tabLabel: "Form",
     icon: "emoji",
@@ -563,12 +555,19 @@ const widgetDefinitions: Record<
       {
         id: "bug",
         title: "A bug report",
-        description:
-          "Start with Bug picked, and change the title and the note's prompt.",
+        description: "Change the title and the note's prompt.",
         props: {
           title: "Report a bug",
           placeholder: "What did you expect to happen?",
-          defaultKind: "bug",
+        },
+      },
+      {
+        id: "signed-in",
+        title: "A signed-in person",
+        description:
+          "Pass the person you already know, and the form skips name and email.",
+        props: {
+          user: { name: "Priya Raman", email: "priya@northwind.dev" },
         },
       },
     ],
@@ -576,9 +575,21 @@ const widgetDefinitions: Record<
     props: [
       row(
         "onSubmit",
-        "(feedback: FeedbackSubmission) => void | Promise<void>",
+        "(feedback: FeedbackFormSubmission) => void | Promise<void>",
         "-",
-        'Saves { value, label, tone, note, choices }: value is "bug" (negative), "idea" or "other" (both neutral). Throw to show the error and Retry. Without it, nothing is sent or stored.',
+        'Saves { value, label, tone, note, choices, name, email }: value is "bug" (negative), "idea" or "other" (both neutral). Throw to show the error and Retry. Without it, nothing is sent or stored.',
+      ),
+      row(
+        "user",
+        "{ name?: string; email?: string }",
+        "-",
+        "The signed-in person. Replaces the Name and Email fields with a Sending as line, and sends these instead.",
+      ),
+      row(
+        "contact",
+        "boolean",
+        "true",
+        "Pass false to leave out Name and Email.",
       ),
       row("title", "ReactNode", '"Send feedback"', "Heading above the kinds."),
       row(
@@ -590,8 +601,8 @@ const widgetDefinitions: Record<
       row(
         "defaultKind",
         '"bug" | "idea" | "other"',
-        "-",
-        "Starts with a kind already picked.",
+        '"bug"',
+        "The kind picked when the form opens.",
       ),
       row(
         "onClose",

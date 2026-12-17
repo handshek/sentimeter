@@ -128,11 +128,13 @@
       "type": "registry:block",
       "title": "Feedback Form",
       "docs": "Added Feedback Form. Requires Tailwind CSS v4 and React 19, and a current shadcn Button and Dialog (run shadcn add button dialog --overwrite if yours is older). Upgrade Tailwind with npx @tailwindcss/upgrade; guide: https://ui.shadcn.com/docs/tailwind-v4\n\nDocs: https://try-sentimeter.vercel.app/components/getting-started",
-      "description": "A feedback card built from the Feedback parts: Bug, Idea or Other, then a note.",
+      "description": "A feedback form built from the Feedback parts: Bug, Idea or Other, a message, then an optional name and email.",
       "dependencies": ["lucide-react"],
       "registryDependencies": [
         "https://registry.handshek.workers.dev/r/feedback.json",
-        "button"
+        "button",
+        "input",
+        "label"
       ],
       "files": [
         {

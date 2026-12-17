@@ -688,6 +688,9 @@ export function HostBlocksExample() {
                 "@/components/ui/textarea": [
                   path.join(uiRoot, "components", "textarea.tsx"),
                 ],
+                "@/components/ui/input": [
+                  path.join(uiRoot, "components", "input.tsx"),
+                ],
                 "@/components/ui/label": [
                   path.join(uiRoot, "components", "label.tsx"),
                 ],

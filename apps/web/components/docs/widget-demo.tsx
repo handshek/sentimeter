@@ -163,6 +163,7 @@ function DemoWidget({
           {...(title === undefined ? {} : { title })}
           placeholder={options.placeholder}
           defaultKind={options.defaultKind}
+          user={options.user}
           onSubmit={save}
         />
       );

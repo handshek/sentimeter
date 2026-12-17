@@ -280,6 +280,7 @@ const IMPORT_REWRITES = new Map<string, string>([
     "@/components/icon-placeholder",
   ],
   ["@workspace/ui/components/textarea", "@/components/ui/textarea"],
+  ["@workspace/ui/components/input", "@/components/ui/input"],
   ["@workspace/ui/components/label", "@/components/ui/label"],
   ["@workspace/ui/components/popover", "@/components/ui/popover"],
   ["@workspace/ui/components/sheet", "@/components/ui/sheet"],
@@ -352,9 +353,14 @@ export function createExpectedRegistry(
         title: "Feedback Form",
         docs: itemNote("Feedback Form"),
         description:
-          "A feedback card built from the Feedback parts: Bug, Idea or Other, then a note.",
+          "A feedback form built from the Feedback parts: Bug, Idea or Other, a message, then an optional name and email.",
         dependencies: ["lucide-react"],
-        registryDependencies: [`${REGISTRY_BASE_URL}/feedback.json`, "button"],
+        registryDependencies: [
+          `${REGISTRY_BASE_URL}/feedback.json`,
+          "button",
+          "input",
+          "label",
+        ],
         files: filesFor("feedback-form"),
       },
       {

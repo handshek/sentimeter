@@ -5,8 +5,7 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
 import { cn } from "@workspace/ui/lib/utils";
-import type { FeedbackSubmission } from "../feedback";
-import { FeedbackForm } from "./feedback-form";
+import { FeedbackForm, type FeedbackFormSubmission } from "./feedback-form";
 
 const PROBLEM_EVENT = "sentimeter:problem";
 const SHOWN_KEY = "sentimeter:toast-feedback-shown";
@@ -47,7 +46,7 @@ function describe(error: unknown) {
   return { name, message: message.slice(0, 300) };
 }
 
-export type ToastFeedbackSubmission = FeedbackSubmission & {
+export type ToastFeedbackSubmission = FeedbackFormSubmission & {
   /** What reportProblem received, when it received an error. */
   error?: { name: string; message: string };
 };
@@ -208,6 +207,7 @@ export function ToastFeedback({
           title={title}
           placeholder={placeholder}
           defaultKind="bug"
+          contact={false}
           autoFocus
           onClose={hide}
           className="max-w-none shadow-md"
