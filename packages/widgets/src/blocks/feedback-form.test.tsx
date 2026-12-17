@@ -11,14 +11,18 @@ import { FeedbackForm, type FeedbackFormSubmission } from "./feedback-form";
 
 afterEach(cleanup);
 
-test("Send waits for a kind and some text, then sends both", async () => {
+test("Bug starts picked, and Send waits for text, then sends both", async () => {
   const sent: FeedbackFormSubmission[] = [];
   render(<FeedbackForm onSubmit={(feedback) => void sent.push(feedback)} />);
   const note = screen.getByRole("textbox", { name: "Note" });
   const send = screen.getByRole("button", { name: /^Send/ });
+  assert.equal(
+    (screen.getByRole("radio", { name: "Bug" }) as HTMLInputElement).checked,
+    true,
+    "Bug is picked when the form opens",
+  );
+  assert.equal(send.hasAttribute("disabled"), true, "no text yet");
   fireEvent.change(note, { target: { value: "  Export never finishes  " } });
-  assert.equal(send.hasAttribute("disabled"), true, "no kind picked yet");
-  fireEvent.click(screen.getByRole("radio", { name: "Bug" }));
   assert.equal(
     note.getAttribute("placeholder"),
     "What happened, and what did you expect?",
@@ -124,4 +128,24 @@ test("contact={false} leaves out Name and Email", () => {
   render(<FeedbackForm contact={false} />);
   assert.equal(screen.queryByLabelText(/^Name/), null);
   assert.equal(screen.queryByLabelText(/^Email/), null);
+});
+
+test("Cancel clears the draft back to Bug and calls onClose", () => {
+  let closed = 0;
+  render(<FeedbackForm onClose={() => (closed += 1)} />);
+  fireEvent.click(screen.getByRole("radio", { name: "Idea" }));
+  const note = screen.getByRole("textbox", {
+    name: "Note",
+  }) as HTMLTextAreaElement;
+  fireEvent.change(note, { target: { value: "Pin reports" } });
+  const email = screen.getByLabelText(/^Email/) as HTMLInputElement;
+  fireEvent.change(email, { target: { value: "priya@northwind.dev" } });
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  assert.equal(
+    (screen.getByRole("radio", { name: "Bug" }) as HTMLInputElement).checked,
+    true,
+  );
+  assert.equal(note.value, "");
+  assert.equal(email.value, "");
+  assert.equal(closed, 1);
 });

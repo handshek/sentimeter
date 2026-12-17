@@ -8,6 +8,7 @@ import { Label } from "@workspace/ui/components/label";
 import { cn } from "@workspace/ui/lib/utils";
 import {
   Feedback,
+  FeedbackCancel,
   FeedbackChoice,
   FeedbackChoices,
   FeedbackError,
@@ -59,7 +60,7 @@ export type FeedbackFormProps = {
   title?: React.ReactNode;
   /** Replaces the note's prompt, which otherwise follows the pick. */
   placeholder?: string;
-  /** Starts with Bug, Idea or Other already picked. */
+  /** The kind picked when the form opens. */
   defaultKind?: FeedbackFormKind;
   /**
    * Replaces the Name and Email fields with a "Sending as" line, and sends
@@ -198,6 +199,29 @@ function Who({ user, name, email, setName, setEmail }: WhoProps) {
   );
 }
 
+type CancelProps = {
+  defaultKind: FeedbackFormKind;
+  clear: () => void;
+  close?: () => void;
+};
+
+// Cancel discards the whole draft, back to the form as it opened, and closes
+// the form when the host can.
+function Cancel({ defaultKind, clear, close }: CancelProps) {
+  const { reset, setValue } = useFeedback();
+  return (
+    <FeedbackCancel
+      onClick={(event) => {
+        event.preventDefault();
+        reset();
+        setValue(defaultKind);
+        clear();
+        close?.();
+      }}
+    />
+  );
+}
+
 /**
  * A feedback form: Bug, Idea or Other, a message, then an optional name and
  * email. Send waits for a pick and a message.
@@ -205,7 +229,7 @@ function Who({ user, name, email, setName, setEmail }: WhoProps) {
 export function FeedbackForm({
   title = "Send feedback",
   placeholder,
-  defaultKind,
+  defaultKind = "bug",
   user,
   contact = true,
   onSubmit,
@@ -220,7 +244,7 @@ export function FeedbackForm({
 
   return (
     <Feedback
-      defaultValue={defaultKind ?? null}
+      defaultValue={defaultKind}
       onSubmit={
         onSubmit &&
         ((feedback) =>
@@ -267,6 +291,14 @@ export function FeedbackForm({
       ) : null}
       <FeedbackError />
       <FeedbackFooter>
+        <Cancel
+          defaultKind={defaultKind}
+          clear={() => {
+            setName("");
+            setEmail("");
+          }}
+          close={onClose}
+        />
         <FeedbackSend />
       </FeedbackFooter>
       <FeedbackThanks>{thanks}</FeedbackThanks>
