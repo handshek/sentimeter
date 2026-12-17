@@ -21,6 +21,7 @@ import {
 import {
   Survey,
   SurveyFooter,
+  SurveyIntro,
   SurveyStep,
   SurveyThanks,
 } from "@workspace/widgets/survey";
@@ -75,6 +76,13 @@ function Reward() {
 function OnboardingSteps({ onSubmit }: { onSubmit: () => Promise<void> }) {
   return (
     <Survey onSubmit={onSubmit}>
+      <SurveyIntro>
+        <FeedbackTitle>Got two minutes?</FeedbackTitle>
+        <FeedbackDescription>
+          Four quick questions about your first week with Acme. Your answers
+          shape what we fix next.
+        </FeedbackDescription>
+      </SurveyIntro>
       <SurveyStep>
         <FeedbackTitle>How was setting up your first project?</FeedbackTitle>
         <FeedbackFaces />
@@ -168,6 +176,22 @@ export function SurveyExample({
     case "survey-reward":
       return (
         <Survey onSubmit={onSubmit}>
+          <SurveyIntro>
+            <div className="flex items-start gap-3">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted">
+                <GiftIcon aria-hidden="true" className="size-4.5" />
+              </span>
+              <div className="flex flex-col gap-1">
+                <p className="text-sm font-medium">
+                  Get 20% off your next month
+                </p>
+                <p className="ds-body-sm text-pretty text-muted-foreground">
+                  Answer two questions about your first week. It takes under a
+                  minute.
+                </p>
+              </div>
+            </div>
+          </SurveyIntro>
           <SurveyStep>
             <FeedbackTitle>How was your first week with Acme?</FeedbackTitle>
             <FeedbackFaces />

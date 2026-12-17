@@ -194,9 +194,12 @@ test("FeedbackForm preview completes locally and Reset restores the empty card a
   ).toBe(true);
 });
 
-test("Survey preview moves step by step and Reset returns to the first", () => {
+test("Survey preview opens on its intro, moves step by step, and Reset returns to the intro", () => {
   const survey = widgetDocs.find((widget) => widget.slug === "survey")!;
   render(<WidgetDemo widget={survey} />);
+  expect(screen.getByText("Got two minutes?")).toBeTruthy();
+  expect(screen.queryByText("1 of 4")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Start" }));
   expect(screen.getByText("1 of 4")).toBeTruthy();
   fireEvent.click(screen.getByRole("radio", { name: "Great" }));
   fireEvent.click(screen.getByRole("button", { name: /^Next/ }));
@@ -205,11 +208,12 @@ test("Survey preview moves step by step and Reset returns to the first", () => {
     screen.getByText("How likely are you to recommend Acme?"),
   ).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Reset" }));
-  expect(screen.getByText("1 of 4")).toBeTruthy();
-  const first = screen.getAllByRole("radio")[0] as HTMLInputElement;
-  expect(document.activeElement).toBe(first);
+  expect(screen.getByText("Got two minutes?")).toBeTruthy();
+  expect(document.activeElement).toBe(
+    screen.getByRole("button", { name: "Start" }),
+  );
   expect(
-    (screen.getAllByRole("radio") as HTMLInputElement[]).some(
+    (screen.getAllByRole("radio", { hidden: true }) as HTMLInputElement[]).some(
       (radio) => radio.checked,
     ),
   ).toBe(false);
