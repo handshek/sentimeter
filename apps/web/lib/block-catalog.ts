@@ -22,6 +22,8 @@ export type BlockDocConfig = {
   props: WidgetDocRow[];
   /** What the host imports, and the type onSubmit receives. */
   exportName: string;
+  /** True when exportName is the file's default export, not a named one. */
+  defaultExport?: boolean;
   payloadType: string | null;
 };
 
@@ -136,7 +138,11 @@ const blockProps: Record<BlockSlug, WidgetDocRow[]> = {
 
 const blockExports: Record<
   BlockSlug,
-  { exportName: string; payloadType: string | null }
+  {
+    exportName: string;
+    defaultExport?: boolean;
+    payloadType: string | null;
+  }
 > = {
   "floating-feedback": {
     exportName: "FloatingFeedback",
@@ -147,7 +153,8 @@ const blockExports: Record<
     payloadType: "ProblemReport",
   },
   "error-feedback": {
-    exportName: "ErrorPage (the default export)",
+    exportName: "ErrorPage",
+    defaultExport: true,
     payloadType: "ErrorReport",
   },
   "was-this-helpful": { exportName: "WasThisHelpful", payloadType: null },

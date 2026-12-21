@@ -77,7 +77,8 @@ test("agent and Markdown documents describe every installable block", async () =
 test("every pattern's Markdown carries its import, usage and props, from the same sources as the page", () => {
   for (const block of blockDocs) {
     const markdown = getBlockMarkdown(block, {});
-    expect(markdown).toContain(`Import \`${block.exportName}\` from \`@/`);
+    expect(markdown).toContain(`Import \`${block.exportName}\``);
+    expect(markdown).toContain("from `@/");
     expect(markdown).toContain(blockUsage[block.slug]);
     for (const row of block.props) {
       expect(markdown).toContain(`| ${row.prop} |`);
