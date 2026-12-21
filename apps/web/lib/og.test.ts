@@ -24,6 +24,13 @@ test("a very long title is cut at a word with an ellipsis", () => {
   expect(title.endsWith("word…")).toBe(true);
 });
 
+test("a cut never leaves punctuation before the ellipsis", () => {
+  const { description } = ogCardText({
+    description: `${"x".repeat(100)}. ${"y".repeat(40)}`,
+  });
+  expect(description).toBe(`${"x".repeat(100)}…`);
+});
+
 test("stray whitespace is collapsed", () => {
   expect(ogCardText({ title: "  A \n\n  b  " }).title).toBe("A b");
 });

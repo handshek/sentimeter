@@ -8,7 +8,7 @@ export const OG_FALLBACK = {
 } as const;
 
 const TITLE_MAX = 90;
-const DESCRIPTION_MAX = 150;
+const DESCRIPTION_MAX = 130;
 
 /** Collapse whitespace and cut at a word boundary so a long param never overflows the card. */
 export function clampText(value: string | null | undefined, max: number) {
@@ -16,7 +16,11 @@ export function clampText(value: string | null | undefined, max: number) {
   if (text.length <= max) return text;
   const cut = text.slice(0, max - 1);
   const space = cut.lastIndexOf(" ");
-  return `${(space > max * 0.6 ? cut.slice(0, space) : cut).trimEnd()}…`;
+  const trimmed = (space > max * 0.6 ? cut.slice(0, space) : cut).replace(
+    /[\s.,;:!?-]+$/,
+    "",
+  );
+  return `${trimmed}…`;
 }
 
 /** What the card shows: params when present, the site line when not. */
