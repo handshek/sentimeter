@@ -10,6 +10,7 @@ import {
   type WidgetDocConfig,
 } from "./widget-catalog";
 import {
+  COMPONENTS_REQUIREMENT,
   REQUIREMENTS_LINE,
   REQUIREMENTS_MARKDOWN,
   REQUIREMENTS_UPGRADE,
@@ -173,7 +174,7 @@ export function getAgentIndex(environment: InstallEnvironment = process.env) {
 
 > Open-source feedback components and patterns for React and shadcn/ui. Install the source with the shadcn CLI and connect your own backend.
 
-${REQUIREMENTS_LINE} Also TypeScript and a configured shadcn app. ${REQUIREMENTS_UPGRADE} Public demos run locally without sending or storing feedback. Pass a custom submit handler to save feedback; without one, submission completes locally.
+${REQUIREMENTS_LINE} Also TypeScript and a configured shadcn app. ${REQUIREMENTS_UPGRADE} ${COMPONENTS_REQUIREMENT} Public demos run locally without sending or storing feedback. Pass a custom submit handler to save feedback; without one, submission completes locally.
 
 ## Getting Started
 

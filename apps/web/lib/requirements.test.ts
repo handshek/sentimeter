@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import registry from "registry/registry.json";
-import { blockDocs } from "./block-catalog";
+import { blockDocs, getBlockDoc } from "./block-catalog";
 import { getBlockMarkdown } from "./block-markdown";
-import { REQUIREMENTS_LINE } from "./requirements";
+import { COMPONENTS_REQUIREMENT, REQUIREMENTS_LINE } from "./requirements";
 import { getWidgetDoc, widgetDocs } from "./widget-catalog";
 import { getAgentIndex, getWidgetMarkdown } from "./widget-markdown";
 
@@ -82,4 +82,23 @@ test("registry notes and Getting Started share one Error page warning", () => {
   expect(getWidgetMarkdown(widgetDocs[0]!, {})).toContain(
     "Error page is for Next.js App Router only",
   );
+});
+
+test("llms.txt names the Button and Dialog requirement", () => {
+  expect(getAgentIndex({})).toContain(COMPONENTS_REQUIREMENT);
+});
+
+test("the feedback item's post-install note links a page that covers all four components", () => {
+  const docs = (
+    registry.items.find((item) => item.name === "feedback") as {
+      docs: string;
+    }
+  ).docs;
+  expect(docs).toContain("/components/getting-started");
+  expect(docs).not.toContain("/components/emoji-feedback");
+});
+
+test("the Error page usage line puts only the identifier in code", () => {
+  const markdown = getBlockMarkdown(getBlockDoc("error-feedback")!, {});
+  expect(markdown).toContain("Import `ErrorPage` (the default export) from `");
 });
