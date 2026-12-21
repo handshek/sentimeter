@@ -15,7 +15,7 @@ export function homeStructuredData() {
         name: "Sentimeter",
         description:
           "Feedback components for your shadcn app, installed as source with the shadcn CLI.",
-        codeRepositoryUrl: REPOSITORY_URL,
+        codeRepository: REPOSITORY_URL,
         programmingLanguage: "TypeScript",
         license: "https://opensource.org/license/mit",
         url: SITE_URL,

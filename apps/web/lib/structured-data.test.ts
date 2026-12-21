@@ -7,7 +7,7 @@ test("the home page publishes a WebSite and the open-source code", () => {
     "WebSite",
     "SoftwareSourceCode",
   ]);
-  expect(graph[1]!.codeRepositoryUrl).toBe(
+  expect(graph[1]!.codeRepository).toBe(
     "https://github.com/handshek/sentimeter",
   );
 });
