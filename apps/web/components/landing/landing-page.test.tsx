@@ -2,6 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { HeroSection } from "./hero-section";
 import { LandingDirectory } from "./landing-directory";
+import { WhySection } from "./why-section";
 
 afterEach(cleanup);
 
@@ -10,7 +11,7 @@ test("the hero promises one thing and points to the components", () => {
   expect(
     screen.getByRole("heading", {
       level: 1,
-      name: "Know why users get stuck, in one tap",
+      name: "Feedback components for your shadcn app",
     }),
   ).toBeTruthy();
   const browse = screen.getByRole("link", { name: "Browse components" });
@@ -19,12 +20,23 @@ test("the hero promises one thing and points to the components", () => {
   expect(screen.queryByText(/shadcn@latest add/)).toBeNull();
 });
 
+test("the why section names the problem and the one-tap answer", () => {
+  render(<WhySection />);
+  expect(
+    screen.getByRole("heading", {
+      level: 2,
+      name: "Your app will break. Let users tell you.",
+    }),
+  ).toBeTruthy();
+  expect(screen.getByText(/in one tap/)).toBeTruthy();
+});
+
 test("the components come first in one row, then the patterns by group", () => {
   render(<LandingDirectory />);
   const sections = screen.getAllByRole("heading", { level: 2 });
   expect(sections.map((h) => h.textContent)).toEqual([
     "Components",
-    "Where you will use them",
+    "Where they fit",
   ]);
   const components = within(screen.getByRole("region", { name: "Components" }));
   expect(components.queryAllByRole("heading", { level: 4 })).toHaveLength(0);
