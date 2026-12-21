@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { GET } from "@/app/(site)/components/getting-started/markdown/route";
 import { REQUIREMENTS_LINE } from "./requirements";
 import { LOCKED_COMMAND } from "./install-access";
+import { REGISTRY_URL } from "registry/site.config";
 import { getGettingStartedMarkdown } from "./getting-started";
 import { getAgentIndex } from "./widget-markdown";
 
@@ -13,6 +14,7 @@ test("the Getting Started route serves Markdown with the requirement and payload
   expect(markdown).toContain("{ value, label, tone, note, choices }");
   expect(markdown).not.toContain("shadcn@latest add");
   expect(markdown).not.toContain(LOCKED_COMMAND);
+  expect(markdown).not.toContain(REGISTRY_URL);
   expect(markdown).toContain("coming soon");
   expect(getAgentIndex({})).toContain("/components/getting-started/markdown");
 });
@@ -21,4 +23,5 @@ test("with install commands live, Getting Started shows the install and namespac
   const markdown = getGettingStartedMarkdown({ INSTALL_COMMANDS: "live" });
   expect(markdown).toContain("shadcn@latest add");
   expect(markdown).toContain("add @sentimeter/");
+  expect(markdown).toContain(REGISTRY_URL);
 });

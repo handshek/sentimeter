@@ -188,13 +188,15 @@ export default function GettingStartedPage() {
             existing <code>components.json</code>; keep the rest of your
             configuration. Full-URL install commands need no namespace setup.
           </p>
-          <div className="not-prose">
-            <CodeBlock
-              code={namespaceConfig}
-              label="components.json Registry Entry"
-              lang="json"
-            />
-          </div>
+          {namespaced ? (
+            <div className="not-prose">
+              <CodeBlock
+                code={namespaceConfig}
+                label="components.json Registry Entry"
+                lang="json"
+              />
+            </div>
+          ) : null}
           <div className="not-prose">
             <CodeBlock
               code={namespaced ?? LOCKED_COMMAND}

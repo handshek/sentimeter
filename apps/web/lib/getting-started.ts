@@ -106,9 +106,7 @@ ${ACCESSIBILITY_NOTES}
 
 Start with ${SITE_URL}/llms.txt. Each widget has a Markdown document and a Copy as Markdown action. ${AGENT_NAMESPACE_NOTE}
 
-${code("json", namespaceConfig)}
-
-${namespaced ? code("sh", namespaced) : INSTALL_COMING_SOON}
+${namespaced ? `${code("json", namespaceConfig)}\n\n${code("sh", namespaced)}` : INSTALL_COMING_SOON}
 
 Use shadcn’s existing MCP integration (https://ui.shadcn.com/docs/mcp) with this namespace. No custom Sentimeter MCP server is required.
 `;
