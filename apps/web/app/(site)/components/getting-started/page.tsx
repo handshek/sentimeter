@@ -184,9 +184,15 @@ export default function GettingStartedPage() {
               llms.txt
             </a>
             . Each widget has a Markdown document and a Copy as Markdown action.
-            For namespaced installation, merge this registries entry into your
-            existing <code>components.json</code>; keep the rest of your
-            configuration. Full-URL install commands need no namespace setup.
+            {namespaced ? (
+              <>
+                {" "}
+                For namespaced installation, merge this registries entry into
+                your existing <code>components.json</code>; keep the rest of
+                your configuration. Full-URL install commands need no namespace
+                setup.
+              </>
+            ) : null}
           </p>
           {namespaced ? (
             <div className="not-prose">

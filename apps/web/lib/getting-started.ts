@@ -104,7 +104,7 @@ ${ACCESSIBILITY_NOTES}
 
 ## Using an AI agent
 
-Start with ${SITE_URL}/llms.txt. Each widget has a Markdown document and a Copy as Markdown action. ${AGENT_NAMESPACE_NOTE}
+Start with ${SITE_URL}/llms.txt. Each widget has a Markdown document and a Copy as Markdown action.${namespaced ? ` ${AGENT_NAMESPACE_NOTE}` : ""}
 
 ${namespaced ? `${code("json", namespaceConfig)}\n\n${code("sh", namespaced)}` : INSTALL_COMING_SOON}
 

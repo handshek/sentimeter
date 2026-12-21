@@ -15,6 +15,7 @@ test("the Getting Started route serves Markdown with the requirement and payload
   expect(markdown).not.toContain("shadcn@latest add");
   expect(markdown).not.toContain(LOCKED_COMMAND);
   expect(markdown).not.toContain(REGISTRY_URL);
+  expect(markdown).not.toContain("registries entry");
   expect(markdown).toContain("coming soon");
   expect(getAgentIndex({})).toContain("/components/getting-started/markdown");
 });
