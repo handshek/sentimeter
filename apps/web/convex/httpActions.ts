@@ -1,5 +1,6 @@
 import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
+import { hostedAnalyticsLive } from "./lib/auth";
 import { normalizeFeedbackText } from "./lib/feedbackDomain";
 
 function withCorsHeaders(origin: string | null, headers: HeadersInit = {}) {
@@ -51,6 +52,10 @@ export const feedbackOptions = httpAction(async (_ctx, request) => {
 });
 
 export const feedbackPost = httpAction(async (ctx, request) => {
+  if (!hostedAnalyticsLive()) {
+    return json(404, { error: "not_found", code: "not_found" });
+  }
+
   let body: FeedbackBody;
   try {
     body = (await request.json()) as FeedbackBody;

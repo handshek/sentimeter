@@ -38,7 +38,8 @@ Convex CLI rather than editing them manually.
 
 Development hosted analytics uses the optional values in
 [../.env.example](../.env.example). Convex requires `CLERK_JWT_ISSUER_DOMAIN` for
-its auth provider. Waitlist requests require `WAITLIST_SECRET` to match the web
+its auth provider, and its own `HOSTED_ANALYTICS=live` before dashboard
+functions or `/feedback` intake accept any caller. Waitlist requests require `WAITLIST_SECRET` to match the web
 app's private value.
 
 Use `bunx convex dev --once` from `apps/web` for an already configured
