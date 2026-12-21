@@ -5,29 +5,29 @@ import "@workspace/ui/globals.css";
 import { ToasterProvider } from "@/components/providers/toaster-provider";
 import { NavigationGuardProvider } from "nextjs-nav-guard";
 import { SITE_URL } from "@/lib/widget-catalog";
+import { socialMetadata } from "@/lib/og";
 import { ThemeProvider } from "@/components/theme-provider";
+
+const SITE_TITLE = "Sentimeter: feedback components for your shadcn app";
+const SITE_DESCRIPTION =
+  "Feedback components for your shadcn app, so users can tell you the moment something goes wrong. Open source: install the source with the shadcn CLI and save answers to your own backend.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Sentimeter: feedback components for shadcn/ui and React",
+    default: SITE_TITLE,
     template: "%s | Sentimeter",
   },
-  description:
-    "Open-source feedback components for React and shadcn/ui: a feedback button, report-a-problem form, ratings, NPS and a cancellation survey. Install the source with the shadcn CLI and save to your own backend.",
-  openGraph: {
-    type: "website",
-    siteName: "Sentimeter",
-    title: "Sentimeter: feedback components for shadcn/ui and React",
-    description:
-      "Let users tell you what broke in seconds. Open-source feedback components that install as code into your shadcn/ui app.",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Sentimeter: feedback components for shadcn/ui and React",
-    description:
-      "Let users tell you what broke in seconds. Open-source feedback components that install as code into your shadcn/ui app.",
-  },
+  description: SITE_DESCRIPTION,
+  ...socialMetadata({
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    path: "/",
+    card: {
+      title: "Feedback components for your shadcn app",
+      description: "So users can tell you the moment something goes wrong.",
+    },
+  }),
 };
 
 export default function RootLayout({

@@ -2,15 +2,24 @@ import type { Metadata } from "next";
 import { DocsPage } from "fumadocs-ui/layouts/notebook/page";
 import { ComponentGrid } from "@/components/docs/component-grid";
 
+const description =
+  "Accessible feedback components for shadcn apps: ratings, NPS, a feedback form, a survey, and feedback on AI answers, errors and selected text.";
+import { socialMetadata } from "@/lib/og";
+
 export const metadata: Metadata = {
   title: "Feedback components for shadcn/ui",
-  description:
-    "Accessible feedback components for shadcn apps: a feedback form, emoji, thumbs and star ratings, NPS, a survey, AI answer feedback, an error toast, and text-selection feedback.",
+  description,
   alternates: { canonical: "/components" },
-  openGraph: {
+  ...socialMetadata({
     title: "Feedback components · Sentimeter",
-    url: "/components",
-  },
+    description,
+    path: "/components",
+    card: {
+      title: "Feedback components",
+      description:
+        "Ratings, forms, surveys and more. Install the source, own the code.",
+    },
+  }),
 };
 
 export default function ComponentsPage() {

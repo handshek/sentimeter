@@ -7,6 +7,7 @@ import { DocsPage } from "fumadocs-ui/layouts/notebook/page";
 import { componentToc } from "@/lib/docs-navigation";
 import { CopyButton } from "@/components/docs/copy-button";
 import { installCommandsFor } from "@/lib/install-access";
+import { socialMetadata } from "@/lib/og";
 
 export async function generateMetadata({
   params,
@@ -18,11 +19,12 @@ export async function generateMetadata({
   return {
     title: `${widget.name} component for React and shadcn/ui`,
     description: widget.description,
-    openGraph: {
+    ...socialMetadata({
       title: `${widget.name} · Sentimeter`,
       description: widget.description,
-      url: `/components/${widget.slug}`,
-    },
+      path: `/components/${widget.slug}`,
+      card: { title: widget.name, description: widget.description },
+    }),
     alternates: {
       canonical: `/components/${widget.slug}`,
       types: { "text/markdown": `/components/${widget.slug}/markdown` },

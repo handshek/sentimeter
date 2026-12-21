@@ -10,7 +10,7 @@ export const metadata: Metadata = {
     template: "%s · Design system | Sentimeter",
   },
   description:
-    "The shared foundations, components, and patterns behind Sentimeter’s website, documentation, and feedback widgets.",
+    "The shared foundations, components, and patterns behind Sentimeter’s website, documentation, and feedback components.",
 };
 
 export default function DesignSystemLayout({
