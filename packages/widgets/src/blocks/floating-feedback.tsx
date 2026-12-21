@@ -46,7 +46,7 @@ const kinds = [
   {
     value: "idea",
     label: "Idea",
-    tone: "positive",
+    tone: "neutral",
     prompt: "What would make it better?",
   },
   { value: "other", label: "Other", tone: "neutral", prompt: "Tell us more" },

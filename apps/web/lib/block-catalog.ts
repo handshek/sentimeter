@@ -40,7 +40,7 @@ const blockProps: Record<BlockSlug, WidgetDocRow[]> = {
       "onSubmit",
       "(report: FloatingFeedbackReport) => void | Promise<void>",
       "-",
-      "Saves { value, label, tone, note, choices, page }: value is bug (negative), idea (positive) or other (neutral), and page is the path it came from. Throw to show the error and Retry. Without it, the report finishes locally.",
+      "Saves { value, label, tone, note, choices, page }: value is bug (negative), idea or other (both neutral), and page is the path it came from. Throw to show the error and Retry. Without it, the report finishes locally.",
     ),
     row(
       "corner",
