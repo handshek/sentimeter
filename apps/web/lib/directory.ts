@@ -142,7 +142,7 @@ export const landingSections: LandingSection[] = [
       },
       {
         title: "After a task",
-        lead: "Ask once it is done, or called off, while it is fresh.",
+        lead: "Ask right after they finish, while it is fresh.",
         entries: bySlug([
           "was-this-helpful",
           "after-task-rating",
