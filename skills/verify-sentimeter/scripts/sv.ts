@@ -916,6 +916,43 @@ async function main() {
         });
         console.log(`opened ${url} — "${result.value}"`);
       });
+    case "console":
+      // Prints {path: [messages]} as JSON: uncaught errors, console errors,
+      // failed loads, and hydration warnings seen while each page loads.
+      return withPage(async (cdp, s) => {
+        await cdp.send("Runtime.enable");
+        await cdp.send("Log.enable");
+        let seen: string[] = [];
+        cdp.on((method, p) => {
+          if (method === "Runtime.exceptionThrown")
+            seen.push(
+              `uncaught: ${p.exceptionDetails.exception?.description ?? p.exceptionDetails.text}`,
+            );
+          if (method === "Log.entryAdded" && p.entry.level === "error")
+            seen.push(`${p.entry.text} ${p.entry.url ?? ""}`.trim());
+          if (method === "Runtime.consoleAPICalled") {
+            const text = p.args
+              .map((a: any) => a.value ?? a.description ?? "")
+              .join(" ");
+            if (p.type === "error" || /hydrat/i.test(text))
+              seen.push(`console.${p.type}: ${text.slice(0, 300)}`);
+          }
+        });
+        const found: Record<string, string[]> = {};
+        for (const path of positional) {
+          seen = [];
+          const loaded = new Promise<void>((ok) =>
+            cdp.on((m) => m === "Page.loadEventFired" && ok()),
+          );
+          await cdp.send("Page.navigate", {
+            url: `http://127.0.0.1:${s.sitePort}${path}`,
+          });
+          await Promise.race([loaded, Bun.sleep(20_000)]);
+          await settle(cdp, 800);
+          found[path] = [...new Set(seen)];
+        }
+        console.log(JSON.stringify(found));
+      });
     case "click":
     case "hover":
       return withPage(async (cdp) => {
@@ -1118,7 +1155,7 @@ async function main() {
         )[0],
       );
       console.log(
-        "commands: launch [--port N] [--registry] [--no-build] | doctor | open <path> | click|hover --role R --name N [--within-role R --within-name N] [--nth i] [--exact false] | type [--role textbox --name N] --text T | press <Key…> | wait (--role R --name N [--state pressed] | --text T) [--gone] [--timeout ms] | snapshot [--within-role R --within-name N] [--out file] | screenshot [--role R --name N] [--full] [--out file.png] | resize W H | net-check | evidence | stop  (wait also takes --within-role/--within-name/--nth)",
+        "commands: launch [--port N] [--registry] [--no-build] | doctor | open <path> | click|hover --role R --name N [--within-role R --within-name N] [--nth i] [--exact false] | type [--role textbox --name N] --text T | press <Key…> | wait (--role R --name N [--state pressed] | --text T) [--gone] [--timeout ms] | snapshot [--within-role R --within-name N] [--out file] | screenshot [--role R --name N] [--full] [--out file.png] | resize W H | console <path…> | net-check | evidence | stop  (wait also takes --within-role/--within-name/--nth)",
       );
   }
 }
