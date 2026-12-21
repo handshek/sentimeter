@@ -30,12 +30,21 @@ const sv = (...a: string[]) =>
 
 const current = join(HOME, "current.json");
 const reused = existsSync(current);
-if (!reused) {
+if (reused) {
+  // A run left up may serve a build older than the working tree.
+  const doctor = sv("doctor");
+  if (doctor.status !== 0) {
+    console.error(doctor.stdout + doctor.stderr);
+    process.exit(1);
+  }
+} else {
   const launch = sv("launch", ...passThrough);
   if (launch.status !== 0) {
     console.error(launch.stdout + launch.stderr);
     process.exit(1);
   }
+  // Also runs when a check throws, so a failed run never leaves the site up.
+  process.on("exit", () => void sv("stop"));
 }
 const state = JSON.parse(readFileSync(current, "utf8"));
 const ORIGIN = `http://127.0.0.1:${state.sitePort}`;
@@ -301,7 +310,11 @@ for (const image of ogImages) {
   const width = res?.ok
     ? imageWidth(new Uint8Array(await res.arrayBuffer()))
     : 0;
-  const ok = res?.status === 200 && type.startsWith("image/") && width === 1200;
+  const ok =
+    image.startsWith(`${SITE_URL}/`) &&
+    res?.status === 200 &&
+    type.startsWith("image/") &&
+    width === 1200;
   if (!ok) imageOk = false;
   imageNotes.push(
     `${image} → ${res?.status ?? "no reply"} ${type} ${width}px wide`,
@@ -309,7 +322,7 @@ for (const image of ogImages) {
 }
 record(
   imageOk ? "PASS" : "FAIL",
-  "og:image is 200, an image, 1200 wide",
+  "og:image is on the site, 200, an image, 1200 wide",
   imageNotes.join("; ") || "no og:image found",
 );
 
@@ -467,7 +480,6 @@ if (flags.has("--live")) {
 
 // ---------- report ----------
 
-if (!reused) sv("stop");
 const count = (s: Result["status"]) =>
   results.filter((r) => r.status === s).length;
 const day = new Date().toISOString().slice(0, 10);
