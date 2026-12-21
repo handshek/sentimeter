@@ -3,9 +3,7 @@ import nextConfig from "./next.config.js";
 
 test("only the site itself may frame its pages", async () => {
   const rules = await nextConfig.headers?.();
-  expect(rules).toHaveLength(1);
-  const headers = rules?.[0]?.headers;
-  expect(rules?.[0]?.source).toBe("/:path*");
+  const headers = rules?.find((rule) => rule.source === "/:path*")?.headers;
   expect(headers).toContainEqual({
     key: "Content-Security-Policy",
     value: "frame-ancestors 'self'",
