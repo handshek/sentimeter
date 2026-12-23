@@ -1035,14 +1035,23 @@ test("parts register when server HTML hydrates, so the note and the label appear
   assert.equal(host.querySelector("textarea"), null);
   assert.equal(root()?.getAttribute("aria-labelledby"), null);
 
-  await act(async () => {
-    hydrateRoot(host, tree);
-  });
-
-  assert.ok(host.querySelector("textarea"));
-  assert.equal(
-    root()?.getAttribute("aria-labelledby"),
-    host.querySelector("[data-slot=feedback-title]")?.id,
-  );
-  host.remove();
+  // A mismatch makes React render afresh, which would also add both parts.
+  const errors: unknown[] = [];
+  let reactRoot: ReturnType<typeof hydrateRoot> | undefined;
+  try {
+    await act(async () => {
+      reactRoot = hydrateRoot(host, tree, {
+        onRecoverableError: (error) => errors.push(error),
+      });
+    });
+    assert.deepEqual(errors, []);
+    assert.ok(host.querySelector("textarea"));
+    assert.equal(
+      root()?.getAttribute("aria-labelledby"),
+      host.querySelector("[data-slot=feedback-title]")?.id,
+    );
+  } finally {
+    await act(async () => reactRoot?.unmount());
+    host.remove();
+  }
 });
