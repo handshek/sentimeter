@@ -72,4 +72,4 @@ agents) and only syntax-checked.
   the Next + npm and Vite + bun hosts, `missing-shadcn` scenarios 1 to 7,
   `themes` across 12 presets and three overlays, and `a11y` on Base UI and
   Radix hosts.
-- `docs-only` was re-run end to end on 2026-12-15 against the live registry (run id `docs-only-2026-12-15b`, Next + npm and Vite + bun, plus a `next dev` pass); its gen-routes, patch-error and fetch-docs scripts were fixed then. Host C (Next 14) was not repeated.
+- `docs-only` was re-run end to end on 2026-12-15 against the live registry (run id `docs-only-2026-12-15b`, Next + npm and Vite + bun, plus a `next dev` pass); its gen-routes, patch-error and fetch-docs scripts were fixed then. Re-run on 2026-12-23 on the same two hosts, without the `next dev` pass; the Survey flow now starts from its intro slide. Host C (Next 14) was not repeated.
