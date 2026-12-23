@@ -7,7 +7,7 @@
       "name": "feedback-system",
       "type": "registry:block",
       "title": "Feedback System",
-      "description": "Core types, submission errors, and compound components for Sentimeter widgets.",
+      "description": "Shared types, submission errors and compound parts for Sentimeter's older widgets. Not a widget on its own; to add feedback to an app, install feedback instead.",
       "dependencies": ["lucide-react"],
       "registryDependencies": ["button", "textarea", "label"],
       "files": [
@@ -112,7 +112,7 @@
       "name": "feedback",
       "type": "registry:ui",
       "title": "Feedback",
-      "description": "A feedback primitive in one file (components/ui/feedback.tsx). Compose Feedback with Title, Description, one picker (Faces, Stars, Thumbs, Scale, Options, or your own Choices), Note, Error, Footer, Cancel, Send and Thanks, and pass onSubmit({ value, label, tone, note, choices }). Icons follow the project's icon library (lucide, tabler, hugeicons, phosphor or remixicon); faces can also use emoji.",
+      "description": "User feedback and rating component for React and shadcn/ui: emoji reactions, star rating, thumbs up/down (like/dislike), a 0-10 NPS scale or your own options, with an optional comment. Fits CSAT and product ratings. One file, components/ui/feedback.tsx, composed from parts. Works without a backend; pass onSubmit to save { value, label, tone, note, choices }.",
       "registryDependencies": ["button", "textarea"],
       "docs": "Added components/ui/feedback.tsx. Compose it, and delete any part you don't need:\n\n<Feedback\n  onSubmit={async (feedback) => {\n    // feedback is { value, label, tone, note, choices }. Throw to show the error and Retry.\n    const response = await fetch(\"/api/feedback\", {\n      method: \"POST\",\n      headers: { \"Content-Type\": \"application/json\" },\n      body: JSON.stringify(feedback),\n    })\n    if (!response.ok) throw new Error(\"Couldn't save your feedback.\")\n  }}\n>\n  <FeedbackTitle>Please leave feedback</FeedbackTitle>\n  <FeedbackFaces />\n  <FeedbackNote placeholder=\"Tell us more (optional)\" />\n  <FeedbackError />\n  <FeedbackFooter>\n    <FeedbackCancel />\n    <FeedbackSend />\n  </FeedbackFooter>\n  <FeedbackThanks />\n</Feedback>\n\nRequires Tailwind CSS v4 and React 19, and a current shadcn Button and Dialog (run shadcn add button dialog --overwrite if yours is older). Upgrade Tailwind with npx @tailwindcss/upgrade; guide: https://ui.shadcn.com/docs/tailwind-v4\n\nDocs: https://try-sentimeter.vercel.app/components/getting-started",
       "files": [
@@ -128,7 +128,7 @@
       "type": "registry:block",
       "title": "Feedback Form",
       "docs": "Added Feedback Form. Requires Tailwind CSS v4 and React 19, and a current shadcn Button and Dialog (run shadcn add button dialog --overwrite if yours is older). Upgrade Tailwind with npx @tailwindcss/upgrade; guide: https://ui.shadcn.com/docs/tailwind-v4\n\nDocs: https://try-sentimeter.vercel.app/components/getting-started",
-      "description": "A feedback form built from the Feedback parts: Bug, Idea or Other, a message, then an optional name and email.",
+      "description": "Feedback form for bug reports, feature ideas and other messages, with an optional name and email. Use it on a feedback or contact page. Works without a backend; pass onSubmit to save.",
       "dependencies": ["lucide-react"],
       "registryDependencies": [
         "https://registry.handshek.workers.dev/r/feedback.json",
@@ -149,7 +149,7 @@
       "type": "registry:ui",
       "title": "Survey",
       "docs": "Added Survey. Requires Tailwind CSS v4 and React 19, and a current shadcn Button and Dialog (run shadcn add button dialog --overwrite if yours is older). Upgrade Tailwind with npx @tailwindcss/upgrade; guide: https://ui.shadcn.com/docs/tailwind-v4\n\nDocs: https://try-sentimeter.vercel.app/components/getting-started",
-      "description": "A card that asks several questions one step at a time (components/ui/survey.tsx). Each SurveyStep holds the Feedback parts; onSubmit(answers) saves every answer at Finish.",
+      "description": "Multi-step survey or questionnaire in one card, one question at a time: ratings, multiple choice, NPS, CSAT or free text. Use it for onboarding, product research or customer satisfaction. Works without a backend; pass onSubmit(answers) to save every answer at Finish.",
       "registryDependencies": [
         "https://registry.handshek.workers.dev/r/feedback.json",
         "button"
@@ -167,7 +167,7 @@
       "type": "registry:block",
       "title": "Response Feedback",
       "docs": "Added Response Feedback. Requires Tailwind CSS v4 and React 19, and a current shadcn Button and Dialog (run shadcn add button dialog --overwrite if yours is older). Upgrade Tailwind with npx @tailwindcss/upgrade; guide: https://ui.shadcn.com/docs/tailwind-v4\n\nDocs: https://try-sentimeter.vercel.app/components/getting-started",
-      "description": "Thumbs under an AI or chat answer; thumbs down asks why with reason chips and a note.",
+      "description": "Thumbs up/down under an AI answer, chatbot message or LLM response. Thumbs down asks why with reason chips and a note. Works without a backend; pass onSubmit to save.",
       "registryDependencies": [
         "https://registry.handshek.workers.dev/r/feedback.json",
         "button"
@@ -185,7 +185,7 @@
       "type": "registry:block",
       "title": "Toast Feedback",
       "docs": "Added Toast Feedback. Requires Tailwind CSS v4 and React 19, and a current shadcn Button and Dialog (run shadcn add button dialog --overwrite if yours is older). Upgrade Tailwind with npx @tailwindcss/upgrade; guide: https://ui.shadcn.com/docs/tailwind-v4\n\nDocs: https://try-sentimeter.vercel.app/components/getting-started",
-      "description": "A once-per-session toast after a failure that opens the feedback card.",
+      "description": "Toast that asks \"Something not working?\" after a failed request or repeated dead clicks, once per session, and opens a feedback form with the error attached. Works without a backend; pass onSubmit to save.",
       "dependencies": ["lucide-react"],
       "registryDependencies": [
         "https://registry.handshek.workers.dev/r/feedback-form.json",
@@ -204,7 +204,7 @@
       "type": "registry:block",
       "title": "Selection Feedback",
       "docs": "Added Selection Feedback. Requires Tailwind CSS v4 and React 19, and a current shadcn Button and Dialog (run shadcn add button dialog --overwrite if yours is older). Upgrade Tailwind with npx @tailwindcss/upgrade; guide: https://ui.shadcn.com/docs/tailwind-v4\n\nDocs: https://try-sentimeter.vercel.app/components/getting-started",
-      "description": "Select text to suggest an edit or report it, with the quote attached.",
+      "description": "Text selection feedback for docs, articles and AI answers: select text to suggest an edit or report it, with the quote attached. Works without a backend; pass onSubmit to save.",
       "dependencies": ["lucide-react"],
       "registryDependencies": [
         "https://registry.handshek.workers.dev/r/feedback.json",
@@ -223,7 +223,7 @@
       "type": "registry:block",
       "title": "Floating feedback button",
       "docs": "Added Floating feedback button. Requires Tailwind CSS v4 and React 19, and a current shadcn Button and Dialog (run shadcn add button dialog --overwrite if yours is older). Upgrade Tailwind with npx @tailwindcss/upgrade; guide: https://ui.shadcn.com/docs/tailwind-v4\n\nDocs: https://try-sentimeter.vercel.app/components/getting-started",
-      "description": "A floating Feedback pill with a desktop popover and mobile bottom sheet.",
+      "description": "Floating feedback button (feedback widget) fixed to the corner of every page. Opens a bug, idea or other form in a popover, or a bottom sheet on phones. Works without a backend; pass onSubmit to save.",
       "dependencies": ["lucide-react"],
       "registryDependencies": [
         "https://registry.handshek.workers.dev/r/feedback.json",
@@ -244,7 +244,7 @@
       "type": "registry:block",
       "title": "Report a problem",
       "docs": "Added Report a problem. Requires Tailwind CSS v4 and React 19, and a current shadcn Button and Dialog (run shadcn add button dialog --overwrite if yours is older). Upgrade Tailwind with npx @tailwindcss/upgrade; guide: https://ui.shadcn.com/docs/tailwind-v4\n\nDocs: https://try-sentimeter.vercel.app/components/getting-started",
-      "description": "A header button that opens a feedback form in a dialog.",
+      "description": "\"Report a problem\" button for a header, menu or help page that opens an issue or bug report form in a dialog. Works without a backend; pass onSubmit to save.",
       "dependencies": ["lucide-react"],
       "registryDependencies": [
         "https://registry.handshek.workers.dev/r/feedback.json",
@@ -264,7 +264,7 @@
       "type": "registry:block",
       "title": "Error page",
       "docs": "Added Error page. Error page is for Next.js App Router only (it installs app/error.tsx). Requires Tailwind CSS v4 and React 19, and a current shadcn Button and Dialog (run shadcn add button dialog --overwrite if yours is older). Upgrade Tailwind with npx @tailwindcss/upgrade; guide: https://ui.shadcn.com/docs/tailwind-v4\n\nDocs: https://try-sentimeter.vercel.app/components/getting-started",
-      "description": "A Next.js error boundary with inline feedback and a retry action.",
+      "description": "Next.js App Router error page (app/error.tsx) that asks users what they were doing when the app crashed, with a retry button. Replace sendReport in the file to save reports with the error digest.",
       "dependencies": ["lucide-react"],
       "registryDependencies": [
         "https://registry.handshek.workers.dev/r/feedback.json",
@@ -283,7 +283,7 @@
       "type": "registry:block",
       "title": "Was this helpful?",
       "docs": "Added Was this helpful?. Requires Tailwind CSS v4 and React 19, and a current shadcn Button and Dialog (run shadcn add button dialog --overwrite if yours is older). Upgrade Tailwind with npx @tailwindcss/upgrade; guide: https://ui.shadcn.com/docs/tailwind-v4\n\nDocs: https://try-sentimeter.vercel.app/components/getting-started",
-      "description": "Inline thumbs feedback below docs, help articles, or AI answers.",
+      "description": "\"Was this helpful?\" thumbs up/down for docs pages, help center articles, FAQs and knowledge bases. Works without a backend; pass onSubmit to save.",
       "registryDependencies": [
         "https://registry.handshek.workers.dev/r/feedback.json"
       ],
@@ -300,7 +300,7 @@
       "type": "registry:block",
       "title": "After-task rating",
       "docs": "Added After-task rating. Requires Tailwind CSS v4 and React 19, and a current shadcn Button and Dialog (run shadcn add button dialog --overwrite if yours is older). Upgrade Tailwind with npx @tailwindcss/upgrade; guide: https://ui.shadcn.com/docs/tailwind-v4\n\nDocs: https://try-sentimeter.vercel.app/components/getting-started",
-      "description": "A checkout success message followed by an emoji rating.",
+      "description": "Emoji satisfaction rating (CSAT) shown after checkout, onboarding or any finished task. Works without a backend; pass onSubmit to save.",
       "dependencies": ["lucide-react"],
       "registryDependencies": [
         "https://registry.handshek.workers.dev/r/feedback.json"
@@ -318,7 +318,7 @@
       "type": "registry:block",
       "title": "Cancel-flow survey",
       "docs": "Added Cancel-flow survey. Requires Tailwind CSS v4 and React 19, and a current shadcn Button and Dialog (run shadcn add button dialog --overwrite if yours is older). Upgrade Tailwind with npx @tailwindcss/upgrade; guide: https://ui.shadcn.com/docs/tailwind-v4\n\nDocs: https://try-sentimeter.vercel.app/components/getting-started",
-      "description": "A cancellation dialog with reasons and a host-owned cancel action.",
+      "description": "Cancel subscription dialog with a churn or exit survey: asks why the user is leaving before the plan is cancelled. Pass onSubmit to save the reason and cancelPlan to run the cancellation.",
       "registryDependencies": [
         "https://registry.handshek.workers.dev/r/feedback.json",
         "button",

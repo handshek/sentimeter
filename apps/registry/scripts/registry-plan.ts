@@ -332,7 +332,7 @@ export function createExpectedRegistry(
         type: "registry:block",
         title: "Feedback System",
         description:
-          "Core types, submission errors, and compound components for Sentimeter widgets.",
+          "Shared types, submission errors and compound parts for Sentimeter's older widgets. Not a widget on its own; to add feedback to an app, install feedback instead.",
         dependencies: ["lucide-react"],
         registryDependencies: ["button", "textarea", "label"],
         files: filesFor("feedback-system"),
@@ -342,7 +342,7 @@ export function createExpectedRegistry(
         type: "registry:ui",
         title: "Feedback",
         description:
-          "A feedback primitive in one file (components/ui/feedback.tsx). Compose Feedback with Title, Description, one picker (Faces, Stars, Thumbs, Scale, Options, or your own Choices), Note, Error, Footer, Cancel, Send and Thanks, and pass onSubmit({ value, label, tone, note, choices }). Icons follow the project's icon library (lucide, tabler, hugeicons, phosphor or remixicon); faces can also use emoji.",
+          "User feedback and rating component for React and shadcn/ui: emoji reactions, star rating, thumbs up/down (like/dislike), a 0-10 NPS scale or your own options, with an optional comment. Fits CSAT and product ratings. One file, components/ui/feedback.tsx, composed from parts. Works without a backend; pass onSubmit to save { value, label, tone, note, choices }.",
         registryDependencies: ["button", "textarea"],
         docs: EMOJI_FEEDBACK_DOCS,
         files: filesFor("feedback"),
@@ -353,7 +353,7 @@ export function createExpectedRegistry(
         title: "Feedback Form",
         docs: itemNote("Feedback Form"),
         description:
-          "A feedback form built from the Feedback parts: Bug, Idea or Other, a message, then an optional name and email.",
+          "Feedback form for bug reports, feature ideas and other messages, with an optional name and email. Use it on a feedback or contact page. Works without a backend; pass onSubmit to save.",
         dependencies: ["lucide-react"],
         registryDependencies: [
           `${REGISTRY_BASE_URL}/feedback.json`,
@@ -369,7 +369,7 @@ export function createExpectedRegistry(
         title: "Survey",
         docs: itemNote("Survey"),
         description:
-          "A card that asks several questions one step at a time (components/ui/survey.tsx). Each SurveyStep holds the Feedback parts; onSubmit(answers) saves every answer at Finish.",
+          "Multi-step survey or questionnaire in one card, one question at a time: ratings, multiple choice, NPS, CSAT or free text. Use it for onboarding, product research or customer satisfaction. Works without a backend; pass onSubmit(answers) to save every answer at Finish.",
         registryDependencies: [`${REGISTRY_BASE_URL}/feedback.json`, "button"],
         files: filesFor("survey"),
       },
@@ -379,7 +379,7 @@ export function createExpectedRegistry(
         title: "Response Feedback",
         docs: itemNote("Response Feedback"),
         description:
-          "Thumbs under an AI or chat answer; thumbs down asks why with reason chips and a note.",
+          "Thumbs up/down under an AI answer, chatbot message or LLM response. Thumbs down asks why with reason chips and a note. Works without a backend; pass onSubmit to save.",
         registryDependencies: [`${REGISTRY_BASE_URL}/feedback.json`, "button"],
         files: filesFor("response-feedback"),
       },
@@ -389,7 +389,7 @@ export function createExpectedRegistry(
         title: "Toast Feedback",
         docs: itemNote("Toast Feedback"),
         description:
-          "A once-per-session toast after a failure that opens the feedback card.",
+          'Toast that asks "Something not working?" after a failed request or repeated dead clicks, once per session, and opens a feedback form with the error attached. Works without a backend; pass onSubmit to save.',
         dependencies: ["lucide-react"],
         registryDependencies: [
           `${REGISTRY_BASE_URL}/feedback-form.json`,
@@ -403,7 +403,7 @@ export function createExpectedRegistry(
         title: "Selection Feedback",
         docs: itemNote("Selection Feedback"),
         description:
-          "Select text to suggest an edit or report it, with the quote attached.",
+          "Text selection feedback for docs, articles and AI answers: select text to suggest an edit or report it, with the quote attached. Works without a backend; pass onSubmit to save.",
         dependencies: ["lucide-react"],
         registryDependencies: [`${REGISTRY_BASE_URL}/feedback.json`, "button"],
         files: filesFor("selection-feedback"),
@@ -414,7 +414,7 @@ export function createExpectedRegistry(
         title: "Floating feedback button",
         docs: itemNote("Floating feedback button"),
         description:
-          "A floating Feedback pill with a desktop popover and mobile bottom sheet.",
+          "Floating feedback button (feedback widget) fixed to the corner of every page. Opens a bug, idea or other form in a popover, or a bottom sheet on phones. Works without a backend; pass onSubmit to save.",
         dependencies: ["lucide-react"],
         registryDependencies: [
           `${REGISTRY_BASE_URL}/feedback.json`,
@@ -429,7 +429,8 @@ export function createExpectedRegistry(
         type: "registry:block",
         title: "Report a problem",
         docs: itemNote("Report a problem"),
-        description: "A header button that opens a feedback form in a dialog.",
+        description:
+          '"Report a problem" button for a header, menu or help page that opens an issue or bug report form in a dialog. Works without a backend; pass onSubmit to save.',
         dependencies: ["lucide-react"],
         registryDependencies: [
           `${REGISTRY_BASE_URL}/feedback.json`,
@@ -447,7 +448,7 @@ export function createExpectedRegistry(
           "Error page is for Next.js App Router only (it installs app/error.tsx). ",
         ),
         description:
-          "A Next.js error boundary with inline feedback and a retry action.",
+          "Next.js App Router error page (app/error.tsx) that asks users what they were doing when the app crashed, with a retry button. Replace sendReport in the file to save reports with the error digest.",
         dependencies: ["lucide-react"],
         registryDependencies: [`${REGISTRY_BASE_URL}/feedback.json`, "button"],
         files: filesFor("error-feedback"),
@@ -458,7 +459,7 @@ export function createExpectedRegistry(
         title: "Was this helpful?",
         docs: itemNote("Was this helpful?"),
         description:
-          "Inline thumbs feedback below docs, help articles, or AI answers.",
+          '"Was this helpful?" thumbs up/down for docs pages, help center articles, FAQs and knowledge bases. Works without a backend; pass onSubmit to save.',
         registryDependencies: [`${REGISTRY_BASE_URL}/feedback.json`],
         files: filesFor("was-this-helpful"),
       },
@@ -467,7 +468,8 @@ export function createExpectedRegistry(
         type: "registry:block",
         title: "After-task rating",
         docs: itemNote("After-task rating"),
-        description: "A checkout success message followed by an emoji rating.",
+        description:
+          "Emoji satisfaction rating (CSAT) shown after checkout, onboarding or any finished task. Works without a backend; pass onSubmit to save.",
         dependencies: ["lucide-react"],
         registryDependencies: [`${REGISTRY_BASE_URL}/feedback.json`],
         files: filesFor("after-task-rating"),
@@ -478,7 +480,7 @@ export function createExpectedRegistry(
         title: "Cancel-flow survey",
         docs: itemNote("Cancel-flow survey"),
         description:
-          "A cancellation dialog with reasons and a host-owned cancel action.",
+          "Cancel subscription dialog with a churn or exit survey: asks why the user is leaving before the plan is cancelled. Pass onSubmit to save the reason and cancelPlan to run the cancellation.",
         registryDependencies: [
           `${REGISTRY_BASE_URL}/feedback.json`,
           "button",
