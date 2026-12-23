@@ -52,6 +52,8 @@ const flows = {
     await click(p, "Send");
   },
   survey: async (p, shot) => {
+    await shot("intro");
+    await click(p, "Start");
     await pick(p, "Good");
     await shot("step1");
     await click(p, "Next");
