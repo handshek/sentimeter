@@ -7,7 +7,16 @@ type Identity = {
   email?: string;
 };
 
+// Production Convex trusts a Clerk issuer for the unreleased dashboard, so a
+// token from that instance must not reach hosted data until it is switched on.
+export function hostedAnalyticsLive() {
+  return process.env.HOSTED_ANALYTICS === "live";
+}
+
 export async function requireIdentity(ctx: QueryCtx | MutationCtx) {
+  if (!hostedAnalyticsLive()) {
+    throw new ConvexError("hosted_analytics_off");
+  }
   const identity = await ctx.auth.getUserIdentity();
   if (!identity) {
     throw new ConvexError("unauthorized");

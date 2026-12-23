@@ -100,7 +100,9 @@ this setup to enable the production waitlist and deploy Convex changes.
    use its full `https://…` URL.
 3. In Vercel **Settings → Environment Variables**, select **Production** and set
    `CONVEX_DEPLOY_KEY`, `NEXT_PUBLIC_CONVEX_URL`, and the matching
-   `WAITLIST_SECRET`. Leave `HOSTED_ANALYTICS` unset. Set
+   `WAITLIST_SECRET`. Leave `HOSTED_ANALYTICS` unset in Vercel and in the
+   production Convex deployment; while it is unset, Convex refuses dashboard
+   calls and `/feedback` intake even from a valid Clerk token. Set
    `INSTALL_COMMANDS=live` only when the registry is released; until then every
    install command shows as a locked "Coming soon" placeholder. Clerk web keys and
    `NEXT_PUBLIC_CONVEX_SITE_URL` are unnecessary for the production waitlist.
@@ -195,7 +197,9 @@ for the validation order.
 ## Development dashboard auth looks broken
 
 1. Confirm Clerk publishable and secret keys are present.
-2. Confirm `CLERK_JWT_ISSUER_DOMAIN` is configured in Convex.
+2. Confirm `CLERK_JWT_ISSUER_DOMAIN` and `HOSTED_ANALYTICS=live` are configured
+   in the development Convex deployment. A `hosted_analytics_off` error means
+   the second is missing.
 3. Check `apps/web/convex/users.ts` and `apps/web/convex/lib/auth.ts` if users
    authenticate but do not sync.
 4. Confirm the Clerk **JWT templates** page has the `convex` template and its

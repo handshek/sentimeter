@@ -35,8 +35,11 @@ Markdown, or `llms.txt`.
    and `NEXT_PUBLIC_CONVEX_URL`; the site URL configures HTTP intake tooling.
 3. Set `CLERK_JWT_ISSUER_DOMAIN` in Convex to your Clerk Frontend API origin and
    configure the Clerk JWT template named `convex`.
-4. Add `HOSTED_ANALYTICS=live` to `apps/web/.env.local`. Hosted routes stay
-   closed without it, even when the keys are present.
+4. Add `HOSTED_ANALYTICS=live` to `apps/web/.env.local`, and set the same
+   variable in your development Convex deployment with
+   `bunx convex env set HOSTED_ANALYTICS live`. Hosted routes stay closed
+   without the first; dashboard functions and feedback intake refuse every
+   caller without the second.
 5. Run `bun run check-env`, then `bun run dev:hosted` to start Next.js and
    `convex dev` together; perform any login or project-selection prompt yourself.
 
