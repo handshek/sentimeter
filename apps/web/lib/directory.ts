@@ -115,12 +115,12 @@ export type LandingSection = {
   | { groups: LandingGroup[]; entries?: never }
 );
 
-/** The landing page's two directories: what to install, then where it goes. */
+/** The landing page's two directories: what to install, then where it fits. */
 export const landingSections: LandingSection[] = [
   {
     id: "components",
     title: "Components",
-    lead: "Feedback controls, from a one-tap reaction to a typed report. Each installs as source files you own.",
+    lead: "Pick the kind of answer you want. Each one installs as source files you own.",
     entries: bySlug([
       "emoji-feedback",
       "like-dislike",
@@ -132,34 +132,30 @@ export const landingSections: LandingSection[] = [
   },
   {
     id: "where-you-will-use-them",
-    title: "Where you will use them",
+    title: "Where they fit",
     lead: "Nine ready-made patterns, with the copy and placement already decided.",
     groups: [
       {
-        title: "When something breaks",
-        lead: "Give frustrated users one obvious place to say what went wrong.",
-        entries: bySlug([
-          "floating-feedback",
-          "report-problem",
-          "error-feedback",
-        ]),
+        title: "On an error",
+        lead: "Catch people right after something has gone wrong.",
+        entries: bySlug(["error-feedback", "toast-feedback", "report-problem"]),
       },
       {
-        title: "After something works",
-        lead: "Ask how it went right after a task, in one tap.",
+        title: "After a task",
+        lead: "Ask right after they finish, while it is fresh.",
         entries: bySlug([
           "was-this-helpful",
           "after-task-rating",
-          "response-feedback",
+          "cancel-flow-survey",
         ]),
       },
       {
-        title: "In the moment",
-        lead: "Ask at the exact point it matters: a failed request, a highlighted line, a cancelled plan.",
+        title: "Always there",
+        lead: "Stay on the page so people can speak up whenever they like.",
         entries: bySlug([
-          "toast-feedback",
+          "floating-feedback",
           "selection-feedback",
-          "cancel-flow-survey",
+          "response-feedback",
         ]),
       },
     ],
