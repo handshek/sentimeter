@@ -211,13 +211,15 @@ export default function GettingStartedPage() {
               locked={!namespaced}
             />
           </div>
-          <p className="ds-body text-muted-foreground">
-            Use{" "}
-            <a href="https://ui.shadcn.com/docs/mcp" className="docs-link">
-              shadcn’s existing MCP integration
-            </a>{" "}
-            with this namespace. No custom Sentimeter MCP server is required.
-          </p>
+          {namespaced ? (
+            <p className="ds-body text-muted-foreground">
+              Use{" "}
+              <a href="https://ui.shadcn.com/docs/mcp" className="docs-link">
+                shadcn’s existing MCP integration
+              </a>{" "}
+              with this namespace. No custom Sentimeter MCP server is required.
+            </p>
+          ) : null}
         </section>
       </div>
     </DocsPage>

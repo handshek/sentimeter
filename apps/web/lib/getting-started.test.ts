@@ -16,6 +16,7 @@ test("the Getting Started route serves Markdown with the requirement and payload
   expect(markdown).not.toContain(LOCKED_COMMAND);
   expect(markdown).not.toContain(REGISTRY_URL);
   expect(markdown).not.toContain("registries entry");
+  expect(markdown).not.toContain("with this namespace");
   expect(markdown).toContain("coming soon");
   expect(getAgentIndex({})).toContain("/components/getting-started/markdown");
 });
@@ -25,4 +26,5 @@ test("with install commands live, Getting Started shows the install and namespac
   expect(markdown).toContain("shadcn@latest add");
   expect(markdown).toContain("add @sentimeter/");
   expect(markdown).toContain(REGISTRY_URL);
+  expect(markdown).toContain("with this namespace");
 });
