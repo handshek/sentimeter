@@ -168,6 +168,45 @@ Preserve accessible names, visible keyboard focus, disabled states, and success/
 `;
 }
 
+// The job an agent is asked to do, then the page that answers it.
+const whenToUse: Array<[job: string, name: string, path: string]> = [
+  ["Rate an experience with emoji faces", "Emoji Feedback", "emoji-feedback"],
+  ["Rate from one to five stars", "Star Rating", "star-rating"],
+  ["Ask how likely users are to recommend you (NPS)", "NPS", "nps"],
+  ["Collect bug reports and ideas", "Feedback Form", "feedback-form"],
+  ["Ask several questions in a row", "Survey", "survey"],
+  [
+    "Rate an AI or chat answer, and ask why it was bad",
+    "Response Feedback",
+    "response-feedback",
+  ],
+  [
+    "Ask what went wrong after a failed request",
+    "Toast Feedback",
+    "toast-feedback",
+  ],
+  [
+    "Let readers report or correct selected text",
+    "Selection Feedback",
+    "selection-feedback",
+  ],
+  [
+    "Keep a feedback button on every page",
+    "Floating feedback button",
+    "patterns/floating-feedback",
+  ],
+  [
+    "Ask if a docs page or help article helped",
+    "Was this helpful?",
+    "patterns/was-this-helpful",
+  ],
+  [
+    "Ask why a user is cancelling",
+    "Cancel-flow survey",
+    "patterns/cancel-flow-survey",
+  ],
+];
+
 export function getAgentIndex(environment: InstallEnvironment = process.env) {
   const live = installCommandsLive(environment);
   return `# Sentimeter
@@ -175,6 +214,20 @@ export function getAgentIndex(environment: InstallEnvironment = process.env) {
 > Feedback components for your shadcn app, so users can tell you the moment something goes wrong. Open source: install the source with the shadcn CLI and save answers to your own backend.
 
 ${REQUIREMENTS_LINE} Also TypeScript and a configured shadcn app. ${REQUIREMENTS_UPGRADE} ${COMPONENTS_REQUIREMENT} Public demos run locally without sending or storing feedback. Pass a custom submit handler to save feedback; without one, submission completes locally.
+
+## When to use Sentimeter
+
+Use it when a React app with shadcn/ui needs to ask its users something and save the answer. Pick by the job:
+
+${whenToUse.map(([job, name, path]) => `- ${job}: [${name}](${SITE_URL}/components/${path}/markdown)`).join("\n")}
+
+It is not a fit for apps without React, Tailwind CSS v4 and shadcn/ui, or if you need a hosted inbox or analytics: Sentimeter stores nothing.
+
+Rules for agents:
+
+- Read the component's Markdown page before writing code. It has the props, the payload and an example submit handler. Where the example leaves the save as a comment, write it.
+- Pass a submit handler that saves to the app's own backend, and throw when the save fails so the user sees the error and can retry. Without a handler nothing is saved.
+- Edit the installed source to change copy or layout, instead of wrapping it or rebuilding it.
 
 ## Getting Started
 
