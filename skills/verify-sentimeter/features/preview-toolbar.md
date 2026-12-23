@@ -10,7 +10,7 @@ toolbar with only its Preview/Code tabs and Reset.
 
 - `preview-layout`: radiogroup "Layout" with radios "Stacked" and "Inline". Rating widgets only (emoji, thumbs, stars, NPS); the default is "Stacked", except Like / Dislike, which opens on "Inline". Arrow keys move the choice.
 - `preview-phone`: toggle button "Phone width" (`[pressed]` when on) shows the widget in a phone-sized column with side borders.
-- `preview-code`: tab "Code" in tablist "Widget Example" shows tabpanel "Code" with a "Copy code" button and the source. A non-default layout appears as a prop (`layout="inline"`); the default is left out.
+- `preview-code`: tab "Code" in tablist "Component Example" shows tabpanel "Code" with a "Copy code" button and the source. A non-default layout appears as a prop (`layout="inline"`); the default is left out.
 - `preview-reset`: "Reset" remounts the widget and returns to the Preview tab. It keeps the layout and phone width.
 - `preview-examples`: each example in region "Examples" has a tablist named after its heading (for example "Hearts instead of stars") with its own Preview and Code tabs, plus a Reset.
 
