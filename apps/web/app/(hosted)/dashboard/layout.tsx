@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -8,6 +9,8 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { hostedMode } from "@/lib/hosted-config";
 import { HostedProviders } from "@/components/providers/hosted-providers";
 import { ComingSoon } from "./_components/coming-soon";
+
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default async function DashboardLayout({
   children,

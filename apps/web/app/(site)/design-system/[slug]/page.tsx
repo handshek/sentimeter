@@ -26,6 +26,7 @@ const specimens = {
   patterns: PatternSpecimens,
   widgets: WidgetSpecimens,
 };
+import { socialMetadata } from "@/lib/og";
 
 export const dynamicParams = false;
 
@@ -43,8 +44,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!chapter) notFound();
   return {
     title: chapter.title,
-    description: chapter.description,
+    description: `${chapter.description} Part of the Sentimeter design system.`,
     alternates: { canonical: chapterHref(chapter.slug) },
+    ...socialMetadata({
+      title: `${chapter.title} · Design system · Sentimeter`,
+      description: `${chapter.description} Part of the Sentimeter design system.`,
+      path: chapterHref(chapter.slug),
+      card: {
+        title: chapter.title,
+        description: `Design system: ${chapter.description}`,
+      },
+    }),
   };
 }
 

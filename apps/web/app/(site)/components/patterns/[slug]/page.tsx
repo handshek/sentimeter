@@ -11,6 +11,7 @@ import { getBlockMarkdown } from "@/lib/block-markdown";
 import { blockUsage } from "@/lib/block-usage";
 import { installCommandsFor } from "@/lib/install-access";
 import { widgetToc } from "@/lib/docs-navigation";
+import { socialMetadata } from "@/lib/og";
 
 export async function generateMetadata({
   params,
@@ -19,14 +20,17 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const block = getBlockDoc((await params).slug);
   if (!block) notFound();
+  // Catalog lines are short; this keeps the search snippet useful.
+  const description = `${block.description} A pattern for React and shadcn/ui that installs as source files you own.`;
   return {
     title: `${block.name} pattern for React and shadcn/ui`,
-    description: block.description,
-    openGraph: {
+    description,
+    ...socialMetadata({
       title: `${block.name} · Sentimeter`,
-      description: block.description,
-      url: `/components/patterns/${block.slug}`,
-    },
+      description,
+      path: `/components/patterns/${block.slug}`,
+      card: { title: block.name, description: block.description },
+    }),
     alternates: {
       canonical: `/components/patterns/${block.slug}`,
       types: { "text/markdown": `/components/patterns/${block.slug}/markdown` },

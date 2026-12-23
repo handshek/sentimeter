@@ -171,7 +171,7 @@ export function getAgentIndex(environment: InstallEnvironment = process.env) {
   const live = installCommandsLive(environment);
   return `# Sentimeter
 
-> Open-source feedback components and patterns for React and shadcn/ui. Install the source with the shadcn CLI and connect your own backend.
+> Feedback components for your shadcn app, so users can tell you the moment something goes wrong. Open source: install the source with the shadcn CLI and save answers to your own backend.
 
 ${REQUIREMENTS_LINE} Also TypeScript and a configured shadcn app. ${REQUIREMENTS_UPGRADE} Public demos run locally without sending or storing feedback. Pass a custom submit handler to save feedback; without one, submission completes locally.
 

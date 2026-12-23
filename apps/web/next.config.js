@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   transpilePackages: ["@workspace/ui"],
+  // /og reads its fonts at request time, which file tracing cannot see.
+  outputFileTracingIncludes: { "/og": ["./assets/fonts/og/*"] },
   async redirects() {
     return [
       // The design system used to live under the component docs.
@@ -20,6 +22,11 @@ const nextConfig = {
   },
   async headers() {
     return [
+      // The preview card is for link unfurlers, not search results.
+      {
+        source: "/og",
+        headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+      },
       {
         source: "/:path*",
         headers: [

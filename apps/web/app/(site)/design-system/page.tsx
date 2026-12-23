@@ -7,9 +7,20 @@ import { widgetDocs } from "@/lib/widget-catalog";
 import { chapterHref, systemChapters } from "./_lib/catalog";
 import { SystemHeading, SystemSection } from "./_components/system-section";
 
+const description =
+  "The shared foundations, components, and patterns behind Sentimeter’s website, documentation, and feedback components.";
+import { socialMetadata } from "@/lib/og";
+
 export const metadata: Metadata = {
   title: "Design system",
+  description,
   alternates: { canonical: "/design-system" },
+  ...socialMetadata({
+    title: "Design system · Sentimeter",
+    description,
+    path: "/design-system",
+    card: { title: "Design system", description },
+  }),
 };
 
 export default function DesignSystemOverview() {

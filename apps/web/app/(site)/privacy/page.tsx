@@ -4,10 +4,20 @@ import { FooterSection } from "@/components/landing/footer-section";
 import { hostedMode } from "@/lib/hosted-config";
 import { LEGAL_CONTACT_EMAIL, REPOSITORY_URL } from "@/lib/widget-catalog";
 
+const description =
+  "How Sentimeter handles request logs, cookieless analytics, and hosted analytics waitlist emails.";
+import { socialMetadata } from "@/lib/og";
+
 export const metadata: Metadata = {
   title: "Privacy",
-  description:
-    "How Sentimeter handles request logs, cookieless analytics, and hosted analytics waitlist emails.",
+  description,
+  alternates: { canonical: "/privacy" },
+  ...socialMetadata({
+    title: "Privacy · Sentimeter",
+    description,
+    path: "/privacy",
+    card: { title: "Privacy", description },
+  }),
 };
 
 export default function PrivacyPage() {

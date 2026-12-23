@@ -12,15 +12,18 @@ import {
   INTRODUCTION_PATTERNS,
   introductionSections,
 } from "@/lib/introduction";
+import { socialMetadata } from "@/lib/og";
 
 export const metadata: Metadata = {
-  title: "Introduction to Sentimeter",
+  title: { absolute: "Introduction to Sentimeter" },
   description: INTRODUCTION_LEAD,
   alternates: { canonical: "/components/introduction" },
-  openGraph: {
+  ...socialMetadata({
     title: "Introduction · Sentimeter",
-    url: "/components/introduction",
-  },
+    description: INTRODUCTION_LEAD,
+    path: "/components/introduction",
+    card: { title: "Introduction", description: INTRODUCTION_LEAD },
+  }),
 };
 
 export default function IntroductionPage() {

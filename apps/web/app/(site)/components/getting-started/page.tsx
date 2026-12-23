@@ -38,15 +38,20 @@ import {
 } from "@/lib/getting-started";
 import { gettingStartedSections } from "@/lib/docs-navigation";
 
+const description =
+  "Add an accessible feedback component to your React and shadcn/ui app with the shadcn CLI, then connect your own backend. No Sentimeter account required.";
+import { socialMetadata } from "@/lib/og";
+
 export const metadata: Metadata = {
   title: "Install a feedback component in shadcn/ui",
-  description:
-    "Add an accessible feedback component to your React and shadcn/ui app with the shadcn CLI, then connect your own backend. No Sentimeter account required.",
+  description,
   alternates: { canonical: "/components/getting-started" },
-  openGraph: {
+  ...socialMetadata({
     title: "Install a feedback component in shadcn/ui · Sentimeter",
-    url: "/components/getting-started",
-  },
+    description,
+    path: "/components/getting-started",
+    card: { title: "Install your first component", description },
+  }),
 };
 
 export default function GettingStartedPage() {

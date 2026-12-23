@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { blockDocs } from "@/lib/block-catalog";
 import { SITE_URL, widgetDocs } from "@/lib/widget-catalog";
 import {
   systemChapters,
@@ -13,6 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/components/getting-started",
     "/privacy",
     ...widgetDocs.map((widget) => `/components/${widget.slug}`),
+    ...blockDocs.map((block) => `/components/patterns/${block.slug}`),
     ...systemChapters.map((chapter) => chapterHref(chapter.slug)),
   ];
   return paths.map((path) => ({ url: `${SITE_URL}${path}` }));
