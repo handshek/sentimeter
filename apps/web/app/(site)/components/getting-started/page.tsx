@@ -189,17 +189,25 @@ export default function GettingStartedPage() {
               llms.txt
             </a>
             . Each widget has a Markdown document and a Copy as Markdown action.
-            For namespaced installation, merge this registries entry into your
-            existing <code>components.json</code>; keep the rest of your
-            configuration. Full-URL install commands need no namespace setup.
+            {namespaced ? (
+              <>
+                {" "}
+                For namespaced installation, merge this registries entry into
+                your existing <code>components.json</code>; keep the rest of
+                your configuration. Full-URL install commands need no namespace
+                setup.
+              </>
+            ) : null}
           </p>
-          <div className="not-prose">
-            <CodeBlock
-              code={namespaceConfig}
-              label="components.json Registry Entry"
-              lang="json"
-            />
-          </div>
+          {namespaced ? (
+            <div className="not-prose">
+              <CodeBlock
+                code={namespaceConfig}
+                label="components.json Registry Entry"
+                lang="json"
+              />
+            </div>
+          ) : null}
           <div className="not-prose">
             <CodeBlock
               code={namespaced ?? LOCKED_COMMAND}
@@ -208,13 +216,15 @@ export default function GettingStartedPage() {
               locked={!namespaced}
             />
           </div>
-          <p className="ds-body text-muted-foreground">
-            Use{" "}
-            <a href="https://ui.shadcn.com/docs/mcp" className="docs-link">
-              shadcn’s existing MCP integration
-            </a>{" "}
-            with this namespace. No custom Sentimeter MCP server is required.
-          </p>
+          {namespaced ? (
+            <p className="ds-body text-muted-foreground">
+              Use{" "}
+              <a href="https://ui.shadcn.com/docs/mcp" className="docs-link">
+                shadcn’s existing MCP integration
+              </a>{" "}
+              with this namespace. No custom Sentimeter MCP server is required.
+            </p>
+          ) : null}
         </section>
       </div>
     </DocsPage>

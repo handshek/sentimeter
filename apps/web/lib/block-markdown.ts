@@ -68,7 +68,7 @@ Save feedback to your backend through your own handler. Without one, the feedbac
 
 ## Usage
 
-Import \`${block.exportName}\` from \`${getBlockImportPath(block)}\`.${block.payloadType ? ` Its payload type is \`${block.payloadType}\`, exported from the same file.` : ""}
+Import \`${block.exportName}\`${block.defaultExport ? " (the default export)" : ""} from \`${getBlockImportPath(block)}\`.${block.payloadType ? ` Its payload type is \`${block.payloadType}\`, exported from the same file.` : ""}
 
 \`\`\`tsx
 ${blockUsage[block.slug]}

@@ -270,7 +270,7 @@ const EMOJI_FEEDBACK_DOCS = `Added components/ui/feedback.tsx. Compose it, and d
 
 ${REQUIREMENTS_NOTE}
 
-Docs: ${SITE_URL}/components/emoji-feedback`;
+Docs: ${SITE_URL}/components/getting-started`;
 
 const IMPORT_REWRITES = new Map<string, string>([
   ["@workspace/ui/components/button", "@/components/ui/button"],

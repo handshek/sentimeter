@@ -28,6 +28,20 @@ async function click(name: string | RegExp) {
   });
 }
 
+test("floating pill sends an idea as neutral, like the feedback form", async () => {
+  const reports: FeedbackSubmission[] = [];
+  render(<FloatingFeedback onSubmit={(report) => void reports.push(report)} />);
+  fireEvent.click(screen.getByRole("button", { name: "Feedback" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Idea" }));
+  type("Add dark mode");
+  await click(/Send/);
+  await screen.findByText("Got it. Thanks for telling us.");
+  assert.deepEqual(
+    reports.map(({ value, tone }) => ({ value, tone })),
+    [{ value: "idea", tone: "neutral" }],
+  );
+});
+
 test("floating pill sends the kind, note and page, then closes and returns focus", async () => {
   const reports: (FeedbackSubmission & { page: string })[] = [];
   render(<FloatingFeedback onSubmit={(report) => void reports.push(report)} />);
