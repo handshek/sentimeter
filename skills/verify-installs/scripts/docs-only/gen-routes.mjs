@@ -100,7 +100,7 @@ if (kind === "next") {
   fs.mkdirSync(es, { recursive: true });
   fs.writeFileSync(
     path.join(es, "page.tsx"),
-    `import { Suspense } from "react";\nimport { connection } from "next/server";\nasync function Boom(): Promise<never> {\n  await connection(); // request-time, so Cache Components cannot prerender the throw\n  throw new Error("server boom from test");\n}\nexport default function Page() {\n  return <Suspense fallback={null}><Boom /></Suspense>;\n}\n`,
+    `import { Suspense } from "react";\nimport { headers } from "next/headers";\nasync function Boom(): Promise<never> {\n  await headers(); // request-time, so the build never prerenders the throw\n  throw new Error("server boom from test");\n}\nexport default function Page() {\n  return <Suspense fallback={null}><Boom /></Suspense>;\n}\n`,
   );
   for (const ep of ["feedback", "survey", "nps"]) {
     const dd = path.join(base, "app/api", ep);
