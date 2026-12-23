@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
+import * as React from "react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import {
   act,
   cleanup,
@@ -1012,4 +1015,43 @@ test("the note sets its own border and padding, and typed text takes its own dir
     assert.ok(classes.includes(literal), literal);
   }
   assert.equal(note.getAttribute("dir"), "auto");
+});
+
+test("parts register when server HTML hydrates, so the note and the label appear then", async () => {
+  // Parts register in an effect, so the server's HTML has neither; a page read
+  // before hydration looks like parts that never register.
+  const tree = (
+    <React.StrictMode>
+      <Feedback defaultValue="error">
+        <FeedbackTitle>What were you trying to do?</FeedbackTitle>
+        <FeedbackNote when="always" required />
+      </Feedback>
+    </React.StrictMode>
+  );
+  const host = document.createElement("div");
+  document.body.append(host);
+  host.innerHTML = renderToString(tree);
+  const root = () => host.querySelector("[data-slot=feedback]");
+  assert.equal(host.querySelector("textarea"), null);
+  assert.equal(root()?.getAttribute("aria-labelledby"), null);
+
+  // A mismatch makes React render afresh, which would also add both parts.
+  const errors: unknown[] = [];
+  let reactRoot: ReturnType<typeof hydrateRoot> | undefined;
+  try {
+    await act(async () => {
+      reactRoot = hydrateRoot(host, tree, {
+        onRecoverableError: (error) => errors.push(error),
+      });
+    });
+    assert.deepEqual(errors, []);
+    assert.ok(host.querySelector("textarea"));
+    assert.equal(
+      root()?.getAttribute("aria-labelledby"),
+      host.querySelector("[data-slot=feedback-title]")?.id,
+    );
+  } finally {
+    await act(async () => reactRoot?.unmount());
+    host.remove();
+  }
 });
