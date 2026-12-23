@@ -78,6 +78,7 @@ All browser commands act on the run's single tab.
 | `$SV snapshot [--out f.aria.txt]`                         | Accessibility tree with states such as `[pressed, focused, disabled]`                                  |
 | `$SV screenshot [--role R --name N] [--full] --out f.png` | Element clip at 2× or the viewport                                                                     |
 | `$SV resize <w> <h>`                                      | Resize the browser window, for example `resize 400 900`                                                |
+| `$SV console <path…>`                                     | Print uncaught errors, console errors, failed loads, and hydration warnings per page as JSON           |
 | `$SV net-check`                                           | Fail if any page request in the run left `127.0.0.1`, or if the recorder stopped or its log is missing |
 
 - Names match exactly by default. `--exact false` matches a case-insensitive
@@ -114,6 +115,44 @@ Proof standards:
   hosted analytics are out of scope and stay off.
 - A screenshot alone is not proof of a state. Pair it with the snapshot that
   shows `[pressed]`, `[disabled]`, the `status` text, or the field `value`.
+
+## Launch check
+
+One command answers "is the site good to go?" with a pass/fail report:
+
+```sh
+skills/verify-sentimeter/scripts/launch-check.ts          # builds, serves, checks, stops
+skills/verify-sentimeter/scripts/launch-check.ts --live   # also compare the live registry
+```
+
+It launches the site like `$SV launch` (extra flags such as `--no-build` or
+`--port` pass through) and stops it afterwards. If a run is already up it
+checks that one and leaves it running. Each line prints `PASS`, `FAIL` or
+`WARN` with its evidence, and the exit code is non-zero on any `FAIL`. The same
+table is written to `~/.cache/sentimeter-verify/launch-check/<date>/REPORT.md`.
+
+| Check                                                                                                                           | Fails when                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Crawl from `/` and `sitemap.xml`                                                                                                | A link or sitemap URL is not 2xx, or a linked page is not in the sitemap |
+| External links                                                                                                                  | Never: `WARN` only                                                       |
+| SEO per sitemap page: one h1, unique title and description, canonical on the site origin, `lang`, Open Graph and `twitter:card` | A tag is missing or duplicated                                           |
+| `og:image`                                                                                                                      | It is not 200, not an image, or not 1200 px wide (static file or `/og`)  |
+| `robots.txt` and `sitemap.xml`                                                                                                  | They disagree, or hosted, dev or frame routes are in the sitemap         |
+| `/dashboard`, `/sign-in`, `/sign-up`, `/widgets`, `/spec`                                                                       | Hosted UI renders, or `/spec` is not 404                                 |
+| Headers on `/`                                                                                                                  | Never: `WARN` for each missing security header                           |
+| `/llms.txt` and each docs page's `/markdown`                                                                                    | A copy is not 200 text, or a link in `llms.txt` does not resolve         |
+| Install lock                                                                                                                    | A page shows a `shadcn add … sentimeter` command or the registry URL     |
+| Console, via `$SV console <path…>`                                                                                              | A page logs an uncaught error, a console error, or a hydration warning   |
+| `--live` registry                                                                                                               | A live `/r/<item>.json` is not JSON or its files differ from this build  |
+
+- The sitemap names the production origin, so the check maps those URLs to the
+  local build. Canonical and `og:image` URLs must still be on that origin.
+- The Vercel Analytics script 404s on every local build; the console check
+  ignores `/_vercel/` requests for that reason.
+- `--live` only sends `GET` requests to `REGISTRY_URL`, and runs
+  `bun run registry:build` for the local files to compare.
+- A `FAIL` is a finding about the site. Report it; do not edit the check to
+  make it pass.
 
 ## Cleanup
 
