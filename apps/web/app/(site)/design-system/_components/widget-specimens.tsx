@@ -264,8 +264,8 @@ export function WidgetSpecimens() {
           ))}
         </Tabs>
         <UsageNote>
-          The widget inherits the host app’s fonts, palette, and radius. Faces
-          stay grayscale until hovered or chosen; native emoji follow the
+          The component inherits the host app’s fonts, palette, and radius.
+          Faces stay grayscale until hovered or chosen; native emoji follow the
           operating system, and Lucide icons give a consistent silhouette.
         </UsageNote>
       </SystemSection>
@@ -293,7 +293,7 @@ export function WidgetSpecimens() {
       <SystemSection
         id="states"
         title="Design the whole conversation."
-        description="A dependable widget needs more than an attractive idle state. Try selection, pending, error, retry, and confirmation in this local scenario."
+        description="A dependable component needs more than an attractive idle state. Try selection, pending, error, retry, and confirmation in this local scenario."
       >
         <SubmissionSpecimen />
       </SystemSection>
@@ -341,7 +341,7 @@ export function WidgetSpecimens() {
             <pre
               className="ds-code overflow-x-auto"
               tabIndex={0}
-              aria-label="Widget usage example"
+              aria-label="Component usage example"
             >
               <code>{`<Feedback onSubmit={saveFeedback}>\n  <FeedbackTitle>How was your experience?</FeedbackTitle>\n  <FeedbackFaces />\n  <FeedbackNote />\n  <FeedbackFooter>\n    <FeedbackCancel />\n    <FeedbackSend />\n  </FeedbackFooter>\n  <FeedbackThanks />\n</Feedback>`}</code>
             </pre>

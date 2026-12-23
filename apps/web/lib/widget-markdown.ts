@@ -233,11 +233,11 @@ Rules for agents:
 
 - [Introduction](${SITE_URL}/components/introduction/markdown): What Sentimeter is, and how components differ from patterns.
 - [Installation](${SITE_URL}/components/getting-started/markdown): Prerequisites, installation, custom persistence, errors, and accessibility.
-- [Design System](${SITE_URL}/design-system): Typography, semantic color, spacing, components, page patterns, and widget composition.
-- [Widget Catalog](${SITE_URL}/components): Try ratings, Feedback Form, Survey, and feedback on answers, errors, and selected text.
+- [Design System](${SITE_URL}/design-system): Typography, semantic color, spacing, components, page patterns, and feedback composition.
+- [Component Catalog](${SITE_URL}/components): Try ratings, Feedback Form, Survey, and feedback on answers, errors, and selected text.
 - [Repository](${REPOSITORY_URL}): Canonical source, MIT license, and contributor guidance.
 
-## Widget Documentation (Markdown)
+## Component Documentation (Markdown)
 
 ${widgetDocs.map((widget) => `- [${widget.name}](${SITE_URL}/components/${widget.slug}/markdown): ${widget.description}`).join("\n")}
 
@@ -255,11 +255,11 @@ ${code("json", namespaceConfig)}
 
 ${
   live
-    ? `Then use ${namespacedCommandFor("feedback", environment)}. The namespace names registry items, which are not the same as widgets: Emoji Feedback, Like/Dislike, Star Rating and NPS all install the \`feedback\` item. The items are ${registry.items
+    ? `Then use ${namespacedCommandFor("feedback", environment)}. The namespace names registry items, which are not the same as components: Emoji Feedback, Like/Dislike, Star Rating and NPS all install the \`feedback\` item. The items are ${registry.items
         .filter((item) => item.name !== "feedback-system")
         .map((item) => `\`${item.name}\``)
         .join(", ")}.
-Full-URL commands in each widget document work without namespace configuration.`
+Full-URL commands in each component document work without namespace configuration.`
     : INSTALL_COMING_SOON
 }
 

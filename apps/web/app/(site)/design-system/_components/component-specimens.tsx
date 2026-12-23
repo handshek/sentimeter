@@ -481,7 +481,7 @@ function NavigationSpecimens() {
       </div>
       <div className="ds-panel p-6">
         <Tabs defaultValue="overview">
-          <TabsList aria-label="Widget information" className="max-w-full">
+          <TabsList aria-label="Component information" className="max-w-full">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="installation">Installation</TabsTrigger>
             <TabsTrigger value="ownership">Source</TabsTrigger>
@@ -493,7 +493,7 @@ function NavigationSpecimens() {
               optional comment field for people who have more to say.
             </p>
             <Button asChild variant="outline">
-              <Link href="/components">Try the widgets</Link>
+              <Link href="/components">Try the components</Link>
             </Button>
           </TabsContent>
           <TabsContent value="installation" className="space-y-3 pt-5">
@@ -528,8 +528,8 @@ function NavigationSpecimens() {
             </AccordionTrigger>
             <AccordionContent>
               <p className="ds-body max-w-prose text-muted-foreground">
-                No. Browsing, installing, and using the open-source widgets with
-                your own backend require no account.
+                No. Browsing, installing, and using the open-source components
+                with your own backend require no account.
               </p>
             </AccordionContent>
           </AccordionItem>
@@ -539,7 +539,7 @@ function NavigationSpecimens() {
             </AccordionTrigger>
             <AccordionContent>
               <p className="ds-body max-w-prose text-muted-foreground">
-                The widget inherits your app’s semantic colors, font, and
+                The component inherits your app’s semantic colors, font, and
                 radius.
               </p>
             </AccordionContent>
@@ -872,7 +872,9 @@ function OverlaySpecimens() {
                     </dd>
                   </div>
                   <div>
-                    <dt className="ds-caption text-muted-foreground">Widget</dt>
+                    <dt className="ds-caption text-muted-foreground">
+                      Component
+                    </dt>
                     <dd className="ds-body">Emoji feedback</dd>
                   </div>
                 </dl>

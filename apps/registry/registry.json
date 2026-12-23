@@ -7,7 +7,7 @@
       "name": "feedback-system",
       "type": "registry:block",
       "title": "Feedback System",
-      "description": "Shared types, submission errors and compound parts for Sentimeter's older widgets. Not a widget on its own; to add feedback to an app, install feedback instead.",
+      "description": "Shared types, submission errors and compound parts for Sentimeter's older components. Not usable on its own; to add feedback to an app, install feedback instead.",
       "dependencies": ["lucide-react"],
       "registryDependencies": ["button", "textarea", "label"],
       "files": [
@@ -223,7 +223,7 @@
       "type": "registry:block",
       "title": "Floating feedback button",
       "docs": "Added Floating feedback button. Requires Tailwind CSS v4 and React 19, and a current shadcn Button and Dialog (run shadcn add button dialog --overwrite if yours is older). Upgrade Tailwind with npx @tailwindcss/upgrade; guide: https://ui.shadcn.com/docs/tailwind-v4\n\nDocs: https://try-sentimeter.vercel.app/components/getting-started",
-      "description": "Floating feedback button (feedback widget) fixed to the corner of every page. Opens a bug, idea or other form in a popover, or a bottom sheet on phones. Works without a backend; pass onSubmit to save.",
+      "description": "Floating feedback button fixed to the corner of every page. Opens a bug, idea or other form in a popover, or a bottom sheet on phones. Works without a backend; pass onSubmit to save.",
       "dependencies": ["lucide-react"],
       "registryDependencies": [
         "https://registry.handshek.workers.dev/r/feedback.json",

@@ -332,7 +332,7 @@ export function createExpectedRegistry(
         type: "registry:block",
         title: "Feedback System",
         description:
-          "Shared types, submission errors and compound parts for Sentimeter's older widgets. Not a widget on its own; to add feedback to an app, install feedback instead.",
+          "Shared types, submission errors and compound parts for Sentimeter's older components. Not usable on its own; to add feedback to an app, install feedback instead.",
         dependencies: ["lucide-react"],
         registryDependencies: ["button", "textarea", "label"],
         files: filesFor("feedback-system"),
@@ -414,7 +414,7 @@ export function createExpectedRegistry(
         title: "Floating feedback button",
         docs: itemNote("Floating feedback button"),
         description:
-          "Floating feedback button (feedback widget) fixed to the corner of every page. Opens a bug, idea or other form in a popover, or a bottom sheet on phones. Works without a backend; pass onSubmit to save.",
+          "Floating feedback button fixed to the corner of every page. Opens a bug, idea or other form in a popover, or a bottom sheet on phones. Works without a backend; pass onSubmit to save.",
         dependencies: ["lucide-react"],
         registryDependencies: [
           `${REGISTRY_BASE_URL}/feedback.json`,

@@ -13,7 +13,7 @@ export const REQUIREMENTS_LINE = "Requires Tailwind CSS v4 and React 19.";
 
 export const REQUIREMENTS_UPGRADE = `Tailwind CSS v3 and React 18 are not supported. To upgrade Tailwind, run \`${TAILWIND_UPGRADE_COMMAND}\` (${TAILWIND_UPGRADE_URL}) and follow shadcn's Tailwind v4 guide (${SHADCN_TAILWIND_V4_URL}).`;
 
-export const COMPONENTS_REQUIREMENT = `The widgets need a current shadcn Button and Dialog: the Button sizes xs and icon-sm, and the Dialog showCloseButton prop. The CLI keeps a Button or Dialog you already have, so if yours is older, run \`${SHADCN_UPDATE_COMMAND}\`.`;
+export const COMPONENTS_REQUIREMENT = `The components need a current shadcn Button and Dialog: the Button sizes xs and icon-sm, and the Dialog showCloseButton prop. The CLI keeps a Button or Dialog you already have, so if yours is older, run \`${SHADCN_UPDATE_COMMAND}\`.`;
 
 export const SETUP_NOTES = [
   "Custom aliases: the CLI places feedback.tsx at components/ui/feedback.tsx, whatever your components.json aliases say. If your ui alias points elsewhere (such as @/shared/ui), move the file there and fix its imports.",
@@ -27,7 +27,7 @@ export const SETUP_NOTES_MARKDOWN = SETUP_NOTES.map((note) => `- ${note}`).join(
   "\n",
 );
 
-/** The Markdown prerequisites block shared by every widget and pattern. */
+/** The Markdown prerequisites block shared by every component and pattern. */
 export const REQUIREMENTS_MARKDOWN = `${REQUIREMENTS_LINE} Also a configured shadcn project (${SHADCN_INSTALL_URL}) and TypeScript.
 ${REQUIREMENTS_UPGRADE}
 ${COMPONENTS_REQUIREMENT}

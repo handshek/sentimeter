@@ -68,7 +68,8 @@ export default function DesignSystemOverview() {
           </div>
         </div>
         <p className="ds-caption text-muted-foreground">
-          Try the widget. This example completes locally and stores no feedback.
+          Try the component. This example completes locally and stores no
+          feedback.
         </p>
       </SystemSection>
       <SystemSection

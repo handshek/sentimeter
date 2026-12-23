@@ -231,7 +231,7 @@ function PrimitiveDocsContent({
     <div className="docs-content">
       <section id="preview" aria-label="Live Preview" className="min-w-0">
         <PreviewPanel
-          label="Widget Example"
+          label="Component Example"
           code={primitive.previewCode[variant] ?? primitive.previewCode.card}
           controls={
             <>
@@ -408,7 +408,7 @@ function WidgetDocsContentForProps({
     <div className="docs-content">
       <section id="preview" aria-label="Live Preview" className="min-w-0">
         <PreviewPanel
-          label="Widget Example"
+          label="Component Example"
           code={getUsageSnippet(widget)}
           controls={
             <Button

@@ -23,7 +23,7 @@ export default function ErrorPage({
             </p>
             <h1 className="ds-page-title">We couldn&apos;t load this page</h1>
             <p className="ds-body text-muted-foreground">
-              Try again, or return to the widget collection.
+              Try again, or return to the component collection.
             </p>
             <div className="flex flex-wrap gap-3">
               <Button onClick={reset}>Try again</Button>

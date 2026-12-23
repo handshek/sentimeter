@@ -381,7 +381,9 @@ test("selecting text in the Selection preview opens its toolbar", async () => {
   render(<WidgetDemo widget={selection} />);
   expect(screen.getByText("Select any text in this paragraph.")).toBeTruthy();
   const range = document.createRange();
-  range.selectNodeContents(screen.getByText(/Each widget installs as source/));
+  range.selectNodeContents(
+    screen.getByText(/Each component installs as source/),
+  );
   document.getSelection()!.removeAllRanges();
   document.getSelection()!.addRange(range);
   document.dispatchEvent(new Event("selectionchange"));
