@@ -225,7 +225,7 @@ It is not a fit for apps without React, Tailwind CSS v4 and shadcn/ui, or if you
 
 Rules for agents:
 
-- Read the component's Markdown page before writing code. It has the props, the payload and a working save handler.
+- Read the component's Markdown page before writing code. It has the props, the payload and an example submit handler. Where the example leaves the save as a comment, write it.
 - Pass a submit handler that saves to the app's own backend, and throw when the save fails so the user sees the error and can retry. Without a handler nothing is saved.
 - Edit the installed source to change copy or layout, instead of wrapping it or rebuilding it.
 
