@@ -99,7 +99,7 @@ export default function GettingStartedPage() {
             .
           </p>
           <p className="ds-body text-muted-foreground">
-            The widgets need a current shadcn Button and Dialog: the Button
+            The components need a current shadcn Button and Dialog: the Button
             sizes <code>xs</code> and <code>icon-sm</code>, and the Dialog{" "}
             <code>showCloseButton</code> prop. The CLI keeps a Button or Dialog
             you already have, so if yours is older, run{" "}
@@ -119,7 +119,7 @@ export default function GettingStartedPage() {
           <p className="ds-body text-muted-foreground">
             This installs Emoji Feedback. Choose{" "}
             <Link href="/components" className="docs-link">
-              another widget
+              another component
             </Link>{" "}
             for thumbs or stars. The command adds readable source files, not a
             hosted embed or a runtime Sentimeter package.
@@ -137,12 +137,12 @@ export default function GettingStartedPage() {
             <InlineCode text={LOCAL_BEHAVIOR} />
           </p>
           <p className="ds-body text-muted-foreground">
-            The widget follows your app’s theme. Adjust scoped tokens through
+            The component follows your app’s theme. Adjust scoped tokens through
             the{" "}
             <Link href="/design-system/widgets" className="docs-link">
               design system
             </Link>
-            . Each installed widget includes the same editable recipes.
+            . Each installed component includes the same editable recipes.
           </p>
         </section>
         <section aria-labelledby="submission" className="docs-section">
@@ -188,7 +188,8 @@ export default function GettingStartedPage() {
             <a href={`${SITE_URL}/llms.txt`} className="docs-link">
               llms.txt
             </a>
-            . Each widget has a Markdown document and a Copy as Markdown action.
+            . Each component has a Markdown document and a Copy as Markdown
+            action.
             {namespaced ? (
               <>
                 {" "}

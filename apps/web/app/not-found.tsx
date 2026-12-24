@@ -16,8 +16,8 @@ export default function NotFound() {
             <p className="ds-eyebrow text-muted-foreground">404</p>
             <h1 className="ds-page-title">Page not found</h1>
             <p className="ds-body text-muted-foreground">
-              This page may have moved. Browse the widgets to find an
-              installable component.
+              This page may have moved. Browse the components to find the one
+              you need.
             </p>
             <Button asChild>
               <Link href="/components">Browse components</Link>

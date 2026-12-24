@@ -208,7 +208,7 @@ ${actions}
     id: "custom-part",
     title: "Add your own part",
     description:
-      "useFeedback() reads the widget from any child, so your own pieces sit beside the built-in ones.",
+      "useFeedback() reads the component from any child, so your own pieces sit beside the built-in ones.",
     code: withImports(
       `function NoteCount() {
   const { note } = useFeedback()
@@ -358,7 +358,7 @@ export const emojiParts: PrimitivePart[] = [
   {
     part: "FeedbackThanks",
     props: "children",
-    description: "Replaces the widget after a successful send.",
+    description: "Replaces the component after a successful send.",
   },
   {
     part: "useFeedback()",
@@ -370,13 +370,13 @@ export const emojiParts: PrimitivePart[] = [
 
 export const emojiBehavior = [
   "A pick opens the note. Send delivers the face and the trimmed note; the note is optional unless you add required. Cancel undoes the pick and closes the note without sending, and keeps what was typed for the next pick.",
-  "While sending, the faces and note lock and Send shows a spinner without changing width. If onSubmit throws, the error appears under the note and Send becomes Retry. After a successful send, the thank-you replaces the widget.",
-  "Without onSubmit, nothing is saved: the widget finishes locally and logs the feedback to the console so you can wire it up.",
-  'The widget takes its width from wherever you place it. The inline bar stays on one line where there is room and moves its choices under the title where there isn\'t, so it fits a popover or a narrow sidebar. To change how it looks, pass className to any part, or edit components/ui/feedback.tsx: every class that differs between variant="card" and variant="inline" sits in one object in that file, layouts.',
+  "While sending, the faces and note lock and Send shows a spinner without changing width. If onSubmit throws, the error appears under the note and Send becomes Retry. After a successful send, the thank-you replaces the component.",
+  "Without onSubmit, nothing is saved: the component finishes locally and logs the feedback to the console so you can wire it up.",
+  'The component takes its width from wherever you place it. The inline bar stays on one line where there is room and moves its choices under the title where there isn\'t, so it fits a popover or a narrow sidebar. To change how it looks, pass className to any part, or edit components/ui/feedback.tsx: every class that differs between variant="card" and variant="inline" sits in one object in that file, layouts.',
 ];
 
 export const emojiAccessibility =
-  "Faces are native radios in a radiogroup named by the title: Tab enters the group, arrow keys move and pick, Space picks. Each face has a 44px tall target and a visible focus ring. Errors are announced with role=alert and linked to the note; the thank-you is a status. The widget fits a 288px container.";
+  "Faces are native radios in a radiogroup named by the title: Tab enters the group, arrow keys move and pick, Space picks. Each face has a 44px tall target and a visible focus ring. Errors are announced with role=alert and linked to the note; the thank-you is a status. The component fits a 288px container.";
 
 export const starExamples: PrimitiveExample[] = [
   {

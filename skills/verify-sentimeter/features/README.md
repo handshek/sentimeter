@@ -59,8 +59,8 @@ user paths, stable handles, required state, commands, and observable proof.
   switch, Phone width, Reset, and the examples' own tabs.
 - [Install command](./install-command.md): package-manager tabs, Copy command,
   the file list, and the Markdown copies for agents.
-- [Landing page](./landing-page.md): hero install command, the component and
-  block directory, navigation and search, and the theme toggle.
+- [Landing page](./landing-page.md): the hero, the component and pattern
+  cards, the closing example, navigation and search, and the theme toggle.
 - [Registry](./registry.md): the Worker serving `/r/<name>.json`, which
   `shadcn add` installs.
 

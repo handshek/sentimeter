@@ -17,7 +17,7 @@ export function HostedProviders({
       <main className="ds-container ds-section max-w-xl space-y-5">
         <h1 className="ds-page-title">Hosted Analytics Is Unavailable</h1>
         <p className="ds-body text-muted-foreground">
-          Configure Clerk and Convex to use hosted analytics. The widget
+          Configure Clerk and Convex to use hosted analytics. The component
           registry works without either service.
         </p>
         <Button asChild>

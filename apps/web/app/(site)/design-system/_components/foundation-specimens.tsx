@@ -173,7 +173,7 @@ export function LayoutSpecimens() {
           {[
             [4, "Question → supporting text"],
             [8, "Inside a control group"],
-            [12, "Between widget sections"],
+            [12, "Between component sections"],
             [16, "Compact content inset"],
             [24, "Between related content groups"],
             [32, "Comfortable panel inset"],
@@ -197,7 +197,7 @@ export function LayoutSpecimens() {
       <SystemSection
         id="composition"
         title="Different scales. Shared rules."
-        description="The widget uses tight spacing. The website uses more breathing room. Both use the same hierarchy: page, section, group, control."
+        description="The component uses tight spacing. The website uses more breathing room. Both use the same hierarchy: page, section, group, control."
       >
         <div className="ds-panel overflow-hidden">
           <div className="border-b border-border bg-muted/40 px-6 py-4">
@@ -311,7 +311,7 @@ export function LayoutSpecimens() {
             {
               name: "Raised",
               shadow: "var(--ds-shadow-raised)",
-              note: "The same ring with ambient depth. The feedback widget and floating layers.",
+              note: "The same ring with ambient depth. The feedback component and floating layers.",
             },
           ].map((level) => (
             <div key={level.name}>

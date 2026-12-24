@@ -56,7 +56,7 @@ function MarketingPattern() {
             <div className="mt-6 flex flex-wrap gap-3">
               <Button asChild>
                 <Link href="/components">
-                  Explore widgets{" "}
+                  Explore components{" "}
                   <ArrowRight aria-hidden="true" className="size-4" />
                 </Link>
               </Button>
@@ -122,7 +122,7 @@ function DocumentationPattern() {
             <h4 className="ds-title">Start with a configured shadcn project</h4>
             <p className="ds-body text-muted-foreground">
               The registry uses your local components and semantic theme. The
-              refined widget inherits the colors, radius, and typography you
+              refined component inherits the colors, radius, and typography you
               have already chosen.
             </p>
             <ul className="ds-body list-disc space-y-2 pl-5 text-muted-foreground marker:text-primary">

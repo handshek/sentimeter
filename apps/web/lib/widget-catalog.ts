@@ -244,13 +244,13 @@ export const exampleScenes = {
   onceHint: "It shows once. Reset to show it again.",
   selectionHint: "Select any text in this paragraph.",
   selection:
-    "Each widget installs as source you own. It inherits your theme and saves through your own submit handler.",
+    "Each component installs as source you own. It inherits your theme and saves through your own submit handler.",
   articleHint: "Select any text in this article.",
   article: {
     title: "Connect your backend",
     paragraphs: [
-      "Pass a submit handler to save feedback. Without one, the widget completes locally and nothing is sent.",
-      "Resolve only after your server stores the payload. Throw to keep the widget open for a retry.",
+      "Pass a submit handler to save feedback. Without one, the component completes locally and nothing is sent.",
+      "Resolve only after your server stores the payload. Throw to keep the component open for a retry.",
     ],
   },
 } as const;
@@ -468,7 +468,7 @@ const selectionGuide: WidgetGuide = {
   payload:
     'onSubmit receives { kind: "edit" | "report", quote: string, note: string }. The quote is the selected text with whitespace collapsed, cut to 1000 characters; note is trimmed and empty when skipped.',
   behavior: [
-    "Select text inside the wrapped content and a bar with Suggest edit and Report appears above it, or below it on touch screens, where the system menu sits above. Selections that leave the content, or sit in fields, editable regions, or the widget itself, are ignored. Pressing a bar button keeps the selection.",
+    "Select text inside the wrapped content and a bar with Suggest edit and Report appears above it, or below it on touch screens, where the system menu sits above. Selections that leave the content, or sit in fields, editable regions, or the component itself, are ignored. Pressing a bar button keeps the selection.",
     "Both actions open the feedback card with the quote attached above the note. Suggest edit needs a suggestion before Send; a report's note is optional. Cancel or Escape closes without sending. Success shows Thanks. We'll take a look. and closes about 2 seconds later. A request still sending keeps the card open, and a failure keeps the note for Retry.",
   ],
   composition:

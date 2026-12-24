@@ -141,7 +141,7 @@ export function TypographySpecimens() {
         </div>
         <UsageNote>
           The site loads Geist locally, with no external font service. The
-          widget never loads fonts; it inherits the host app’s font.
+          component never loads fonts; it inherits the host app’s font.
         </UsageNote>
       </SystemSection>
       <SystemSection

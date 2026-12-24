@@ -119,7 +119,7 @@ export const designSystemSections = [
     title: "System overview",
     url: "/design-system",
     content:
-      "Sentimeter’s shared visual language for the website, documentation, dashboard, and feedback widgets. Foundations, reusable components, and page composition.",
+      "Sentimeter’s shared visual language for the website, documentation, dashboard, and feedback components. Foundations, reusable components, and page composition.",
   },
   {
     title: "Typography",
@@ -161,6 +161,6 @@ export const designSystemSections = [
     title: "Feedback components",
     url: "/design-system/widgets",
     content:
-      "The widget inherits the host theme. Stacked and inline layouts, custom glyphs, tokens, Lucide icons, native emoji, and submission states.",
+      "The component inherits the host theme. Stacked and inline layouts, custom glyphs, tokens, Lucide icons, native emoji, and submission states.",
   },
 ];
