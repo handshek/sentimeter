@@ -446,7 +446,7 @@ function SurveyIntro({
           type="button"
           size="sm"
           onClick={() => survey.start()}
-          className="px-3.5 shadow-sm inset-shadow-2xs shadow-black/10 inset-shadow-white/25 transition-transform active:scale-[0.97]"
+          className="px-3.5 transition-transform active:scale-[0.97]"
         >
           {startLabel}
         </Button>
@@ -648,7 +648,7 @@ function SurveyFooter({
           onClick={() => survey.next()}
           // Only opacity and the press scale ease, so a keyboard focus ring
           // appears at once.
-          className="grid px-3.5 shadow-sm inset-shadow-2xs shadow-black/10 inset-shadow-white/25 transition-[opacity,transform] not-aria-disabled:active:scale-[0.97] aria-disabled:opacity-70"
+          className="grid px-3.5 transition-[opacity,transform] not-aria-disabled:active:scale-[0.97] aria-disabled:opacity-70"
         >
           <span data-active={label === "idle"} className={cellClass}>
             {last ? finishLabel : nextLabel}

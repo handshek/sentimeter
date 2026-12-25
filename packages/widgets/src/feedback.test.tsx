@@ -1107,3 +1107,11 @@ test("parts register when server HTML hydrates, so the note and the label appear
     host.remove();
   }
 });
+
+test("Send leaves its shadow to the host's button", () => {
+  render(<Widget />);
+  fireEvent.click(face("Good"));
+  const send = screen.getByRole("button", { name: /^Send/ });
+  // cn() lets a later shadow class replace the one in the host's button.
+  assert.doesNotMatch(send.className, /(?:^|\s)(?:inset-)?shadow-/);
+});
