@@ -942,15 +942,18 @@ function ChoiceGroup({
         '[data-checked="true"] > [data-slot="feedback-pick"]',
       ) ?? null;
     tint.current = to;
-    if (!from?.isConnected || !to || from === to || !pointer.current) return;
+    if (!from?.isConnected || from === to) return;
+    const start = from.getBoundingClientRect();
+    // A slide left running would show again if this choice is picked back.
+    for (const running of from.getAnimations?.() ?? []) running.cancel();
     if (
+      !to ||
+      !pointer.current ||
       typeof to.animate !== "function" ||
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
     )
       return;
-    const start = from.getBoundingClientRect();
     const end = to.getBoundingClientRect();
-    for (const running of from.getAnimations()) running.cancel();
     to.animate(
       {
         transform: [
@@ -1728,8 +1731,9 @@ function FeedbackThanks({
       <span
         aria-hidden="true"
         className={cn(
-          // Hosts that define --success get their own green.
-          "flex shrink-0 items-center justify-center rounded-full bg-[var(--success,oklch(0.55_0.14_155))] text-card transition-[scale] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none dark:bg-[var(--success,oklch(0.77_0.13_155))] forced-colors:text-[color:CanvasText] starting:scale-90 motion-reduce:starting:scale-100",
+          // Hosts that define --success and --success-foreground get their
+          // own pair.
+          "flex shrink-0 items-center justify-center rounded-full bg-[var(--success,oklch(0.55_0.14_155))] text-[var(--success-foreground,var(--card))] transition-[scale] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none dark:bg-[var(--success,oklch(0.77_0.13_155))] forced-colors:text-[color:CanvasText] starting:scale-90 motion-reduce:starting:scale-100",
           layouts.thanksBadge[context.variant],
         )}
       >

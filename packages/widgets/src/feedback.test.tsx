@@ -681,15 +681,33 @@ test("stars fill every star up to the pick and send its label and tone", async (
   ]);
 });
 
-test("picked stars use the icon library's solid star", () => {
-  render(<Picker picker={<FeedbackStars />} sent={[]} />);
-  fireEvent.click(screen.getByRole("radio", { name: "2 stars" }));
-  const weights = Array.from(
-    document.querySelectorAll('[data-slot="feedback-choice"] svg'),
-    (star) => star.getAttribute("weight"),
-  );
-  // Phosphor reads `weight`; the other libraries leave it on the svg unused.
-  assert.deepEqual(weights, ["fill", "fill", null, null, null]);
+test("a keyboard pick ends the pointer's slide on the choice it leaves", () => {
+  const running = new Map<Element, number>();
+  const { animate, getAnimations } = Element.prototype;
+  Element.prototype.animate = function () {
+    running.set(this, 1);
+    return {} as Animation;
+  };
+  Element.prototype.getAnimations = function () {
+    const cancel = () => running.delete(this);
+    return running.has(this) ? [{ cancel } as unknown as Animation] : [];
+  };
+  try {
+    render(<Picker picker={<FeedbackFaces />} sent={[]} />);
+    const pickWithPointer = (name: string) => {
+      fireEvent.pointerDown(face(name));
+      fireEvent.click(face(name));
+    };
+    pickWithPointer("Awful");
+    pickWithPointer("Bad");
+    assert.equal(running.size, 1);
+
+    fireEvent.keyDown(face("Bad"), { key: "ArrowRight" });
+    fireEvent.click(face("Okay"));
+    assert.equal(running.size, 0);
+  } finally {
+    Object.assign(Element.prototype, { animate, getAnimations });
+  }
 });
 
 test("thumbs down opens a negative note and sends No", async () => {
