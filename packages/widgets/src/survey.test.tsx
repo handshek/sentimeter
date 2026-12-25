@@ -226,6 +226,17 @@ test("a failed Finish shows the error and Retry sends the same answers", async (
   );
 });
 
+test("the survey's thank-you never eases out of its hidden live region", async () => {
+  render(<Steps />);
+  fireEvent.click(radio("Great"));
+  await press(/^Next/);
+  await press(/^Next/);
+  fireEvent.click(radio("Idea"));
+  await pressAndSend(/^Finish/);
+  const classes = screen.getByRole("status").className.split(" ");
+  assert.ok(classes.includes("transition-none"));
+});
+
 test("SurveyThanks shows the host's own content after Finish", async () => {
   render(
     <Steps

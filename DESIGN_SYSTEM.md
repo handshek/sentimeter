@@ -269,6 +269,12 @@ Avoid decorative motion in operational UI. The site has a global reduced-motion
 rule; installed widgets must provide their own reduced-motion classes because
 host apps do not receive that stylesheet. The motion specimen also has a local
 reduction toggle for inspection without changing operating-system settings.
+
+In the widgets one thing moves at a time, on one ease-out
+(`cubic-bezier(0.23, 1, 0.32, 1)`): a pressed icon gives to 0.9 (120 ms), a
+pick changed with the pointer slides its tint to the new choice (200 ms), and
+the note, footer and thank-you fade in (180 ms). Icons come from the host's
+library and never change shape. Reduced motion keeps only the fades.
 <!-- 2026-12-14, Doop board "Step height change: three ways to animate it": the user picked "Animate height" after "let's try to get A to work flawlessly". -->
 
 Use visible focus (`focus-visible:ds-focus` for suitable links/custom composition
@@ -303,9 +309,9 @@ again" do not apply here.
 
 | Part    | Card                                                                                                                                                                     | Inline                                                                      |
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| Surface | `bg-card ring-1 ring-foreground/8`, `rounded-xl`, `shadow-xs`, `max-w-84`                                                                                                | Same edge, `rounded-full`, `shadow-sm`; opens into a `rounded-xl` box       |
+| Surface | `bg-card ring-1 ring-foreground/8`, `rounded-xl`, `shadow-sm`, `max-w-84`                                                                                                | Same edge, `rounded-full`, `shadow-sm`; opens into a `rounded-xl` box       |
 | Insets  | `px-3 pt-2 pb-3`: text, controls and the footer's buttons all start 12 px from the sides; the title's line height makes the 8 px top read as 13                          | Title `ps-4`, faces `pe-2`, note `px-2`                                     |
-| Choices | One `border-input` outline split by `border-border` dividers, 40 px cells with a 44 px hit area, 16 px icons, note attached                                              | 32 px circles with 44 px tall hit areas that meet between them, 16 px icons |
+| Choices | One `border-input` outline split by `border-border` dividers, 40 px cells with a 44 px hit area, 20 px icons, note attached                                              | 32 px circles with 44 px tall hit areas that meet between them, 20 px icons |
 | Scale   | The choices' outline with eleven cells, 44 px tall but only 24 px wide in a 288 px container; "Not likely" / "Very likely" under it, which give way to the attached note | Card only                                                                   |
 | Options | The choices' outline split into 44 px rows, a radio dot per row or a checkbox with `multiple`; a pick tints its row `bg-foreground/5`                                    | 36 px chips that wrap on their own line, 8 px apart for 44 px targets       |
 | Footer  | `bg-muted/60` band, no line above it; ghost Cancel beside `size="sm"` Send                                                                                               | `border-t bg-muted/50` band, same buttons                                   |

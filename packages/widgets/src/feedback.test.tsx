@@ -234,6 +234,29 @@ test("Send keeps every label mounted so its width never changes", () => {
   ]);
 });
 
+test("the thank-you never eases out of its hidden live region", async () => {
+  render(<Widget variant="inline" />);
+  fireEvent.click(face("Good"));
+  await send();
+  const classes = screen.getByRole("status").className.split(" ");
+  assert.ok(classes.includes("transition-none"));
+});
+
+test("the bar keeps a gap above its footer when no note opens", () => {
+  render(<Widget variant="inline" note={{ when: "negative" }} />);
+  fireEvent.click(face("Good"));
+  const footer = screen
+    .getByRole("button", { name: /^Send/ })
+    .closest('[data-slot="feedback-footer"]');
+  assert.ok(
+    footer?.className
+      .split(" ")
+      .includes(
+        "group-data-[note=closed]/feedback:[:not([data-slot=feedback-error])+&]:mt-2",
+      ),
+  );
+});
+
 test("Send's spinner turns only while sending", () => {
   render(<Widget onSubmit={() => new Promise<void>(() => {})} />);
   fireEvent.click(face("Okay"));
