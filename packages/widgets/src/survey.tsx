@@ -721,7 +721,7 @@ function SurveyThanks({
             aria-hidden="true"
             // Hosts that define --success and --success-foreground get their
             // own pair.
-            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--success,oklch(0.55_0.14_155))] text-[var(--success-foreground,var(--card))] transition-[scale] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none dark:bg-[var(--success,oklch(0.77_0.13_155))] forced-colors:text-[color:CanvasText] starting:scale-90 motion-reduce:starting:scale-100 [&_svg]:size-5"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--success,oklch(0.55_0.14_155))] text-[var(--success-foreground,var(--card))] transition-[scale] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none dark:bg-[var(--success,oklch(0.77_0.13_155))] forced-colors:text-[color:CanvasText] starting:scale-90 motion-reduce:starting:scale-100 [&_svg]:size-4"
           >
             <IconPlaceholder
               lucide="CheckIcon"

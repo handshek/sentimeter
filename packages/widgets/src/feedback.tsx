@@ -413,7 +413,7 @@ const layouts = {
     inline: "gap-2.5 py-0.5 ps-3 pe-4.5",
   },
   thanksBadge: {
-    card: "size-10 [&_svg]:size-5",
+    card: "size-8 [&_svg]:size-4",
     inline: "size-6 [&_svg]:size-3.5",
   },
 } satisfies Record<string, Record<FeedbackVariant, string>>;
@@ -1358,12 +1358,7 @@ function FeedbackChoice({
       data-checked={checked}
       data-filled={filled || undefined}
       className={cn(
-        "group/choice relative flex cursor-pointer items-center justify-center text-muted-foreground select-none [-webkit-tap-highlight-color:transparent] hover:text-foreground not-has-checked:hover:bg-foreground/5 has-checked:text-foreground has-disabled:cursor-default has-focus-visible:z-10 has-focus-visible:ring-2 has-focus-visible:ring-ring data-filled:text-foreground [&_svg]:shrink-0 data-filled:[&>span_svg]:fill-current",
-        // The picker's own icons stand alone, so they draw larger than an icon
-        // a host sets beside a word.
-        children === undefined
-          ? "[&_svg]:size-5 [&_svg]:stroke-[1.5]"
-          : "[&_svg]:size-4 [&_svg]:stroke-[1.75]",
+        "group/choice relative flex cursor-pointer items-center justify-center text-muted-foreground select-none [-webkit-tap-highlight-color:transparent] hover:text-foreground not-has-checked:hover:bg-foreground/5 has-checked:text-foreground has-disabled:cursor-default has-focus-visible:z-10 has-focus-visible:ring-2 has-focus-visible:ring-ring data-filled:text-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.75] data-filled:[&>span_svg]:fill-current",
         layouts.choice[choices.variant],
         forcedColors,
         className,
