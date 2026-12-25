@@ -681,6 +681,17 @@ test("stars fill every star up to the pick and send its label and tone", async (
   ]);
 });
 
+test("picked stars use the icon library's solid star", () => {
+  render(<Picker picker={<FeedbackStars />} sent={[]} />);
+  fireEvent.click(screen.getByRole("radio", { name: "2 stars" }));
+  const weights = Array.from(
+    document.querySelectorAll('[data-slot="feedback-choice"] svg'),
+    (star) => star.getAttribute("weight"),
+  );
+  // Phosphor reads `weight`; the other libraries leave it on the svg unused.
+  assert.deepEqual(weights, ["fill", "fill", null, null, null]);
+});
+
 test("thumbs down opens a negative note and sends No", async () => {
   const sent: FeedbackSubmission[] = [];
   render(<Picker picker={<FeedbackThumbs />} sent={sent} />);

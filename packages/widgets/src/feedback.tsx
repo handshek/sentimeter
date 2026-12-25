@@ -148,7 +148,11 @@ function usePart(part: string, config?: NoteConfig) {
   return context;
 }
 
-type Preset = readonly (FeedbackChoiceData & { glyph: React.ReactNode })[];
+type Preset = readonly (FeedbackChoiceData & {
+  glyph: React.ReactNode;
+  /** Drawn instead of `glyph` up to the pick. */
+  filledGlyph?: React.ReactNode;
+})[];
 
 const FACES = [
   {
@@ -255,11 +259,28 @@ const STAR = (
   />
 );
 
+// CSS fill turns a stroked star solid. Phosphor and Remix draw their outlines
+// as filled shapes, so there a picked star needs their solid version. Other
+// libraries ignore `weight`, which is spread because their types lack it.
+const phosphorSolid: object = { weight: "fill" };
+const FILLED_STAR = (
+  <IconPlaceholder
+    lucide="StarIcon"
+    tabler="IconStar"
+    hugeicons="StarIcon"
+    phosphor="StarIcon"
+    remixicon="RiStarFill"
+    aria-hidden="true"
+    {...phosphorSolid}
+  />
+);
+
 const STARS: Preset = [1, 2, 3, 4, 5].map((value) => ({
   value,
   label: value === 1 ? "1 star" : `${value} stars`,
   tone: value <= 2 ? "negative" : value === 3 ? "neutral" : "positive",
   glyph: STAR,
+  filledGlyph: FILLED_STAR,
 }));
 
 const THUMBS: Preset = [
@@ -1324,7 +1345,9 @@ function FeedbackChoice({
     typeof value === "number" &&
     typeof first === "number" &&
     value <= first;
-  const glyph = children ?? builtIn?.glyph;
+  const glyph =
+    children ??
+    (filled ? (builtIn?.filledGlyph ?? builtIn?.glyph) : builtIn?.glyph);
 
   return (
     <label

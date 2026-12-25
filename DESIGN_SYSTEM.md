@@ -274,7 +274,8 @@ In the widgets one thing moves at a time, on one ease-out
 (`cubic-bezier(0.23, 1, 0.32, 1)`): a pressed icon gives to 0.9 (120 ms), a
 pick changed with the pointer slides its tint to the new choice (200 ms), and
 the note, footer and thank-you fade in (180 ms). Icons come from the host's
-library and never change shape. Reduced motion keeps only the fades.
+library and never change shape; a picked star uses the library's solid star.
+Reduced motion keeps only the fades.
 <!-- 2026-12-14, Doop board "Step height change: three ways to animate it": the user picked "Animate height" after "let's try to get A to work flawlessly". -->
 
 Use visible focus (`focus-visible:ds-focus` for suitable links/custom composition
