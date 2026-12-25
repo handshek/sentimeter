@@ -269,6 +269,13 @@ Avoid decorative motion in operational UI. The site has a global reduced-motion
 rule; installed widgets must provide their own reduced-motion classes because
 host apps do not receive that stylesheet. The motion specimen also has a local
 reduction toggle for inspection without changing operating-system settings.
+
+In the widgets one thing moves at a time, on one ease-out
+(`cubic-bezier(0.23, 1, 0.32, 1)`): a pressed icon gives to 0.9 (120 ms), a
+pick changed with the pointer slides its tint to the new choice (200 ms), and
+the note, footer and thank-you fade in (180 ms). Icons come from the host's
+library and never change shape; a picked star uses the library's solid star.
+Reduced motion keeps only the fades.
 <!-- 2026-12-14, Doop board "Step height change: three ways to animate it": the user picked "Animate height" after "let's try to get A to work flawlessly". -->
 
 Use visible focus (`focus-visible:ds-focus` for suitable links/custom composition
@@ -303,11 +310,11 @@ again" do not apply here.
 
 | Part    | Card                                                                                                                                                                     | Inline                                                                      |
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| Surface | `bg-card ring-1 ring-foreground/8`, `rounded-xl`, `shadow-xs`, `max-w-84`                                                                                                | Same edge, `rounded-full`, `shadow-sm`; opens into a `rounded-xl` box       |
+| Surface | `bg-card ring-1 ring-foreground/8`, `rounded-xl`, `shadow-sm`, `max-w-84`                                                                                                | Same edge, `rounded-full`, `shadow-sm`; opens into a `rounded-xl` box       |
 | Insets  | `px-3 pt-2 pb-3`: text, controls and the footer's buttons all start 12 px from the sides; the title's line height makes the 8 px top read as 13                          | Title `ps-4`, faces `pe-2`, note `px-2`                                     |
 | Choices | One `border-input` outline split by `border-border` dividers, 40 px cells with a 44 px hit area, 16 px icons, note attached                                              | 32 px circles with 44 px tall hit areas that meet between them, 16 px icons |
 | Scale   | The choices' outline with eleven cells, 44 px tall but only 24 px wide in a 288 px container; "Not likely" / "Very likely" under it, which give way to the attached note | Card only                                                                   |
-| Options | The choices' outline split into 44 px rows, a radio dot per row or a checkbox with `multiple`; a pick tints its row `bg-foreground/5`                                    | 36 px chips that wrap on their own line, 8 px apart for 44 px targets       |
+| Options | The choices' outline split into 44 px rows, a radio dot per row or a checkbox with `multiple`; a pick tints its row like a face                                          | 36 px chips that wrap on their own line, 8 px apart for 44 px targets       |
 | Footer  | `bg-muted/60` band, no line above it; ghost Cancel beside `size="sm"` Send                                                                                               | `border-t bg-muted/50` band, same buttons                                   |
 
 It follows the host theme in four ways the table can't show:
@@ -321,9 +328,9 @@ It follows the host theme in four ways the table can't show:
   focus, and a pick fills with `Highlight` and `HighlightText`.
 - **Fields.** The note sets its own border, padding and focus ring, because
   some host Textareas have no side borders, no padding or no border at all.
-- **Contrast.** Muted text and focus rings use the host's `muted-foreground`
-  and `ring`. Where a preset's own tokens fall under 4.5:1 or 3:1, so do the
-  widget's, as do the host's own components.
+- **Contrast.** Muted text uses the host's `muted-foreground`, and Cancel and
+  Send keep the host Button's own focus ring. Where a preset's own tokens fall
+  under 4.5:1 or 3:1, so do the widget's, as do the host's own components.
 
 Each rule below traces to the user's own words, quoted in its comment.
 
@@ -379,12 +386,20 @@ Each rule below traces to the user's own words, quoted in its comment.
   plus a focus `ring-*`) that can fade in.
   Why: a half that fades in "looks awkward".
   <!-- 2026-12-08: "Some of the focus style is broken on the input, by the way. It animates in, but it looks awkward." -->
-- **A picked face shows a neutral tint, never the primary color:**
-  `has-checked:bg-foreground/10` and `has-checked:text-foreground`. `widget/face-pick`
-  fails a checked-state `*-primary` class inside a `*-face` slot. The scale's
-  cells and the options' rows and chips take the same neutral tint; only the
-  compound Stars and NPS widgets keep their primary fill.
+- **A pick shows a light tint of the host's primary with a softer edge, never
+  the solid color or a gradient:** `--feedback-tint`, 18% of the primary
+  (24% in dark), on the `feedback-pick` layer, its icon in `text-foreground`. `widget/face-pick` fails
+  a checked-state solid `*-primary` class inside a `*-face` slot. The scale's
+  cells and the options' rows and chips take the same tint. A pointer hover
+  stays neutral, so color always means picked.
+  <!-- 2026-12-25, on the neutral tint: "Kind of dislike that fact that the slected bg color is always grey regardless of the shadcn style." On the first tint: "the edge i belive what must be muted rather than the bg", then "a little to washy". Chose flat over a gradient after "what if someones shadcn app only used flatt design or a neumorphic design?" This replaces the 2026-12-03 rule below. -->
   <!-- 2026-12-03, design board, on a primary wash over the picked face: "This is stupid. No need to do this." "I mean the highlight btw" "I like the narrow style widget without the purple highlight bullshit." No reason given. -->
+- **Focus uses the pick's color, not the host's `ring`:** a crisp
+  `--feedback-focus` line on the choices, options, note and form fields, with a
+  3 px `--feedback-tint` band around the fields. Many presets have a gray
+  `ring`, which clashed with a tinted pick. The line stays at 3:1 or more
+  against the surface inside it, the picked tint included.
+  <!-- 2026-12-25: "notice how the text input outline uses a different color to the selected glyph. Let's match that and see." Chose "Same colour, clearer line". -->
 - **Options carry their own note prompt. With one pick the note asks that
   option's question; with several it asks one shared question ("Anything
   else? (optional)" unless `FeedbackNote` sets its own). The submission's
@@ -697,7 +712,7 @@ a new website surface should use the shared foundations and installed primitives
 | `widget/raw-shape`     | Independent radius/shadow values in parts             | Shared widget recipe variables                                      |
 | `widget/title-type`    | A title whose size or weight changes with the layout  | One title size and weight for card and inline                       |
 | `widget/focus-motion`  | A split focus ring with a half that fades in          | `transition-none` on every half                                     |
-| `widget/face-pick`     | A picked face filled or tinted with primary           | `has-checked:bg-foreground/10 has-checked:text-foreground`          |
+| `widget/face-pick`     | A picked face filled with solid primary               | `has-checked:bg-primary/18 has-checked:text-foreground`             |
 
 The site guard is deliberately scoped to the migrated React sources under
 `app/(site)/design-system`, `components/landing`, and `components/docs`.

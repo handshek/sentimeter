@@ -476,7 +476,7 @@ function Quote({ children }: { children: React.ReactNode }) {
   return (
     <blockquote
       data-slot="selection-feedback-quote"
-      className="rounded-t-lg border border-input bg-muted/50 px-2.75 py-2 text-[0.8125rem] leading-[1.125rem] text-muted-foreground [overflow-wrap:anywhere] group-data-[state=sent]/feedback:hidden group-has-[[data-slot=feedback-note]:focus-visible]/feedback:border-ring group-has-[[data-slot=feedback-note]:focus-visible]/feedback:border-b-input group-has-[[data-slot=feedback-note]:focus-visible]/feedback:ring-3 group-has-[[data-slot=feedback-note]:focus-visible]/feedback:ring-ring/50 group-has-[[data-slot=feedback-note]:focus-visible]/feedback:[clip-path:inset(-3px_-3px_0_-3px)]"
+      className="rounded-t-lg border border-input bg-muted/50 px-2.75 py-2 text-[0.8125rem] leading-[1.125rem] text-muted-foreground [overflow-wrap:anywhere] group-data-[state=sent]/feedback:hidden group-has-[[data-slot=feedback-note]:focus-visible]/feedback:border-(--feedback-focus) group-has-[[data-slot=feedback-note]:focus-visible]/feedback:border-b-input group-has-[[data-slot=feedback-note]:focus-visible]/feedback:ring-3 group-has-[[data-slot=feedback-note]:focus-visible]/feedback:ring-(--feedback-tint) group-has-[[data-slot=feedback-note]:focus-visible]/feedback:[clip-path:inset(-3px_-3px_0_-3px)]"
     >
       <p className="max-h-18 overflow-y-auto border-s-2 border-foreground/20 ps-2.5 [scrollbar-width:thin]">
         {children}

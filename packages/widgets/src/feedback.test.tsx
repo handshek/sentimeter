@@ -234,6 +234,29 @@ test("Send keeps every label mounted so its width never changes", () => {
   ]);
 });
 
+test("the thank-you never eases out of its hidden live region", async () => {
+  render(<Widget variant="inline" />);
+  fireEvent.click(face("Good"));
+  await send();
+  const classes = screen.getByRole("status").className.split(" ");
+  assert.ok(classes.includes("transition-none"));
+});
+
+test("the bar keeps a gap above its footer when no note opens", () => {
+  render(<Widget variant="inline" note={{ when: "negative" }} />);
+  fireEvent.click(face("Good"));
+  const footer = screen
+    .getByRole("button", { name: /^Send/ })
+    .closest('[data-slot="feedback-footer"]');
+  assert.ok(
+    footer?.className
+      .split(" ")
+      .includes(
+        "group-data-[note=closed]/feedback:[:not([data-slot=feedback-error])+&]:mt-2",
+      ),
+  );
+});
+
 test("Send's spinner turns only while sending", () => {
   render(<Widget onSubmit={() => new Promise<void>(() => {})} />);
   fireEvent.click(face("Okay"));
@@ -658,6 +681,35 @@ test("stars fill every star up to the pick and send its label and tone", async (
   ]);
 });
 
+test("a keyboard pick ends the pointer's slide on the choice it leaves", () => {
+  const running = new Map<Element, number>();
+  const { animate, getAnimations } = Element.prototype;
+  Element.prototype.animate = function () {
+    running.set(this, 1);
+    return {} as Animation;
+  };
+  Element.prototype.getAnimations = function () {
+    const cancel = () => running.delete(this);
+    return running.has(this) ? [{ cancel } as unknown as Animation] : [];
+  };
+  try {
+    render(<Picker picker={<FeedbackFaces />} sent={[]} />);
+    const pickWithPointer = (name: string) => {
+      fireEvent.pointerDown(face(name));
+      fireEvent.click(face(name));
+    };
+    pickWithPointer("Awful");
+    pickWithPointer("Bad");
+    assert.equal(running.size, 1);
+
+    fireEvent.keyDown(face("Bad"), { key: "ArrowRight" });
+    fireEvent.click(face("Okay"));
+    assert.equal(running.size, 0);
+  } finally {
+    Object.assign(Element.prototype, { animate, getAnimations });
+  }
+});
+
 test("thumbs down opens a negative note and sends No", async () => {
   const sent: FeedbackSubmission[] = [];
   render(<Picker picker={<FeedbackThumbs />} sent={sent} />);
@@ -1054,4 +1106,12 @@ test("parts register when server HTML hydrates, so the note and the label appear
     await act(async () => reactRoot?.unmount());
     host.remove();
   }
+});
+
+test("Send leaves its shadow to the host's button", () => {
+  render(<Widget />);
+  fireEvent.click(face("Good"));
+  const send = screen.getByRole("button", { name: /^Send/ });
+  // cn() lets a later shadow class replace the one in the host's button.
+  assert.doesNotMatch(send.className, /(?:^|\s)(?:inset-)?shadow-/);
 });
