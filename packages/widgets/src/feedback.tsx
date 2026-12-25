@@ -342,17 +342,23 @@ const enterMotion =
 const forcedColors =
   "forced-colors:has-checked:bg-[color:Highlight] forced-colors:has-checked:border-[color:CanvasText] forced-colors:has-checked:text-[color:HighlightText] forced-colors:has-checked:forced-color-adjust-none forced-colors:has-focus-visible:outline-2 forced-colors:has-focus-visible:-outline-offset-2 forced-colors:has-focus-visible:outline-[color:CanvasText]";
 
-// A pick wears the host's primary: a light tint inside a fainter edge. The edge
-// leans toward the text color, so a dark primary still shows on a dark card.
-// It is its own layer, so it can slide to the next pick.
+// A pick and keyboard focus share the host's primary. The tint fills a pick and
+// is the soft band around a focused note; the focus line is strong enough to
+// read at 3:1. It leans toward the text color, so a dark primary still shows on
+// a dark card.
+const colors =
+  "[--feedback-focus:color-mix(in_oklab,var(--primary)_46%,var(--foreground)_22%)] [--feedback-tint:color-mix(in_oklab,var(--primary)_18%,transparent)] dark:[--feedback-focus:color-mix(in_oklab,var(--primary)_56%,var(--foreground)_30%)] dark:[--feedback-tint:color-mix(in_oklab,var(--primary)_24%,transparent)]";
+
+// A pick is the tint inside a fainter edge. It is its own layer, so it can
+// slide to the next pick.
 const pick =
-  "pointer-events-none absolute rounded-[inherit] bg-primary/18 inset-ring inset-ring-[color-mix(in_oklab,var(--primary)_14%,var(--foreground)_6%)] dark:bg-primary/24 opacity-0 group-has-checked/choice:opacity-100 forced-colors:hidden";
+  "pointer-events-none absolute rounded-[inherit] bg-(--feedback-tint) inset-ring inset-ring-[color-mix(in_oklab,var(--primary)_14%,var(--foreground)_6%)] opacity-0 group-has-checked/choice:opacity-100 forced-colors:hidden";
 
 // The card's pickers share one outline with the note attached under it. While
 // the note has keyboard focus, the ring spans both halves. Its radius steps
 // down from the card's, and a contact shadow seats it on the card.
 const outline =
-  "rounded-md border border-input bg-card shadow-xs dark:bg-background group-data-[note=open]/feedback:rounded-b-none group-has-[[data-slot=feedback-note]:focus-visible]/feedback:border-ring group-has-[[data-slot=feedback-note]:focus-visible]/feedback:border-b-input group-has-[[data-slot=feedback-note]:focus-visible]/feedback:ring-3 group-has-[[data-slot=feedback-note]:focus-visible]/feedback:ring-ring/50 group-has-[[data-slot=feedback-note]:focus-visible]/feedback:[clip-path:inset(-3px_-3px_0_-3px)]";
+  "rounded-md border border-input bg-card shadow-xs dark:bg-background group-data-[note=open]/feedback:rounded-b-none group-has-[[data-slot=feedback-note]:focus-visible]/feedback:border-(--feedback-focus) group-has-[[data-slot=feedback-note]:focus-visible]/feedback:border-b-input group-has-[[data-slot=feedback-note]:focus-visible]/feedback:ring-3 group-has-[[data-slot=feedback-note]:focus-visible]/feedback:ring-(--feedback-tint) group-has-[[data-slot=feedback-note]:focus-visible]/feedback:[clip-path:inset(-3px_-3px_0_-3px)]";
 
 // Every class that differs between the card and the inline bar sits here, side
 // by side, so a change to one layout is made next to the other.
@@ -402,9 +408,9 @@ const layouts = {
   },
   noteField: { card: "-mt-2", inline: "w-0 min-w-full pt-2 pb-2.5" },
   note: {
-    card: "rounded-t-none border-t-0 shadow-xs focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:[clip-path:inset(0_-3px_-3px_-3px)]",
+    card: "rounded-t-none border-t-0 shadow-xs focus-visible:ring-3 focus-visible:ring-(--feedback-tint) focus-visible:[clip-path:inset(0_-3px_-3px_-3px)]",
     inline:
-      "mx-2 w-auto rounded-sm shadow-xs focus-visible:ring-3 focus-visible:ring-ring/50",
+      "mx-2 w-auto rounded-sm shadow-xs focus-visible:ring-3 focus-visible:ring-(--feedback-tint)",
   },
   error: {
     card: "",
@@ -802,6 +808,7 @@ function Feedback({
           // One surface for both layouts: a hairline edge and a low contact
           // shadow. On dark cards the top edge catches a little light.
           "group/feedback relative flex w-full bg-card text-sm text-card-foreground shadow-sm ring-1 shadow-black/5 ring-foreground/8 dark:inset-shadow-2xs dark:shadow-black/40 dark:inset-shadow-foreground/5",
+          colors,
           layouts.root[variant],
           hostIsSquare() && "[--radius:0px]",
           className,
@@ -1062,6 +1069,7 @@ function ChoiceGroup({
         // zoom on touch screens.
         className={cn(
           "touch-manipulation aria-disabled:opacity-60",
+          !root && colors,
           layouts[kind][variant],
           className,
         )}
@@ -1260,7 +1268,7 @@ function FeedbackOption({
       data-slot="feedback-option"
       data-checked={checked}
       className={cn(
-        "group/choice relative flex cursor-pointer items-center text-start text-[0.8125rem] leading-5 text-foreground/80 select-none [-webkit-tap-highlight-color:transparent] hover:text-foreground has-checked:z-1 has-checked:text-foreground has-disabled:cursor-default has-focus-visible:z-10 has-focus-visible:ring-2 has-focus-visible:ring-ring",
+        "group/choice relative flex cursor-pointer items-center text-start text-[0.8125rem] leading-5 text-foreground/80 select-none [-webkit-tap-highlight-color:transparent] hover:text-foreground has-checked:z-1 has-checked:text-foreground has-disabled:cursor-default has-focus-visible:z-10 has-focus-visible:ring-2 has-focus-visible:ring-(--feedback-focus)",
         layouts.option[choices.variant],
         forcedColors,
         className,
@@ -1368,7 +1376,7 @@ function FeedbackChoice({
       data-checked={checked}
       data-filled={filled || undefined}
       className={cn(
-        "group/choice relative flex cursor-pointer items-center justify-center text-muted-foreground select-none [-webkit-tap-highlight-color:transparent] hover:text-foreground not-has-checked:hover:bg-foreground/5 has-checked:z-1 has-checked:text-foreground has-disabled:cursor-default has-focus-visible:z-10 has-focus-visible:ring-2 has-focus-visible:ring-ring data-filled:text-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.75] data-filled:[&>span_svg]:fill-current",
+        "group/choice relative flex cursor-pointer items-center justify-center text-muted-foreground select-none [-webkit-tap-highlight-color:transparent] hover:text-foreground not-has-checked:hover:bg-foreground/5 has-checked:z-1 has-checked:text-foreground has-disabled:cursor-default has-focus-visible:z-10 has-focus-visible:ring-2 has-focus-visible:ring-(--feedback-focus) data-filled:text-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.75] data-filled:[&>span_svg]:fill-current",
         layouts.choice[choices.variant],
         forcedColors,
         className,
@@ -1487,7 +1495,7 @@ function FeedbackNote({
         // two on screen as focus moves on. The border and padding are set here
         // because some host Textareas have none.
         className={cn(
-          "h-24 min-h-0 resize-none field-sizing-fixed border border-input bg-card px-2.5 py-2 shadow-none transition-none read-only:opacity-60 focus-visible:border-ring dark:bg-background",
+          "h-24 min-h-0 resize-none field-sizing-fixed border border-input bg-card px-2.5 py-2 shadow-none transition-none read-only:opacity-60 focus-visible:border-(--feedback-focus) dark:bg-background",
           layouts.note[context.variant],
           className,
         )}

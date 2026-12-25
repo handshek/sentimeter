@@ -133,7 +133,8 @@ function Field({ label, hint, className, ...props }: FieldProps) {
         id={id}
         dir="auto"
         className={cn(
-          "border-input bg-card px-2.5 shadow-none read-only:opacity-60 dark:bg-background",
+          // Focus matches the note above, not the host's other fields.
+          "border-input bg-card px-2.5 shadow-none read-only:opacity-60 focus-visible:border-(--feedback-focus) focus-visible:ring-(--feedback-tint) dark:bg-background",
           className,
         )}
         {...props}

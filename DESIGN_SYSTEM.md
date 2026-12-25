@@ -328,9 +328,9 @@ It follows the host theme in four ways the table can't show:
   focus, and a pick fills with `Highlight` and `HighlightText`.
 - **Fields.** The note sets its own border, padding and focus ring, because
   some host Textareas have no side borders, no padding or no border at all.
-- **Contrast.** Muted text and focus rings use the host's `muted-foreground`
-  and `ring`. Where a preset's own tokens fall under 4.5:1 or 3:1, so do the
-  widget's, as do the host's own components.
+- **Contrast.** Muted text uses the host's `muted-foreground`, and Cancel and
+  Send keep the host Button's own focus ring. Where a preset's own tokens fall
+  under 4.5:1 or 3:1, so do the widget's, as do the host's own components.
 
 Each rule below traces to the user's own words, quoted in its comment.
 
@@ -387,13 +387,19 @@ Each rule below traces to the user's own words, quoted in its comment.
   Why: a half that fades in "looks awkward".
   <!-- 2026-12-08: "Some of the focus style is broken on the input, by the way. It animates in, but it looks awkward." -->
 - **A pick shows a light tint of the host's primary with a softer edge, never
-  the solid color or a gradient:** `bg-primary/18` (`/24` in dark) on the
-  `feedback-pick` layer, its icon in `text-foreground`. `widget/face-pick` fails
+  the solid color or a gradient:** `--feedback-tint`, 18% of the primary
+  (24% in dark), on the `feedback-pick` layer, its icon in `text-foreground`. `widget/face-pick` fails
   a checked-state solid `*-primary` class inside a `*-face` slot. The scale's
   cells and the options' rows and chips take the same tint. A pointer hover
   stays neutral, so color always means picked.
   <!-- 2026-12-25, on the neutral tint: "Kind of dislike that fact that the slected bg color is always grey regardless of the shadcn style." On the first tint: "the edge i belive what must be muted rather than the bg", then "a little to washy". Chose flat over a gradient after "what if someones shadcn app only used flatt design or a neumorphic design?" This replaces the 2026-12-03 rule below. -->
   <!-- 2026-12-03, design board, on a primary wash over the picked face: "This is stupid. No need to do this." "I mean the highlight btw" "I like the narrow style widget without the purple highlight bullshit." No reason given. -->
+- **Focus uses the pick's color, not the host's `ring`:** a crisp
+  `--feedback-focus` line on the choices, options, note and form fields, with a
+  3 px `--feedback-tint` band around the fields. Many presets have a gray
+  `ring`, which clashed with a tinted pick. The line stays at 3:1 or more
+  against the surface inside it, the picked tint included.
+  <!-- 2026-12-25: "notice how the text input outline uses a different color to the selected glyph. Let's match that and see." Chose "Same colour, clearer line". -->
 - **Options carry their own note prompt. With one pick the note asks that
   option's question; with several it asks one shared question ("Anything
   else? (optional)" unless `FeedbackNote` sets its own). The submission's
