@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
+import { realpathSync } from "node:fs";
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, test } from "node:test";
+import { transformIcons } from "shadcn/utils";
 import {
   createRegistryPaths,
   emitRegistry,
@@ -67,6 +70,26 @@ describe("Registry Item Adapter", () => {
       },
     });
   });
+
+  // CSS fill can't turn Phosphor's or Remix's outline star solid, so a picked
+  // star must install as each library's own solid one.
+  for (const [iconLibrary, solidStar] of [
+    ["phosphor", /<StarIcon [^>]*\{\.\.\.phosphorSolid\}/],
+    ["remixicon", /<RiStarFill /],
+  ] as const) {
+    test(`installs a solid picked star for ${iconLibrary}`, async () => {
+      const artifacts = await emitRegistry({ paths: await createTestPaths() });
+      const raw = artifacts.find(
+        (artifact) => artifact.staged === "feedback.tsx",
+      )?.content;
+      assert.ok(raw);
+      const installed = await installIcons(raw, iconLibrary);
+      const star = installed.match(/const FILLED_STAR = \(([^;]*)\);/)?.[1];
+      assert.match(star ?? "", solidStar);
+      assert.match(installed, /phosphorSolid: object = \{ weight: "fill" \}/);
+      assert.match(installed, /filledGlyph: FILLED_STAR/);
+    });
+  }
 
   test("installs FeedbackForm with context and submission helpers", async () => {
     const paths = await createTestPaths();
@@ -526,4 +549,29 @@ async function makeTemporaryRoot(prefix: string): Promise<string> {
 function isAdapterError(code: RegistryAdapterError["code"]) {
   return (error: unknown): boolean =>
     error instanceof RegistryAdapterError && error.code === code;
+}
+
+type IconTransform = Parameters<typeof transformIcons>[0];
+
+/** Runs the icon step of `shadcn add` on one file. */
+async function installIcons(raw: string, iconLibrary: string) {
+  // ts-morph is shadcn's own dependency, so it resolves from shadcn.
+  const fromShadcn = createRequire(
+    realpathSync(createRequire(import.meta.url).resolve("shadcn/utils")),
+  );
+  const { Project } = fromShadcn("ts-morph") as {
+    Project: new (options: object) => {
+      createSourceFile(name: string, text: string): IconTransform["sourceFile"];
+    };
+  };
+  const sourceFile = new Project({
+    useInMemoryFileSystem: true,
+  }).createSourceFile("feedback.tsx", raw);
+  await transformIcons({
+    filename: "feedback.tsx",
+    raw,
+    sourceFile,
+    config: { iconLibrary } as IconTransform["config"],
+  });
+  return sourceFile.getFullText();
 }

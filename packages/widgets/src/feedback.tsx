@@ -148,7 +148,11 @@ function usePart(part: string, config?: NoteConfig) {
   return context;
 }
 
-type Preset = readonly (FeedbackChoiceData & { glyph: React.ReactNode })[];
+type Preset = readonly (FeedbackChoiceData & {
+  glyph: React.ReactNode;
+  /** Drawn instead of `glyph` up to the pick. */
+  filledGlyph?: React.ReactNode;
+})[];
 
 const FACES = [
   {
@@ -255,11 +259,28 @@ const STAR = (
   />
 );
 
+// CSS fill turns a stroked star solid. Phosphor and Remix draw their outlines
+// as filled shapes, so there a picked star needs their solid version. Other
+// libraries ignore `weight`, which is spread because their types lack it.
+const phosphorSolid: object = { weight: "fill" };
+const FILLED_STAR = (
+  <IconPlaceholder
+    lucide="StarIcon"
+    tabler="IconStar"
+    hugeicons="StarIcon"
+    phosphor="StarIcon"
+    remixicon="RiStarFill"
+    aria-hidden="true"
+    {...phosphorSolid}
+  />
+);
+
 const STARS: Preset = [1, 2, 3, 4, 5].map((value) => ({
   value,
   label: value === 1 ? "1 star" : `${value} stars`,
   tone: value <= 2 ? "negative" : value === 3 ? "neutral" : "positive",
   glyph: STAR,
+  filledGlyph: FILLED_STAR,
 }));
 
 const THUMBS: Preset = [
@@ -321,10 +342,23 @@ const enterMotion =
 const forcedColors =
   "forced-colors:has-checked:bg-[color:Highlight] forced-colors:has-checked:border-[color:CanvasText] forced-colors:has-checked:text-[color:HighlightText] forced-colors:has-checked:forced-color-adjust-none forced-colors:has-focus-visible:outline-2 forced-colors:has-focus-visible:-outline-offset-2 forced-colors:has-focus-visible:outline-[color:CanvasText]";
 
+// A pick and keyboard focus share the host's primary. The tint fills a pick and
+// is the soft band around a focused note; the focus line is strong enough to
+// read at 3:1. It leans toward the text color, so a dark primary still shows on
+// a dark card.
+const colors =
+  "[--feedback-focus:color-mix(in_oklab,var(--primary)_46%,var(--foreground)_22%)] [--feedback-tint:color-mix(in_oklab,var(--primary)_18%,transparent)] dark:[--feedback-focus:color-mix(in_oklab,var(--primary)_56%,var(--foreground)_30%)] dark:[--feedback-tint:color-mix(in_oklab,var(--primary)_24%,transparent)]";
+
+// A pick is the tint inside a fainter edge. It is its own layer, so it can
+// slide to the next pick.
+const pick =
+  "pointer-events-none absolute rounded-[inherit] bg-(--feedback-tint) inset-ring inset-ring-[color-mix(in_oklab,var(--primary)_14%,var(--foreground)_6%)] opacity-0 group-has-checked/choice:opacity-100 forced-colors:hidden";
+
 // The card's pickers share one outline with the note attached under it. While
-// the note has keyboard focus, the ring spans both halves.
+// the note has keyboard focus, the ring spans both halves. Its radius steps
+// down from the card's, and a contact shadow seats it on the card.
 const outline =
-  "rounded-lg border border-input bg-card dark:bg-background group-data-[note=open]/feedback:rounded-b-none group-has-[[data-slot=feedback-note]:focus-visible]/feedback:border-ring group-has-[[data-slot=feedback-note]:focus-visible]/feedback:border-b-input group-has-[[data-slot=feedback-note]:focus-visible]/feedback:ring-3 group-has-[[data-slot=feedback-note]:focus-visible]/feedback:ring-ring/50 group-has-[[data-slot=feedback-note]:focus-visible]/feedback:[clip-path:inset(-3px_-3px_0_-3px)]";
+  "rounded-md border border-input bg-card shadow-xs dark:bg-background group-data-[note=open]/feedback:rounded-b-none group-has-[[data-slot=feedback-note]:focus-visible]/feedback:border-(--feedback-focus) group-has-[[data-slot=feedback-note]:focus-visible]/feedback:border-b-input group-has-[[data-slot=feedback-note]:focus-visible]/feedback:ring-3 group-has-[[data-slot=feedback-note]:focus-visible]/feedback:ring-(--feedback-tint) group-has-[[data-slot=feedback-note]:focus-visible]/feedback:[clip-path:inset(-3px_-3px_0_-3px)]";
 
 // Every class that differs between the card and the inline bar sits here, side
 // by side, so a change to one layout is made next to the other.
@@ -335,11 +369,12 @@ const layouts = {
   // which its line height pushes about 5px below the 8px padding. On one line
   // the bar is a pill; once its choices wrap under the title, or the note
   // opens, it takes the card's corners. Open, it is at least 288px wide, so a
-  // short title can't squeeze the note and its buttons.
+  // short title can't squeeze the note and its buttons. Open with no note,
+  // the footer keeps 8px below the choices, as the bar's own padding did.
   root: {
-    card: "max-w-84 flex-col gap-2 rounded-xl px-3 pt-2 pb-3 shadow-xs data-[state=sent]:justify-center",
+    card: "max-w-84 flex-col gap-2 rounded-xl px-3 pt-2 pb-3 data-[state=sent]:justify-center",
     inline:
-      "w-fit flex-row flex-wrap items-center rounded-4xl py-2 shadow-sm shadow-black/5 dark:shadow-black/40 data-[expanded=true]:min-w-[min(100%,18rem)] data-[expanded=true]:rounded-xl data-[expanded=true]:pb-0 data-[wrapped=true]:rounded-xl",
+      "w-fit flex-row flex-wrap items-center rounded-4xl py-2 data-[expanded=true]:min-w-[min(100%,18rem)] data-[expanded=true]:rounded-xl data-[expanded=true]:pb-0 data-[wrapped=true]:rounded-xl",
   },
   title: { card: "", inline: "min-w-0 grow py-0.5 ps-4 pe-1" },
   choices: {
@@ -354,6 +389,9 @@ const layouts = {
     inline:
       "size-8 rounded-full after:absolute after:-inset-x-px after:-inset-y-1.5 first:after:-start-1.5 last:after:-end-1.5",
   },
+  // In the card a pick's edge replaces the lines around it instead of doubling
+  // them.
+  pick: { card: "-inset-px", inline: "inset-0" },
   // The card lists options as rows. The bar wraps them as chips on a line of
   // their own; unlike the note, they widen the bar up to its container.
   options: {
@@ -364,24 +402,25 @@ const layouts = {
   // is 44px itself. Chip rows sit 44px apart, so a 36px chip's ::after reaches
   // 44px without overlapping the row below.
   option: {
-    card: "min-h-11 gap-2.5 border-t border-border px-3 py-2.5 first:rounded-t-[inherit] first:border-t-0 last:rounded-b-[inherit] not-has-checked:hover:bg-foreground/3 has-checked:bg-foreground/5 has-focus-visible:ring-inset",
+    card: "min-h-11 gap-2.5 border-t border-border px-3 py-2.5 first:rounded-t-[inherit] first:border-t-0 last:rounded-b-[inherit] not-has-checked:hover:bg-foreground/3 has-focus-visible:ring-inset",
     inline:
-      "min-h-9 max-w-full rounded-full border border-input px-3 py-1.5 after:absolute after:-inset-x-0.75 after:-inset-y-1 after:rounded-full not-has-checked:hover:bg-foreground/5 has-checked:border-transparent has-checked:bg-foreground/10",
+      "min-h-9 max-w-full rounded-full border border-input px-3 py-1.5 after:absolute after:-inset-x-0.75 after:-inset-y-1 after:rounded-full not-has-checked:hover:bg-foreground/5",
   },
   noteField: { card: "-mt-2", inline: "w-0 min-w-full pt-2 pb-2.5" },
   note: {
-    card: "rounded-t-none border-t-0 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:[clip-path:inset(0_-3px_-3px_-3px)]",
+    card: "rounded-t-none border-t-0 shadow-xs focus-visible:ring-3 focus-visible:ring-(--feedback-tint) focus-visible:[clip-path:inset(0_-3px_-3px_-3px)]",
     inline:
-      "mx-2 w-auto rounded-lg focus-visible:ring-3 focus-visible:ring-ring/50",
+      "mx-2 w-auto rounded-sm shadow-xs focus-visible:ring-3 focus-visible:ring-(--feedback-tint)",
   },
   error: {
     card: "",
-    inline: "w-0 min-w-full pb-2.5 [&>:first-child]:ms-4 [&>:last-child]:me-4",
+    inline:
+      "w-0 min-w-full pb-2.5 group-data-[note=closed]/feedback:pt-2 [&>:first-child]:ms-4 [&>:last-child]:me-4",
   },
   footer: {
     card: "-mx-3 mt-0.5 -mb-3 bg-muted/60 px-3 py-2.5",
     inline:
-      "w-0 min-w-full border-t bg-muted/50 py-2.5 [&>:first-child]:ms-2.5 [&>:last-child]:me-2.5",
+      "w-0 min-w-full border-t bg-muted/50 py-2.5 group-data-[note=closed]/feedback:[:not([data-slot=feedback-error])+&]:mt-2 [&>:first-child]:ms-2.5 [&>:last-child]:me-2.5",
   },
   send: { card: "px-3.5", inline: "" },
   thanks: {
@@ -766,7 +805,10 @@ function Feedback({
           if (ref) ref.current = node;
         }}
         className={cn(
-          "group/feedback relative flex w-full bg-card text-sm text-card-foreground ring-1 ring-foreground/8",
+          // One surface for both layouts: a hairline edge and a low contact
+          // shadow. On dark cards the top edge catches a little light.
+          "group/feedback relative flex w-full bg-card text-sm text-card-foreground shadow-sm ring-1 shadow-black/5 ring-foreground/8 dark:inset-shadow-2xs dark:shadow-black/40 dark:inset-shadow-foreground/5",
+          colors,
           layouts.root[variant],
           hostIsSquare() && "[--radius:0px]",
           className,
@@ -886,6 +928,7 @@ function ChoiceGroup({
   className,
   children,
   onKeyDown,
+  onPointerDown,
   ...props
 }: ChoiceGroupProps) {
   const root = usePart("choices");
@@ -901,6 +944,42 @@ function ChoiceGroup({
   // send, so an arrow only moves the pick and Enter or Space sends it.
   const arrowed = React.useRef(false);
   const group = React.useRef<HTMLDivElement>(null);
+
+  // A pick changed with the pointer slides its tint over from the old choice,
+  // starting wherever that tint is now, so quick re-picks never jump. Keyboard
+  // picks repeat faster than a slide can finish, so they change at once.
+  const pointer = React.useRef(false);
+  const tint = React.useRef<HTMLElement | null>(null);
+  const picked = root ? root.value : (value ?? uncontrolled[0] ?? null);
+  useIsomorphicLayoutEffect(() => {
+    const from = tint.current;
+    const to =
+      group.current?.querySelector<HTMLElement>(
+        '[data-checked="true"] > [data-slot="feedback-pick"]',
+      ) ?? null;
+    tint.current = to;
+    if (!from?.isConnected || from === to) return;
+    const start = from.getBoundingClientRect();
+    // A slide left running would show again if this choice is picked back.
+    for (const running of from.getAnimations?.() ?? []) running.cancel();
+    if (
+      !to ||
+      !pointer.current ||
+      typeof to.animate !== "function" ||
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const end = to.getBoundingClientRect();
+    to.animate(
+      {
+        transform: [
+          `translate(${start.x - end.x}px, ${start.y - end.y}px)`,
+          "translate(0, 0)",
+        ],
+      },
+      { duration: 200, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
+    );
+  }, [picked]);
 
   // Alone in a form, the pick lives in state, so a form reset must clear it.
   React.useEffect(() => {
@@ -990,11 +1069,17 @@ function ChoiceGroup({
         // zoom on touch screens.
         className={cn(
           "touch-manipulation aria-disabled:opacity-60",
+          !root && colors,
           layouts[kind][variant],
           className,
         )}
+        onPointerDown={(event) => {
+          notify(onPointerDown, event);
+          pointer.current = true;
+        }}
         onKeyDown={(event) => {
           notify(onKeyDown, event);
+          pointer.current = false;
           // Inside a Feedback, Enter belongs to the widget, never to a host's
           // form around it.
           if (root && event.key === "Enter") event.preventDefault();
@@ -1183,7 +1268,7 @@ function FeedbackOption({
       data-slot="feedback-option"
       data-checked={checked}
       className={cn(
-        "group/choice relative flex cursor-pointer items-center text-start text-[0.8125rem] leading-5 text-foreground/80 select-none [-webkit-tap-highlight-color:transparent] hover:text-foreground has-checked:text-foreground has-disabled:cursor-default has-focus-visible:z-10 has-focus-visible:ring-2 has-focus-visible:ring-ring",
+        "group/choice relative flex cursor-pointer items-center text-start text-[0.8125rem] leading-5 text-foreground/80 select-none [-webkit-tap-highlight-color:transparent] hover:text-foreground has-checked:z-1 has-checked:text-foreground has-disabled:cursor-default has-focus-visible:z-10 has-focus-visible:ring-2 has-focus-visible:ring-(--feedback-focus)",
         layouts.option[choices.variant],
         forcedColors,
         className,
@@ -1202,11 +1287,12 @@ function FeedbackOption({
         onChange={() => choices.select(value)}
         className="sr-only"
       />
+      <span aria-hidden="true" className={cn(pick, "-inset-px")} />
       {choices.variant === "card" ? (
         <span
           aria-hidden="true"
           className={cn(
-            "flex size-4 shrink-0 items-center justify-center border border-input bg-card shadow-xs group-has-checked/choice:border-foreground dark:bg-background",
+            "relative flex size-4 shrink-0 items-center justify-center border border-input bg-card shadow-xs group-has-checked/choice:border-foreground dark:bg-background",
             choices.multiple
               ? "rounded-sm group-has-checked/choice:bg-foreground group-has-checked/choice:text-background dark:group-has-checked/choice:bg-foreground"
               : "rounded-full",
@@ -1227,7 +1313,7 @@ function FeedbackOption({
           )}
         </span>
       ) : null}
-      <span className="min-w-0 [overflow-wrap:anywhere]">
+      <span className="relative min-w-0 [overflow-wrap:anywhere]">
         {children ?? label}
       </span>
     </label>
@@ -1280,7 +1366,9 @@ function FeedbackChoice({
     typeof value === "number" &&
     typeof first === "number" &&
     value <= first;
-  const glyph = children ?? builtIn?.glyph;
+  const glyph =
+    children ??
+    (filled ? (builtIn?.filledGlyph ?? builtIn?.glyph) : builtIn?.glyph);
 
   return (
     <label
@@ -1288,7 +1376,7 @@ function FeedbackChoice({
       data-checked={checked}
       data-filled={filled || undefined}
       className={cn(
-        "group/choice relative flex cursor-pointer items-center justify-center text-muted-foreground select-none [-webkit-tap-highlight-color:transparent] hover:text-foreground not-has-checked:hover:bg-foreground/5 has-checked:bg-foreground/10 has-checked:text-foreground has-disabled:cursor-default has-focus-visible:z-10 has-focus-visible:ring-2 has-focus-visible:ring-ring data-filled:text-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.75] data-filled:[&>span_svg]:fill-current",
+        "group/choice relative flex cursor-pointer items-center justify-center text-muted-foreground select-none [-webkit-tap-highlight-color:transparent] hover:text-foreground not-has-checked:hover:bg-foreground/5 has-checked:z-1 has-checked:text-foreground has-disabled:cursor-default has-focus-visible:z-10 has-focus-visible:ring-2 has-focus-visible:ring-(--feedback-focus) data-filled:text-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.75] data-filled:[&>span_svg]:fill-current",
         layouts.choice[choices.variant],
         forcedColors,
         className,
@@ -1307,6 +1395,11 @@ function FeedbackChoice({
         onChange={() => choices.select(value)}
         className="sr-only"
       />
+      <span
+        aria-hidden="true"
+        data-slot="feedback-pick"
+        className={cn(pick, layouts.pick[choices.variant])}
+      />
       {choices.spinning && checked ? (
         <IconPlaceholder
           lucide="LoaderCircleIcon"
@@ -1315,7 +1408,7 @@ function FeedbackChoice({
           phosphor="SpinnerGapIcon"
           remixicon="RiLoader4Line"
           aria-hidden="true"
-          className="animate-spin motion-reduce:animate-none"
+          className="relative animate-spin motion-reduce:animate-none"
         />
       ) : (
         <span
@@ -1323,7 +1416,7 @@ function FeedbackChoice({
           // Only the glyph shrinks on press: the card's choices share
           // borders, so scaling the whole choice would pull its edges apart.
           className={cn(
-            "pointer-events-none flex items-center justify-center transition-transform duration-120 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
+            "pointer-events-none relative flex items-center justify-center transition-transform duration-120 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
             choices.pressable && "group-active/choice:scale-90",
             typeof glyph === "string" &&
               (EMOJI.test(glyph)
@@ -1402,7 +1495,7 @@ function FeedbackNote({
         // two on screen as focus moves on. The border and padding are set here
         // because some host Textareas have none.
         className={cn(
-          "h-24 min-h-0 resize-none field-sizing-fixed border border-input bg-card px-2.5 py-2 shadow-none transition-none read-only:opacity-60 focus-visible:border-ring dark:bg-background",
+          "h-24 min-h-0 resize-none field-sizing-fixed border border-input bg-card px-2.5 py-2 shadow-none transition-none read-only:opacity-60 focus-visible:border-(--feedback-focus) dark:bg-background",
           layouts.note[context.variant],
           className,
         )}
@@ -1523,7 +1616,7 @@ function FeedbackCancel({
       }}
       className={cn(
         footerTarget,
-        "text-muted-foreground transition-[opacity,transform] hover:text-foreground not-aria-disabled:active:scale-[0.97] aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-disabled:hover:text-muted-foreground dark:aria-disabled:hover:bg-transparent",
+        "text-muted-foreground transition-[opacity,transform] hover:bg-foreground/5 hover:text-foreground dark:hover:bg-foreground/5 not-aria-disabled:active:scale-[0.97] aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-disabled:hover:text-muted-foreground dark:aria-disabled:hover:bg-transparent",
         className,
       )}
       {...props}
@@ -1578,8 +1671,8 @@ function FeedbackSend({
       }}
       className={cn(
         // Only opacity and the press scale ease, so a keyboard focus ring
-        // appears at once.
-        "grid shadow-xs transition-[opacity,transform] not-aria-disabled:active:scale-[0.97] aria-disabled:opacity-70",
+        // appears at once. No shadow here: it would replace the host button's.
+        "grid transition-[opacity,transform] not-aria-disabled:active:scale-[0.97] aria-disabled:opacity-70",
         footerTarget,
         layouts.send[context.variant],
         className,
@@ -1636,8 +1729,10 @@ function FeedbackThanks({
       data-slot="feedback-thanks"
       role="status"
       tabIndex={-1}
+      // This element was the hidden live region a moment ago, so it must not
+      // ease between the two: only its entrance runs.
       className={cn(
-        "flex items-center text-sm leading-5 font-medium text-balance outline-none [overflow-wrap:anywhere]",
+        "flex items-center text-sm leading-5 font-medium text-balance transition-none outline-none [overflow-wrap:anywhere]",
         enterMotion,
         "slide-in-from-bottom-1 motion-reduce:slide-in-from-bottom-0",
         layouts.thanks[context.variant],
@@ -1648,8 +1743,9 @@ function FeedbackThanks({
       <span
         aria-hidden="true"
         className={cn(
-          // Hosts that define --success get their own green.
-          "flex shrink-0 items-center justify-center rounded-full bg-[color-mix(in_oklab,var(--success,oklch(0.55_0.14_155))_14%,transparent)] text-[var(--success,oklch(0.55_0.14_155))] dark:text-[var(--success,oklch(0.77_0.13_155))]",
+          // Hosts that define --success and --success-foreground get their
+          // own pair.
+          "flex shrink-0 items-center justify-center rounded-full bg-[var(--success,oklch(0.55_0.14_155))] text-[var(--success-foreground,var(--card))] transition-[scale] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none dark:bg-[var(--success,oklch(0.77_0.13_155))] forced-colors:text-[color:CanvasText] starting:scale-90 motion-reduce:starting:scale-100",
           layouts.thanksBadge[context.variant],
         )}
       >

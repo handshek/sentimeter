@@ -502,9 +502,7 @@ export function inspectWidgetDesign(
         primaryPick ||= classTokens(values.join(" ")).some(
           ({ variants, utility }) =>
             variants.some((variant) => /checked/.test(variant)) &&
-            /^(?:bg|text|border|ring|fill|stroke)-primary(?:\/|$|-)/.test(
-              utility,
-            ),
+            /^(?:bg|text|border|ring|fill|stroke)-primary(?:$|-)/.test(utility),
         );
       }
       ts.forEachChild(child, collect);
@@ -514,7 +512,7 @@ export function inspectWidgetDesign(
       report(
         element,
         "widget/face-pick",
-        "Show a picked choice with a neutral tint such as has-checked:bg-foreground/10, not the primary color.",
+        "Show a picked choice with a light primary tint such as bg-primary/18, not the solid primary color.",
       );
   }
 

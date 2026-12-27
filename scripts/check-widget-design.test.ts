@@ -213,14 +213,14 @@ describe("widget design guard", () => {
   test.each([
     '<div data-slot="feedback-choice" className="has-checked:bg-primary has-checked:text-primary-foreground" />',
     '<div data-slot="thumb-face" className="text-muted-foreground"><span className="group-has-checked/face:text-primary" /></div>',
-  ])("rejects a primary-colored face pick: %s", (source) => {
+  ])("rejects a solid primary face pick: %s", (source) => {
     expect(rules(source)).toEqual(["widget/face-pick"]);
   });
 
-  test("accepts a neutral face pick and primary on other parts", () => {
+  test("accepts a tinted face pick and primary on other parts", () => {
     expect(
       rules(
-        '<div data-slot="feedback-choice" className="has-checked:bg-foreground/10 has-checked:text-foreground has-focus-visible:ring-ring" />',
+        '<div data-slot="feedback-choice" className="has-checked:bg-primary/18 has-checked:text-foreground has-focus-visible:ring-ring" />',
       ),
     ).toEqual([]);
     expect(

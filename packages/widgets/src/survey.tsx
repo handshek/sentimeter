@@ -364,7 +364,7 @@ function Survey({
         }}
         // The same surface and 12px edge as the feedback card.
         className={cn(
-          "relative flex w-full max-w-84 flex-col gap-2 rounded-xl bg-card px-3 pt-2 pb-3 text-sm text-card-foreground shadow-xs ring-1 ring-foreground/8 data-[state=sent]:justify-center",
+          "relative flex w-full max-w-84 flex-col gap-2 rounded-xl bg-card px-3 pt-2 pb-3 text-sm text-card-foreground shadow-sm ring-1 shadow-black/5 ring-foreground/8 data-[state=sent]:justify-center dark:inset-shadow-2xs dark:shadow-black/40 dark:inset-shadow-foreground/5",
           // Square like the feedback card when the host's Button is square.
           /(^|\s)rounded-none(\s|$)/.test(buttonVariants()) && "[--radius:0px]",
           className,
@@ -446,7 +446,7 @@ function SurveyIntro({
           type="button"
           size="sm"
           onClick={() => survey.start()}
-          className="px-3.5 shadow-xs transition-transform active:scale-[0.97]"
+          className="px-3.5 transition-transform active:scale-[0.97]"
         >
           {startLabel}
         </Button>
@@ -515,7 +515,7 @@ function SurveyStep({
       inert={shown && survey.status !== "open"}
       tabIndex={-1}
       className={cn(
-        "max-w-none rounded-none bg-transparent p-0 shadow-none ring-0 outline-none",
+        "max-w-none rounded-none bg-transparent p-0 shadow-none ring-0 outline-none dark:inset-shadow-none",
         survey.moved && enterMotion,
         !shown && "hidden",
         className,
@@ -648,7 +648,7 @@ function SurveyFooter({
           onClick={() => survey.next()}
           // Only opacity and the press scale ease, so a keyboard focus ring
           // appears at once.
-          className="grid px-3.5 shadow-xs transition-[opacity,transform] not-aria-disabled:active:scale-[0.97] aria-disabled:opacity-70"
+          className="grid px-3.5 transition-[opacity,transform] not-aria-disabled:active:scale-[0.97] aria-disabled:opacity-70"
         >
           <span data-active={label === "idle"} className={cellClass}>
             {last ? finishLabel : nextLabel}
@@ -703,8 +703,10 @@ function SurveyThanks({
       data-slot="survey-thanks"
       role="status"
       tabIndex={-1}
+      // This element was the hidden live region a moment ago, so it must not
+      // ease between the two: only its entrance runs.
       className={cn(
-        "flex min-w-0 flex-col outline-none",
+        "flex min-w-0 flex-col transition-none outline-none",
         enterMotion,
         "slide-in-from-bottom-1 motion-reduce:slide-in-from-bottom-0",
         children === undefined &&
@@ -717,8 +719,9 @@ function SurveyThanks({
         <>
           <span
             aria-hidden="true"
-            // Hosts that define --success get their own green.
-            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_oklab,var(--success,oklch(0.55_0.14_155))_14%,transparent)] text-[var(--success,oklch(0.55_0.14_155))] dark:text-[var(--success,oklch(0.77_0.13_155))] [&_svg]:size-4"
+            // Hosts that define --success and --success-foreground get their
+            // own pair.
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--success,oklch(0.55_0.14_155))] text-[var(--success-foreground,var(--card))] transition-[scale] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none dark:bg-[var(--success,oklch(0.77_0.13_155))] forced-colors:text-[color:CanvasText] starting:scale-90 motion-reduce:starting:scale-100 [&_svg]:size-4"
           >
             <IconPlaceholder
               lucide="CheckIcon"
