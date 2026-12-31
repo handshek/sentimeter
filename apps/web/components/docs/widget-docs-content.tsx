@@ -129,7 +129,12 @@ function PreviewPanel({
           </Button>
         </div>
       </div>
-      <TabsContent value="preview" className="m-0">
+      <TabsContent
+        value="preview"
+        forceMount
+        hidden={tab !== "preview"}
+        className="m-0"
+      >
         <div className="bg-muted/40">{children(reset)}</div>
       </TabsContent>
       <TabsContent value="code" className="m-0">

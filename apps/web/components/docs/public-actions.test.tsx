@@ -6,6 +6,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
+import { BlockPreview } from "./block-preview";
 import { CodeBlock } from "./code-block";
 import { CopyButton } from "./copy-button";
 import { WidgetDemo } from "./widget-demo";
@@ -257,24 +258,78 @@ test("variant switch moves with arrow keys, keeps one tab stop, and changes the 
   expect(preview.textContent).toContain('variant="inline"');
 });
 
-test("toolbar Reset clears the preview and brings it back from the Code tab", () => {
+test("switching from Preview to Code and back preserves the rating and its note", () => {
   render(<WidgetDocsContent widget={emojiDoc} installCommands={null} />);
-  const [preview] = screen.getAllByRole("group", {
-    name: "Emoji Feedback example",
+  const panel = within(screen.getByRole("region", { name: "Live Preview" }));
+  expect(panel.queryByText("Component Example code")).toBeNull();
+  fireEvent.click(panel.getByRole("radio", { name: "Bad" }));
+  fireEvent.change(panel.getByRole("textbox", { name: "Note" }), {
+    target: { value: "The page was hard to navigate." },
   });
-  const bad = within(preview!).getByRole("radio", { name: "Bad" });
-  fireEvent.click(bad);
-  expect((bad as HTMLInputElement).checked).toBe(true);
-  const [mainCode] = screen.getAllByRole("tab", { name: "Code" });
-  fireEvent.mouseDown(mainCode!, { button: 0 });
-  const [mainReset] = screen.getAllByRole("button", { name: "Reset" });
-  fireEvent.click(mainReset!);
-  const [mainPreview] = screen.getAllByRole("tab", { name: "Preview" });
-  expect(mainPreview!.getAttribute("aria-selected")).toBe("true");
-  const fresh = within(
-    screen.getAllByRole("group", { name: "Emoji Feedback example" })[0]!,
-  ).getByRole("radio", { name: "Bad" }) as HTMLInputElement;
-  expect(fresh.checked).toBe(false);
+
+  fireEvent.mouseDown(panel.getByRole("tab", { name: "Code" }), { button: 0 });
+  expect(panel.getByRole("tabpanel", { name: "Code" })).toBeTruthy();
+  expect(panel.queryByRole("textbox", { name: "Note" })).toBeNull();
+  expect(panel.queryByRole("radio", { name: "Bad" })).toBeNull();
+  fireEvent.mouseDown(panel.getByRole("tab", { name: "Preview" }), {
+    button: 0,
+  });
+
+  expect(panel.getByRole("radio", { name: "Bad", checked: true })).toBeTruthy();
+  expect(
+    (panel.getByRole("textbox", { name: "Note" }) as HTMLTextAreaElement).value,
+  ).toBe("The page was hard to navigate.");
+});
+
+test("switching the pattern preview to Code and back keeps the same frame until reload", () => {
+  const consoleError = console.error;
+  console.error = () => {};
+  try {
+    render(
+      <BlockPreview
+        slug="report-problem"
+        title="Report a problem"
+        installCommand={null}
+        usage="<ReportProblem />"
+      />,
+    );
+    const frame = screen.getByTitle("Report a problem preview");
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Code" }), {
+      button: 0,
+    });
+    expect(screen.getByRole("tabpanel", { name: "Code" })).toBeTruthy();
+    expect(screen.queryByRole("tabpanel", { name: "Preview" })).toBeNull();
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Preview" }), {
+      button: 0,
+    });
+    expect(screen.getByTitle("Report a problem preview") === frame).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Reload example" }));
+    expect(screen.getByTitle("Report a problem preview") === frame).toBe(false);
+  } finally {
+    console.error = consoleError;
+  }
+});
+
+test("toolbar Reset clears the rating and note and returns focus to the preview", () => {
+  render(<WidgetDocsContent widget={emojiDoc} installCommands={null} />);
+  const panel = within(screen.getByRole("region", { name: "Live Preview" }));
+  fireEvent.click(panel.getByRole("radio", { name: "Bad" }));
+  fireEvent.change(panel.getByRole("textbox", { name: "Note" }), {
+    target: { value: "A draft to discard." },
+  });
+  fireEvent.mouseDown(panel.getByRole("tab", { name: "Code" }), { button: 0 });
+  fireEvent.click(panel.getByRole("button", { name: "Reset" }));
+
+  const preview = within(panel.getByRole("tabpanel", { name: "Preview" }));
+  expect(preview.queryByRole("radio", { checked: true })).toBeNull();
+  expect(
+    document.activeElement === preview.getByRole("radio", { name: "Awful" }),
+  ).toBe(true);
+  fireEvent.click(preview.getByRole("radio", { name: "Bad" }));
+  expect(
+    (preview.getByRole("textbox", { name: "Note" }) as HTMLTextAreaElement)
+      .value,
+  ).toBe("");
 });
 
 test("an example renders its code live and prints the same code", () => {

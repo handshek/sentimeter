@@ -28,3 +28,15 @@ test("with install commands live, Getting Started shows the install and namespac
   expect(markdown).toContain(REGISTRY_URL);
   expect(markdown).toContain("with this namespace");
 });
+
+test("the backend example keeps the face picker, optional note and Send", () => {
+  const markdown = getGettingStartedMarkdown({});
+  const backend = markdown.split("## 3. Connect your backend")[1]!;
+  expect(backend).toContain("<Feedback onSubmit={saveFeedback}>");
+  expect(backend).toContain("<FeedbackFaces />");
+  expect(backend).toContain("<FeedbackNote ");
+  expect(backend).toContain("<FeedbackSend />");
+  expect(markdown).toContain(
+    "Pick any face, add an optional note, then click Send.",
+  );
+});
