@@ -86,4 +86,9 @@ test("the components come first in one row, then the patterns by group", () => {
   const link = screen.getByRole("link", { name: "Toast Feedback" });
   expect(link.getAttribute("href")).toBe("/components/toast-feedback");
   expect(screen.getAllByRole("link")).toHaveLength(15);
+  expect(
+    components
+      .getByRole("link", { name: "Emoji Feedback" })
+      .getAttribute("href"),
+  ).toBe("/components/emoji-feedback");
 });
