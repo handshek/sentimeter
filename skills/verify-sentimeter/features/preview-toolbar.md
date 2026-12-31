@@ -1,44 +1,40 @@
 # Preview toolbar
 
-Above each component page's live preview, a toolbar lets a user switch between
-the preview and its code, flip the layout between the stacked card and the
-inline bar, narrow the frame to phone width, and reset the widget. The code
-follows the chosen layout. Each example below the preview has a smaller
-toolbar with only its Preview/Code tabs and Reset.
+Each component page has one shared preview in `region "Live Preview"`. Its toolbar switches between Preview and Code, selects an example, and resets the widget. Card/Inline controls appear for the default example when inline is supported. The Code tab shows the selected example’s source. Switching tabs keeps a typed note.
 
 ## Sub-features
 
-- `preview-layout`: radiogroup "Layout" with radios "Stacked" and "Inline". Rating widgets only (emoji, thumbs, stars, NPS); the default is "Stacked", except Like / Dislike, which opens on "Inline". Arrow keys move the choice.
-- `preview-phone`: toggle button "Phone width" (`[pressed]` when on) shows the widget in a phone-sized column with side borders.
-- `preview-code`: tab "Code" in tablist "Component Example" shows tabpanel "Code" with a "Copy code" button and the source. A non-default layout appears as a prop (`layout="inline"`); the default is left out.
-- `preview-reset`: "Reset" remounts the widget and returns to the Preview tab. It keeps the layout and phone width.
-- `preview-examples`: each example in region "Examples" has a tablist named after its heading (for example "Hearts instead of stars") with its own Preview and Code tabs, plus a Reset.
+- `preview-example`: a shadcn combobox named "Example" selects "Default example" or a catalog example title, such as "Show why a send failed" or "Ask why only after a low pick". Example URLs use the `#example-…` anchor (for example `/components/emoji-feedback#example-error`). Switching examples resets the draft.
+- `preview-layout`: for the default example when inline is supported, radiogroup "Variant" has radios "Card" and "Inline". The selection updates the preview and Code together.
+- `preview-phone`: toggle button "Phone width" (`[pressed]` when on) shows the preview in a phone-width column when the viewport is wide enough.
+- `preview-code`: tab "Code" shows tabpanel "Code" with "Copy code" and the current draft source. Changing the example or variant updates the code.
+- `preview-reset`: "Reset" resets the current draft and returns to Preview. After a successful send, "View payload" exposes the submitted payload.
+- `preview-installation`: Installation is the next section after the shared preview.
 
 ## How to get to it (user POV)
 
-- On any `/components/<slug>` page, the toolbar sits at the top of `region "Live Preview"`.
-- Feedback Form and Survey show the toolbar without "Layout".
+- On any `/components/<slug>` page, the shared preview and toolbar are at the top of `region "Live Preview"`.
+- Example choices come from that component's catalog. There is no repeated `region "Examples"`.
+- Only Emoji Feedback, Like / Dislike and Star Rating have an Inline variant.
 
 ## Driving it with sv
 
 Preconditions:
 
-- `$SV doctor` passes, and you have run `$SV open /components/star-rating`.
+- `$SV doctor` passes, and you have run `$SV open /components/emoji-feedback`.
 - Set `P=(--within-role region --within-name "Live Preview")`.
 
-- **Read the toolbar.** `$SV snapshot "${P[@]}" --out preview/01-default.aria.txt` shows `tab "Preview" [selected]`, `tab "Code"`, `radio "Stacked" [checked]`, `radio "Inline"`, `button "Phone width"` and `button "Reset"`. Take `$SV screenshot --role region --name "Live Preview" --out preview/01-stacked.png`.
-- **Change layout.** `$SV click --role radio --name "Inline" "${P[@]}"`. The snapshot shows `radio "Inline" [checked, focused]`, and `$SV screenshot --role region --name "Live Preview" --out preview/02-inline.png` shows the one-line bar. `$SV press ArrowLeft` moves the choice back to `radio "Stacked" [checked, focused]`; click "Inline" again to continue.
-- **Phone width.** `$SV click --role button --name "Phone width" "${P[@]}"`. The snapshot shows `button "Phone width" [pressed, focused]`, and `$SV screenshot --role region --name "Live Preview" --out preview/03-phone.png` shows the widget in a narrower bordered column. Click again to turn it off.
-- **Code tab.** `$SV click --role tab --name "Code" "${P[@]}"`. The snapshot shows `tab "Code" [selected, focused]` and `tabpanel "Code"` with `button "Copy code"` and `<StarRating layout="inline" />`, split across lines. Then `$SV click --role radio --name "Stacked" "${P[@]}"`, and `$SV snapshot "${P[@]}" | grep -c '"inline"'` prints `0`: the code is now `<StarRating />`.
-- **Copy code.** `$SV click --role button --name "Copy code" "${P[@]}"`, then snapshot at once. It shows `button "Copied"` and a `status` reading "code copied to clipboard.".
-- **Reset.** `$SV click --role radio --name "Inline" "${P[@]}"`, `$SV click --role tab --name "Preview" "${P[@]}"`, `$SV click --role button --name "Rate 2 stars" "${P[@]}"`, then `$SV click --role button --name "Reset" "${P[@]}"`. The snapshot shows no star pressed, no textbox, `"Rate 1 star" [focused]`, and `radio "Inline" [checked]` still. Reset from the Code tab also switches back to `tab "Preview" [selected]`.
-- **Example code.** `$SV click --role tab --name "Code" --within-role tablist --within-name "Hearts instead of stars"`. The example's tabpanel shows `glyph={{ glyph: "heart", … }}` in the code, and the main preview is unchanged.
-- **Proof.** Save before and after snapshots of `region "Live Preview"`, the screenshots, then run `$SV net-check`.
+- **Read the toolbar.** `$SV snapshot "${P[@]}" --out preview/01-default.aria.txt` shows the Preview and Code tabs, combobox "Example" with "Default example", any supported Variant radios, "Phone width" when available, and "Reset". Take `$SV screenshot --role region --name "Live Preview" --out preview/01-default.png`.
+- **Select an example.** Run `$SV click --role combobox --name "Example" "${P[@]}"`, then `$SV click --role option --name "Show why a send failed"` outside that scope. The selected example is active in the shared preview. Its URL is `/components/emoji-feedback#example-error`. Selecting another example resets the draft.
+- **Change variant.** Select "Default example". On a page with inline support, use `$SV click --role radio --name "Inline" "${P[@]}"`. Snapshot shows `radio "Inline" [checked]`; Code reflects the same variant. Choose "Card" to return.
+- **Code tab.** `$SV click --role tab --name "Code" "${P[@]}"` shows `tabpanel "Code"` with "Copy code" and source matching the selected example and variant. Copy code, then snapshot: it shows `button "Copied"` and a status confirming the copy.
+- **Reset.** Return to Preview, choose a reaction, send it and open "View payload". Check the JSON, then click "Reset". The draft returns to its initial state and the payload disappears.
+- **Phone width.** When the viewport is wide enough, click `button "Phone width"`; snapshot shows `[pressed]` and the preview narrows. It is absent when the viewport is too narrow.
+- **Proof.** Save before and after snapshots of `region "Live Preview"`, screenshots, then run `$SV net-check`.
 
 ## Gotchas
 
-- "Phone width" is hidden below a 640 px window. After `$SV resize 400 900` it leaves the accessibility tree; `$SV resize 1280 900` (the launch size) brings it back.
-- Changing the layout remounts the widget and drops its state. Set the toolbar first, then interact.
-- Reset does not restore the layout or phone width. Set them back by hand.
-- The Usage section below repeats the preview's code in tab "Local example", so its code also follows the layout. Scope Code-tab checks to `region "Live Preview"` to avoid reading it by mistake.
-- `snapshot` needs a unique scope. `region "Live Preview"` is unique; `group "Star Rating example"` repeats once per example.
+- Example selection resets widget state. Choose the example before interacting.
+- Variant is available only on the default example and only when inline is supported.
+- Preview and Code share a single draft. Scope checks to `region "Live Preview"`.
+- `snapshot` needs a unique scope; `region "Live Preview"` is unique.

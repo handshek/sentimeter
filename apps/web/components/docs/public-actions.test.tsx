@@ -33,6 +33,7 @@ const emojiDoc = widgetDocs.find((doc) => doc.slug === "emoji-feedback")!;
 
 afterEach(() => {
   cleanup();
+  window.history.replaceState(null, "", "/");
   if (originalClipboard) {
     Object.defineProperty(navigator, "clipboard", originalClipboard);
   } else {
@@ -332,9 +333,25 @@ test("toolbar Reset clears the rating and note and returns focus to the preview"
   ).toBe("");
 });
 
-test("an example renders its code live and prints the same code", () => {
+function chooseExample(title: string) {
+  const picker = screen.getByRole("combobox", { name: "Example" });
+  fireEvent.keyDown(picker, { key: "Enter" });
+  fireEvent.click(screen.getByRole("option", { name: title }));
+}
+
+test("one preview switches examples, keeps the code in sync and links to the choice", () => {
   render(<WidgetDocsContent widget={emojiDoc} installCommands={null} />);
-  const example = document.getElementById("example-negative")!;
+  const example = screen.getByRole("region", { name: "Live Preview" });
+  expect(example.nextElementSibling?.querySelector("h2")?.textContent).toBe(
+    "Installation",
+  );
+  fireEvent.click(within(example).getByRole("radio", { name: "Inline" }));
+  chooseExample("Ask why only after a low pick");
+  expect(window.location.hash).toBe("#example-negative");
+  expect(screen.queryByRole("radio", { name: "Inline" })).toBeNull();
+  expect(
+    screen.getAllByRole("group", { name: "Emoji Feedback example" }),
+  ).toHaveLength(1);
   fireEvent.click(within(example).getByRole("radio", { name: "Great" }));
   expect(within(example).queryByRole("textbox")).toBeNull();
   fireEvent.click(within(example).getByRole("radio", { name: "Awful" }));
@@ -345,6 +362,33 @@ test("an example renders its code live and prints the same code", () => {
   expect(example.textContent).toContain(
     '<FeedbackNote when="negative" placeholder="What went wrong?" />',
   );
+  expect(screen.getByRole("region", { name: "Usage" }).textContent).toContain(
+    'when="negative"',
+  );
+  chooseExample("Default example");
+  expect(example.textContent).toContain('variant="inline"');
+  fireEvent.mouseDown(within(example).getByRole("tab", { name: "Preview" }), {
+    button: 0,
+  });
+  expect(
+    within(example).queryByRole("radio", { checked: true, name: "Awful" }),
+  ).toBeNull();
+});
+
+test("a bookmarked example loads directly and survives a jump to installation", () => {
+  window.history.replaceState(null, "", "#example-negative");
+  render(<WidgetDocsContent widget={emojiDoc} installCommands={null} />);
+  expect(screen.getByRole("combobox", { name: "Example" }).textContent).toBe(
+    "Ask why only after a low pick",
+  );
+  expect(
+    screen.getByRole("radiogroup", { name: "How was checkout?" }),
+  ).toBeTruthy();
+  window.history.replaceState(null, "", "#installation");
+  fireEvent(window, new Event("hashchange"));
+  expect(
+    screen.getByRole("radiogroup", { name: "How was checkout?" }),
+  ).toBeTruthy();
 });
 
 test("every emoji example has a live preview", () => {
@@ -404,7 +448,7 @@ test("Response preview sits under a mock answer and Reset clears a thumbs down",
   expect(document.activeElement).toBe(yes);
 });
 
-test("Toast pages load each example in its own frame and Reset reloads it", () => {
+test("Toast loads only the chosen frame and Reset reloads it", () => {
   const toast = widgetDocs.find((doc) => doc.slug === "toast-feedback")!;
   // test-setup disables frame loading, and happy-dom logs each skipped frame.
   const consoleError = console.error;
@@ -412,17 +456,24 @@ test("Toast pages load each example in its own frame and Reset reloads it", () =
   try {
     render(<WidgetDocsContent widget={toast} installCommands={null} />);
     expect(screen.queryByRole("radio", { name: "Stacked" })).toBeNull();
-    const frames = screen.getAllByTitle("Toast Feedback preview");
-    expect(frames.map((frame) => frame.getAttribute("src"))).toEqual([
+    const frame = () => screen.getByTitle("Toast Feedback preview");
+    expect(frame().getAttribute("src")).toBe(
       "/widget-frame/toast-feedback/preview",
+    );
+    const urls = toast.examples.map(({ title }) => {
+      chooseExample(title);
+      return frame().getAttribute("src");
+    });
+    expect(urls).toEqual([
       "/widget-frame/toast-feedback/fetch",
       "/widget-frame/toast-feedback/no-dead-clicks",
       "/widget-frame/toast-feedback/words",
     ]);
-    const [mainReset] = screen.getAllByRole("button", { name: "Reset" });
-    fireEvent.click(mainReset!);
-    expect(screen.getAllByTitle("Toast Feedback preview")[0]).not.toBe(
-      frames[0],
+    const before = frame();
+    fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+    expect(frame()).not.toBe(before);
+    expect(frame().getAttribute("src")).toBe(
+      "/widget-frame/toast-feedback/words",
     );
   } finally {
     console.error = consoleError;

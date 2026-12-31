@@ -50,15 +50,11 @@ export default async function WidgetDocsPage({
     <DocsPage
       role="main"
       tabIndex={-1}
-      toc={componentToc(
-        widget.primitive?.examples ?? widget.examples,
-        widget.primitive ? "Parts" : "Props",
-      )}
+      toc={componentToc(widget.primitive ? "Parts" : "Props")}
       breadcrumb={{ enabled: false }}
       tableOfContentPopover={{ enabled: false }}
     >
       <header className="docs-header">
-        <p className="ds-eyebrow text-muted-foreground">Components</p>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h1 className="ds-page-title">{widget.name}</h1>
           <CopyButton

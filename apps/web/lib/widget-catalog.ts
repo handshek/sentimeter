@@ -164,7 +164,7 @@ export type WidgetDocConfig = {
     | "ToastFeedback"
     | "SelectionFeedback";
   example: WidgetDemoOptions;
-  /** Variations shown under the preview, each with its exact code. */
+  /** Variations in the preview, each with its exact code. */
   examples: WidgetExample[];
   usageSnippet: string;
   props: WidgetDocRow[];
