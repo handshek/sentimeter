@@ -710,6 +710,26 @@ test("a keyboard pick ends the pointer's slide on the choice it leaves", () => {
   }
 });
 
+test("the selected built-in thumb has a solid fill", () => {
+  render(<Picker picker={<FeedbackThumbs />} sent={[]} />);
+
+  const yes = screen.getByRole("radio", { name: "Yes" });
+  const no = screen.getByRole("radio", { name: "No" });
+  const fill = (choice: HTMLElement) =>
+    choice.closest("label")?.querySelector("svg")?.getAttribute("fill");
+
+  assert.equal(fill(yes), "none");
+  assert.equal(fill(no), "none");
+
+  fireEvent.click(yes);
+  assert.equal(fill(yes), "currentColor");
+  assert.equal(fill(no), "none");
+
+  fireEvent.click(no);
+  assert.equal(fill(yes), "none");
+  assert.equal(fill(no), "currentColor");
+});
+
 test("thumbs down opens a negative note and sends No", async () => {
   const sent: FeedbackSubmission[] = [];
   render(<Picker picker={<FeedbackThumbs />} sent={sent} />);
@@ -781,6 +801,7 @@ test("word glyphs read as labels, while emoji glyphs grow and stay grey until pi
     />,
   );
 
+  fireEvent.click(screen.getByRole("radio", { name: "No" }));
   const word = screen.getByText("Yes").className;
   const emoji = screen.getByText("🍅").className;
   assert.match(word, /\bfont-medium\b/);

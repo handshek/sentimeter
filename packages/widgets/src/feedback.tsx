@@ -150,7 +150,7 @@ function usePart(part: string, config?: NoteConfig) {
 
 type Preset = readonly (FeedbackChoiceData & {
   glyph: React.ReactNode;
-  /** Drawn instead of `glyph` up to the pick. */
+  /** Shown for a selected choice, including every star up to the rating. */
   filledGlyph?: React.ReactNode;
 })[];
 
@@ -259,9 +259,9 @@ const STAR = (
   />
 );
 
-// CSS fill turns a stroked star solid. Phosphor and Remix draw their outlines
-// as filled shapes, so there a picked star needs their solid version. Other
-// libraries ignore `weight`, which is spread because their types lack it.
+// Phosphor and Remix draw their outlines as filled shapes, so picked glyphs
+// need their solid versions. Other libraries ignore `weight`, which is spread
+// because their types lack it.
 const phosphorSolid: object = { weight: "fill" };
 const FILLED_STAR = (
   <IconPlaceholder
@@ -298,6 +298,18 @@ const THUMBS: Preset = [
         aria-hidden="true"
       />
     ),
+    filledGlyph: (
+      <IconPlaceholder
+        lucide="ThumbsUpIcon"
+        tabler="IconThumbUpFilled"
+        hugeicons="ThumbsUpIcon"
+        phosphor="ThumbsUpIcon"
+        remixicon="RiThumbUpFill"
+        aria-hidden="true"
+        fill="currentColor"
+        {...phosphorSolid}
+      />
+    ),
   },
   {
     value: 2,
@@ -311,6 +323,18 @@ const THUMBS: Preset = [
         phosphor="ThumbsDownIcon"
         remixicon="RiThumbDownLine"
         aria-hidden="true"
+      />
+    ),
+    filledGlyph: (
+      <IconPlaceholder
+        lucide="ThumbsDownIcon"
+        tabler="IconThumbDownFilled"
+        hugeicons="ThumbsDownIcon"
+        phosphor="ThumbsDownIcon"
+        remixicon="RiThumbDownFill"
+        aria-hidden="true"
+        fill="currentColor"
+        {...phosphorSolid}
       />
     ),
   },
@@ -1368,7 +1392,8 @@ function FeedbackChoice({
     value <= first;
   const glyph =
     children ??
-    (filled ? (builtIn?.filledGlyph ?? builtIn?.glyph) : builtIn?.glyph);
+    (checked || filled ? builtIn?.filledGlyph : undefined) ??
+    builtIn?.glyph;
 
   return (
     <label
