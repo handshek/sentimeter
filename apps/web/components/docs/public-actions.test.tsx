@@ -348,6 +348,14 @@ test("one preview switches examples, keeps the code in sync and links to the cho
   fireEvent.click(within(example).getByRole("radio", { name: "Inline" }));
   chooseExample("Ask why only after a low pick");
   expect(window.location.hash).toBe("#example-negative");
+  expect(
+    within(example).getByText(/^when="negative" opens the note/),
+  ).toBeTruthy();
+  expect(
+    within(example).getByText(
+      "Examples run locally. Nothing is sent or stored.",
+    ),
+  ).toBeTruthy();
   expect(screen.queryByRole("radio", { name: "Inline" })).toBeNull();
   expect(
     screen.getAllByRole("group", { name: "Emoji Feedback example" }),

@@ -289,10 +289,10 @@ export function WidgetDocsContent({
             <CodeBlock code={code} label="Component Example code" />
           </TabsContent>
         </Tabs>
-        <p className="ds-caption px-1 pt-3 text-muted-foreground">
-          {example && <>{example.description} </>}
-          {localExampleNote}
-        </p>
+        <div className="space-y-1 px-1 pt-3 text-muted-foreground">
+          {example && <p className="ds-body-sm">{example.description}</p>}
+          <p className="ds-caption">{localExampleNote}</p>
+        </div>
       </section>
       <section aria-labelledby="installation" className="docs-section min-w-0">
         <h2 id="installation" className="ds-section-title">

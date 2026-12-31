@@ -7,7 +7,7 @@ export const pretendToSave = () =>
 export function DemoPayload({ payload }: { payload: object }) {
   return (
     <details className="w-full min-w-0 border-t bg-background px-4 text-left">
-      <summary className="ds-caption focus-visible:ds-focus min-h-11 cursor-pointer py-3 text-muted-foreground hover:text-foreground">
+      <summary className="ds-label focus-visible:ds-focus min-h-11 cursor-pointer py-3 text-muted-foreground hover:text-foreground">
         View payload
       </summary>
       <pre
