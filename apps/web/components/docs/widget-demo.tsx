@@ -183,6 +183,10 @@ function WidgetDemoInstance({
   reset: number;
   framed: boolean;
 }) {
+  const { preview } = widget;
+  const anchoredRating =
+    !framed && ["emoji", "thumbs", "star", "nps"].includes(preview);
+  const hasScene = preview === "response" || preview === "selection";
   const [instance, setInstance] = useState(0);
   const [state, setState] = useState<WidgetState>("idle");
   const container = useRef<HTMLDivElement>(null);
@@ -218,14 +222,19 @@ function WidgetDemoInstance({
       role="group"
       aria-label={`${widget.name} example`}
       className={cn(
-        "@container relative flex min-h-64 w-full min-w-0 items-center justify-center",
-        widget.preview === "toast" ? "p-4" : "py-10",
+        "@container relative flex w-full min-w-0 justify-center",
+        anchoredRating ? "items-start py-8 sm:py-10" : "min-h-64 items-center",
+        preview === "toast" && "p-4",
+        !anchoredRating && preview !== "toast" && "py-10",
         framed ? "ds-inset pt-14 pb-8" : "bg-background",
       )}
     >
       <div
         ref={container}
-        className="flex w-full min-w-0 justify-center @sm:px-3 @lg:px-8"
+        className={cn(
+          "flex w-full min-w-0 justify-center @lg:px-8",
+          hasScene ? "px-4 @sm:px-6" : "@sm:px-3",
+        )}
       >
         <DemoWidget
           key={instance}

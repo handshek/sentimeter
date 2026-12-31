@@ -36,11 +36,13 @@ export function BlockPreview({
   installCommand: string | null;
   usage: string;
 }) {
+  const [tab, setTab] = useState("preview");
   const [device, setDevice] = useState<"desktop" | "phone">("desktop");
   const [run, setRun] = useState(0);
   return (
     <Tabs
-      defaultValue="preview"
+      value={tab}
+      onValueChange={setTab}
       className="gap-0 overflow-hidden rounded-xl border"
     >
       <div className="flex flex-wrap items-center gap-2 border-b bg-card p-2">
@@ -88,7 +90,12 @@ export function BlockPreview({
           ) : null}
         </div>
       </div>
-      <TabsContent value="preview" className="m-0">
+      <TabsContent
+        value="preview"
+        forceMount
+        hidden={tab !== "preview"}
+        className="m-0"
+      >
         <div className="flex justify-center bg-muted/40 p-4">
           {/* An iframe gives the block its own viewport, so phone width runs
               the phone layout and dialogs stay inside the preview. */}
