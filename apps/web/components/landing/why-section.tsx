@@ -9,9 +9,8 @@ export function WhySection() {
           Your app will break. Let users tell you.
         </h2>
         <p className="ds-lead max-w-2xl text-pretty text-muted-foreground">
-          A server goes down, a payment fails, a page confuses someone. That
-          part is normal. What matters is whether the user can tell you in one
-          tap, or has to go find your support email.
+          When a save fails, users can open the feedback form in one tap. You
+          get their note and the page where it happened.
         </p>
       </div>
     </section>

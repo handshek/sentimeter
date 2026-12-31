@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { CircleAlert } from "lucide-react";
 import {
   AfterTaskRating,
   CancelFlowSurvey,
@@ -48,7 +49,19 @@ const noop = async () => {};
 const stages: Record<BlockSlug, () => ReactNode> = {
   "floating-feedback": () => (
     <AppFrame title="Billing">
-      <Lines widths={["w-2/5", "w-4/5", "w-3/5"]} />
+      <dl className="ds-body-sm grid grid-cols-[auto_1fr] gap-x-4 gap-y-3">
+        <dt className="text-muted-foreground">Plan</dt>
+        <dd className="text-right">Pro, monthly</dd>
+        <dt className="text-muted-foreground">Billing email</dt>
+        <dd className="text-right">billing@acme.test</dd>
+      </dl>
+      <p className="ds-body-sm flex items-center gap-2 rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2.5">
+        <CircleAlert
+          aria-hidden="true"
+          className="size-4 shrink-0 text-destructive"
+        />
+        Couldn’t save changes.
+      </p>
       <FloatingFeedback />
     </AppFrame>
   ),
