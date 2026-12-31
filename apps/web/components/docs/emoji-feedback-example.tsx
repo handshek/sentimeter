@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import {
   Feedback,
   FeedbackDescription,
@@ -27,16 +27,13 @@ import {
   type FeedbackPicker,
   type PrimitiveVariant,
 } from "@/lib/emoji-feedback-docs";
+import { DemoForm, pretendToSave } from "./demo-payload";
 
 const pickers = {
   faces: FeedbackFaces,
   stars: FeedbackStars,
   thumbs: FeedbackThumbs,
 } satisfies Record<FeedbackPicker, typeof FeedbackFaces>;
-
-// Docs examples never send anything: a short wait shows the sending state.
-const pretendToSave = () =>
-  new Promise<void>((resolve) => setTimeout(resolve, 700));
 
 function Actions() {
   return (
@@ -76,79 +73,38 @@ function StateReporter({
   return null;
 }
 
-function StarsFormExample() {
-  const [saved, setSaved] = useState<string | null>(null);
-  return (
-    <form
-      className="grid w-full max-w-sm gap-3"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const rating = new FormData(event.currentTarget).get("rating");
-        setSaved(rating ? `rating = "${rating}"` : "No star picked");
-      }}
-    >
-      <Label id="rating">Rate your onboarding</Label>
-      <FeedbackStars name="rating" aria-labelledby="rating" />
-      <Button type="submit">Finish setup</Button>
-      <p
-        role="status"
-        className="ds-caption min-h-4 font-mono text-muted-foreground"
-      >
-        {saved ? `FormData: ${saved}` : null}
-      </p>
-    </form>
-  );
-}
-
-function FormExample() {
-  const [saved, setSaved] = useState<string | null>(null);
-  return (
-    <form
-      className="grid w-full max-w-sm gap-3"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const experience = new FormData(event.currentTarget).get("experience");
-        setSaved(
-          experience ? `experience = "${experience}"` : "No face picked",
-        );
-      }}
-    >
-      <Label id="experience">How was Acme overall?</Label>
-      <FeedbackFaces name="experience" aria-labelledby="experience" />
-      <Textarea name="reason" placeholder="What could we have done better?" />
-      <Button type="submit" variant="destructive">
-        Cancel subscription
-      </Button>
-      <p
-        role="status"
-        className="ds-caption min-h-4 font-mono text-muted-foreground"
-      >
-        {saved ? `FormData: ${saved}` : null}
-      </p>
-    </form>
-  );
-}
-
 /** Renders one docs example exactly as its code in lib/emoji-feedback-docs.ts. */
 export function EmojiFeedbackExample({
   id,
   variant = "card",
   picker = "faces",
   onStateChange,
+  onSaved,
 }: {
   id: string;
   variant?: PrimitiveVariant;
   picker?: FeedbackPicker;
   onStateChange?: (state: FeedbackState) => void;
+  onSaved?: (payload: object) => void;
 }) {
   const Picker = pickers[picker];
   const failedOnce = useRef(false);
+  const save = async (payload: FeedbackSubmission) => {
+    await pretendToSave();
+    if (id === "error" && !failedOnce.current) {
+      failedOnce.current = true;
+      throw new Error(
+        "Couldn’t reach the server. Check your connection and try again.",
+      );
+    }
+    onSaved?.(payload);
+  };
   const report = <StateReporter onStateChange={onStateChange} />;
   const widget = (
     children: ReactNode,
     props: { submitOnPick?: boolean } = {},
   ) => (
-    <Feedback variant={variant} onSubmit={pretendToSave} {...props}>
+    <Feedback variant={variant} onSubmit={save} {...props}>
       {report}
       {children}
     </Feedback>
@@ -187,7 +143,7 @@ export function EmojiFeedbackExample({
       );
     case "faces-only":
       return (
-        <Feedback variant="inline" submitOnPick onSubmit={pretendToSave}>
+        <Feedback variant="inline" submitOnPick onSubmit={save}>
           {report}
           <FeedbackTitle>Rate this answer</FeedbackTitle>
           <FeedbackFaces />
@@ -240,18 +196,7 @@ export function EmojiFeedbackExample({
       );
     case "error":
       return (
-        <Feedback
-          variant={variant}
-          onSubmit={async () => {
-            await pretendToSave();
-            if (!failedOnce.current) {
-              failedOnce.current = true;
-              throw new Error(
-                "Couldn’t reach the server. Check your connection and try again.",
-              );
-            }
-          }}
-        >
+        <Feedback variant={variant} onSubmit={save}>
           {report}
           <FeedbackTitle>How was this page?</FeedbackTitle>
           <FeedbackFaces />
@@ -269,7 +214,19 @@ export function EmojiFeedbackExample({
         </Feedback>
       );
     case "form":
-      return <FormExample />;
+      return (
+        <DemoForm field="experience" empty="No face picked" onSaved={onSaved}>
+          <Label id="experience">How was Acme overall?</Label>
+          <FeedbackFaces name="experience" aria-labelledby="experience" />
+          <Textarea
+            name="reason"
+            placeholder="What could we have done better?"
+          />
+          <Button type="submit" variant="destructive">
+            Cancel subscription
+          </Button>
+        </DemoForm>
+      );
     case "stars-negative":
       return widget(
         <>
@@ -282,7 +239,7 @@ export function EmojiFeedbackExample({
     case "stars-on-pick":
     case "thumbs-on-pick":
       return (
-        <Feedback variant="inline" submitOnPick onSubmit={pretendToSave}>
+        <Feedback variant="inline" submitOnPick onSubmit={save}>
           {report}
           <FeedbackTitle>
             {id === "stars-on-pick" ? "Rate this answer" : "Was this helpful?"}
@@ -293,7 +250,13 @@ export function EmojiFeedbackExample({
         </Feedback>
       );
     case "stars-form":
-      return <StarsFormExample />;
+      return (
+        <DemoForm field="rating" empty="No star picked" onSaved={onSaved}>
+          <Label id="rating">Rate your onboarding</Label>
+          <FeedbackStars name="rating" aria-labelledby="rating" />
+          <Button type="submit">Finish setup</Button>
+        </DemoForm>
+      );
     case "thumbs-negative":
       return widget(
         <>

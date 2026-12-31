@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   ToastFeedback,
   reportProblem,
+  type ToastFeedbackSubmission,
 } from "@workspace/widgets/blocks/toast-feedback";
 import { Button } from "@workspace/ui/components/button";
 import { cn } from "@workspace/ui/lib/utils";
 import { exampleScenes, type WidgetExampleProps } from "@/lib/widget-catalog";
+import { DemoPayload, pretendToSave } from "./demo-payload";
 
 /** ToastFeedback's once-per-session flag. */
 const toastShownKey = "sentimeter:toast-feedback-shown";
@@ -23,10 +25,6 @@ function allowToast() {
   }
 }
 
-// Docs examples never send anything: a short wait shows the sending state.
-const pretendToSave = () =>
-  new Promise<void>((resolve) => setTimeout(resolve, 700));
-
 function Lines({ widths }: { widths: string[] }) {
   return (
     <div className="flex flex-col gap-2.5">
@@ -39,6 +37,7 @@ function Lines({ widths }: { widths: string[] }) {
 
 /** A small app with ToastFeedback mounted once, rendered alone in a frame. */
 export function ToastStage({ options }: { options: WidgetExampleProps }) {
+  const [payload, setPayload] = useState<ToastFeedbackSubmission>();
   useEffect(() => {
     allowToast();
     // Another frame may have set the shared flag since this one loaded. A
@@ -84,12 +83,16 @@ export function ToastStage({ options }: { options: WidgetExampleProps }) {
             ? exampleScenes.onceHint
             : `${exampleScenes.deadClickHint} ${exampleScenes.onceHint}`}
         </p>
+        {payload ? <DemoPayload payload={payload} /> : null}
       </div>
       <ToastFeedback
         detectDeadClicks={options.detectDeadClicks}
         message={options.message}
         actionLabel={options.actionLabel}
-        onSubmit={pretendToSave}
+        onSubmit={async (feedback) => {
+          await pretendToSave();
+          setPayload(feedback);
+        }}
       />
     </div>
   );
