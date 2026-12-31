@@ -1,12 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Button } from "@workspace/ui/components/button";
-import {
-  getUsageSnippet,
-  namespaceConfig,
-  SITE_URL,
-  widgetDocs,
-} from "@/lib/widget-catalog";
+import { namespaceConfig, SITE_URL } from "@/lib/widget-catalog";
 import {
   REQUIREMENTS_LINE,
   SETUP_NOTES,
@@ -35,6 +30,8 @@ import {
   LOCAL_COMPLETION,
   PAYLOAD_VALUES,
   SUBMIT_PAYLOAD,
+  starterBackendCode,
+  starterWidget as widget,
 } from "@/lib/getting-started";
 import { gettingStartedSections } from "@/lib/docs-navigation";
 
@@ -55,7 +52,6 @@ export const metadata: Metadata = {
 };
 
 export default function GettingStartedPage() {
-  const widget = widgetDocs[0]!;
   const namespaced = namespacedCommandFor(widget.registryName);
   return (
     <DocsPage role="main" tabIndex={-1} toc={gettingStartedSections}>
@@ -117,7 +113,7 @@ export default function GettingStartedPage() {
             2. Install a component
           </h2>
           <p className="ds-body text-muted-foreground">
-            This installs Emoji Feedback. Choose{" "}
+            This installs {widget.name}. Choose{" "}
             <Link href="/components" className="docs-link">
               another component
             </Link>{" "}
@@ -153,10 +149,7 @@ export default function GettingStartedPage() {
             <InlineCode text={SUBMIT_PAYLOAD} />
           </p>
           <div className="not-prose">
-            <CodeBlock
-              code={getUsageSnippet(widget, undefined, "custom")}
-              label="Your Backend"
-            />
+            <CodeBlock code={starterBackendCode} label="Your Backend" />
           </div>
           <p className="ds-body text-muted-foreground">
             <InlineCode text={BACKEND_NOTES} />
