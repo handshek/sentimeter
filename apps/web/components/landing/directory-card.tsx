@@ -17,7 +17,8 @@ export function DirectoryCard({
   return (
     <Link
       href={entry.href}
-      className="group relative flex h-full min-w-0 flex-col rounded-2xl bg-muted p-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      aria-label={entry.name}
+      className="group relative flex h-full min-w-0 flex-col rounded-2xl bg-muted/60 p-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <span
         aria-hidden="true"

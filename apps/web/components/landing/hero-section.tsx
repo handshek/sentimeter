@@ -5,7 +5,7 @@ export function HeroSection() {
   return (
     <section
       aria-labelledby="introduction"
-      className="ds-container flex flex-col items-center gap-5 pt-16 pb-14 text-center sm:pt-24 sm:pb-20"
+      className="ds-container flex flex-col items-center gap-4 pt-11 pb-12 text-center sm:gap-5 sm:pt-24 sm:pb-20"
     >
       <h1 id="introduction" className="ds-display max-w-3xl text-balance">
         Feedback components for your shadcn app

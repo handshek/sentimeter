@@ -58,17 +58,23 @@ function Pill({ className }: { className?: string }) {
   );
 }
 
+// Size stills to the card, which can be narrower in the docs directory.
+const rating =
+  "w-72 scale-85 @xs:w-[calc(100%-2rem)] @xs:max-w-84 @xs:scale-100";
+const compact = "scale-85 @xs:scale-100";
+const scene = "scale-60 @xs:scale-75 @min-[360px]:scale-85";
+
 const previews: Record<PreviewId, { scale: string; node: ReactNode }> = {
   form: {
-    scale: "scale-[0.7]",
-    node: <FeedbackForm defaultKind="bug" className="w-84" />,
+    scale: "scale-70 @xs:scale-80 sm:@xs:scale-90",
+    node: <FeedbackForm defaultKind="bug" contact={false} className="w-84" />,
   },
   emoji: {
-    scale: "scale-[0.7]",
+    scale: rating,
     node: <ComposedEmojiFeedback title="How was checkout?" />,
   },
   thumbs: {
-    scale: "scale-[0.85]",
+    scale: compact,
     node: (
       <ComposedEmojiFeedback
         picker="thumbs"
@@ -78,11 +84,11 @@ const previews: Record<PreviewId, { scale: string; node: ReactNode }> = {
     ),
   },
   star: {
-    scale: "scale-[0.7]",
+    scale: rating,
     node: <ComposedEmojiFeedback picker="stars" title="Rate your onboarding" />,
   },
   nps: {
-    scale: "scale-[0.7]",
+    scale: rating,
     node: (
       <Feedback>
         <FeedbackTitle>Recommend us to a friend?</FeedbackTitle>
@@ -92,7 +98,7 @@ const previews: Record<PreviewId, { scale: string; node: ReactNode }> = {
     ),
   },
   survey: {
-    scale: "scale-[0.7]",
+    scale: rating,
     node: (
       <Survey>
         <SurveyStep>
@@ -106,7 +112,7 @@ const previews: Record<PreviewId, { scale: string; node: ReactNode }> = {
     ),
   },
   response: {
-    scale: "scale-[0.85]",
+    scale: compact,
     node: (
       <div className="flex w-72 flex-col gap-3 text-left">
         <p className="ds-body-sm self-end rounded-lg bg-muted px-3 py-2">
@@ -118,7 +124,7 @@ const previews: Record<PreviewId, { scale: string; node: ReactNode }> = {
     ),
   },
   toast: {
-    scale: "scale-[0.66]",
+    scale: scene,
     node: (
       <MiniApp>
         <p className="ds-title">Settings</p>
@@ -136,7 +142,7 @@ const previews: Record<PreviewId, { scale: string; node: ReactNode }> = {
     ),
   },
   selection: {
-    scale: "scale-[0.85]",
+    scale: compact,
     node: (
       <div className="flex w-72 flex-col items-start gap-2 text-left">
         <div className="flex items-center gap-0.5 rounded-lg border bg-card p-1 shadow-md">
@@ -161,7 +167,7 @@ const previews: Record<PreviewId, { scale: string; node: ReactNode }> = {
     ),
   },
   "floating-feedback": {
-    scale: "scale-[0.66]",
+    scale: scene,
     node: (
       <MiniApp>
         <p className="ds-title">Billing</p>
@@ -177,7 +183,7 @@ const previews: Record<PreviewId, { scale: string; node: ReactNode }> = {
     ),
   },
   "report-problem": {
-    scale: "scale-[0.66]",
+    scale: scene,
     node: (
       <MiniApp>
         <div className="flex items-center justify-between">
@@ -204,7 +210,7 @@ const previews: Record<PreviewId, { scale: string; node: ReactNode }> = {
     ),
   },
   "error-feedback": {
-    scale: "scale-[0.7]",
+    scale: rating,
     node: (
       <div className="flex w-80 flex-col items-center gap-2 text-center">
         <TriangleAlert
@@ -227,7 +233,7 @@ const previews: Record<PreviewId, { scale: string; node: ReactNode }> = {
     ),
   },
   "was-this-helpful": {
-    scale: "scale-[0.66]",
+    scale: scene,
     node: (
       <div className="flex w-full flex-col gap-4 text-left">
         <p className="ds-label">Connect your backend</p>
@@ -241,7 +247,7 @@ const previews: Record<PreviewId, { scale: string; node: ReactNode }> = {
     ),
   },
   "after-task-rating": {
-    scale: "scale-[0.64]",
+    scale: scene,
     node: (
       <div className="flex w-full flex-col gap-3 text-left">
         <p className="ds-label flex items-center gap-2">
@@ -253,7 +259,7 @@ const previews: Record<PreviewId, { scale: string; node: ReactNode }> = {
     ),
   },
   "cancel-flow-survey": {
-    scale: "scale-[0.6]",
+    scale: rating,
     node: (
       <Feedback className="text-left">
         <FeedbackTitle>Cancel your Pro plan?</FeedbackTitle>
@@ -277,7 +283,7 @@ export function CardPreview({ id }: { id: PreviewId }) {
       aria-hidden="true"
       inert
       // Stills show controls in their ready state, not disabled and washed out.
-      className="pointer-events-none flex h-full w-full items-center justify-center overflow-hidden select-none [&_button:disabled]:opacity-100"
+      className="@container pointer-events-none flex h-full w-full items-center justify-center overflow-hidden select-none [&_button:disabled]:opacity-100"
     >
       <div
         className={cn("flex w-96 shrink-0 origin-center justify-center", scale)}

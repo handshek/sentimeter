@@ -1,5 +1,11 @@
 import { afterEach, expect, test } from "bun:test";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { HeroSection } from "./hero-section";
 import { LandingDirectory } from "./landing-directory";
 import { WhySection } from "./why-section";
@@ -18,17 +24,29 @@ test("the hero promises one thing and points to the components", () => {
   expect(browse.getAttribute("href")).toBe("#components");
   expect(screen.queryByRole("list", { name: "How it works" })).toBeNull();
   expect(screen.queryByText(/shadcn@latest add/)).toBeNull();
+  expect(
+    screen.getByText("So users can tell you the moment something goes wrong."),
+  ).toBeTruthy();
+  expect(screen.queryByText(/coming soon/i)).toBeNull();
+  expect(screen.getAllByRole("link")).toHaveLength(1);
 });
 
-test("the why section names the problem and the one-tap answer", () => {
+test("the why section lets visitors try a report and start again", async () => {
   render(<WhySection />);
-  expect(
-    screen.getByRole("heading", {
-      level: 2,
+  const demo = within(
+    screen.getByRole("region", {
       name: "Your app will break. Let users tell you.",
     }),
-  ).toBeTruthy();
-  expect(screen.getByText(/in one tap/)).toBeTruthy();
+  );
+  expect(demo.getByRole("radio", { name: "Bug", checked: true })).toBeTruthy();
+  const note = demo.getByRole("textbox", { name: "Note" });
+  fireEvent.change(note, { target: { value: "The payment button froze." } });
+  fireEvent.click(demo.getByRole("button", { name: /^Send/ }));
+  const again = await demo.findByRole("button", { name: "Try again" });
+  fireEvent.click(again);
+  expect(
+    (demo.getByRole("textbox", { name: "Note" }) as HTMLTextAreaElement).value,
+  ).toBe("");
 });
 
 test("the components come first in one row, then the patterns by group", () => {
@@ -53,4 +71,9 @@ test("the components come first in one row, then the patterns by group", () => {
   const link = screen.getByRole("link", { name: "Toast Feedback" });
   expect(link.getAttribute("href")).toBe("/components/toast-feedback");
   expect(screen.getAllByRole("link")).toHaveLength(15);
+  expect(
+    components
+      .getByRole("link", { name: "Emoji Feedback" })
+      .getAttribute("href"),
+  ).toBe("/components/emoji-feedback");
 });
