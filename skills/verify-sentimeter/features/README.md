@@ -21,8 +21,7 @@ snapshot. When the UI changes, update the file rather than working around it.
 - Start each recipe with `$SV open <path>`. Navigation resets widget state.
 - Locate controls by role and accessible name. Component pages use one shared
   preview; scope it with `--within-role region --within-name "Live Preview"`.
-  Choose catalog examples with combobox "Example"; there is no separate
-  `region "Examples"`.
+  Choose examples with the buttons in `group "Examples"` below the preview.
 - Treat the commands as literal, with quoted names unchanged.
 - Read state from `$SV snapshot`: `[pressed]`, `[disabled]`, `[focused]`,
   `[checked]`, `[selected]`, `value="…"`, and `status` text.
@@ -52,7 +51,7 @@ user paths, stable handles, required state, commands, and observable proof.
   component page (emoji, thumbs, stars, NPS, feedback form, survey). Select,
   comment, send, cancel, reset, and keyboard use.
 - [Preview toolbar](./preview-toolbar.md): the shared Preview/Code tabs,
-  Example combobox, supported Card/Inline variants, Phone width, and Reset.
+  example buttons, supported Card/Inline variants, Phone width, and Reset.
 - [Install command](./install-command.md): package-manager tabs, Copy command,
   the file list, and the Markdown copies for agents.
 - [Landing page](./landing-page.md): the hero, the component and pattern

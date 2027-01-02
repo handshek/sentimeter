@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type KeyboardEvent } from "react";
-import { RotateCcw, Smartphone } from "lucide-react";
+import { ChevronDown, RotateCcw, Smartphone } from "lucide-react";
 import { cn } from "@workspace/ui/lib/utils";
 import { Button } from "@workspace/ui/components/button";
 import {
@@ -14,14 +14,8 @@ import {
   getUsageSnippet,
   localExampleNote,
   type WidgetDocConfig,
+  type WidgetExample,
 } from "@/lib/widget-catalog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@workspace/ui/components/select";
 import { WidgetInstallCommand } from "./widget-install-command";
 import type { InstallCommands } from "@/lib/install-access";
 import { WidgetDemo } from "./widget-demo";
@@ -81,6 +75,7 @@ function Segmented<T extends string>({
           aria-checked={value === option}
           tabIndex={value === option ? 0 : -1}
           variant="ghost"
+          size="sm"
           className={cn(
             "text-muted-foreground @max-sm:px-1.5",
             value === option && "bg-background text-foreground shadow-sm",
@@ -147,8 +142,88 @@ function useExample() {
     setId(next);
     const hash = next === "preview" ? "#preview" : `#example-${next}`;
     window.history.replaceState(window.history.state, "", hash);
+
+    // The example list can sit a full screen below a long form or code sample.
+    const preview = document.getElementById("preview");
+    if (preview && preview.getBoundingClientRect().top < 0) {
+      preview.scrollIntoView();
+      preview
+        .querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+        ?.focus({ preventScroll: true });
+    }
   }
   return [id, choose] as const;
+}
+
+type ExampleChoice = Pick<WidgetExample, "id" | "title" | "previewLabel">;
+
+function ExampleChoices({
+  examples,
+  selected,
+  onChange,
+}: {
+  examples: ExampleChoice[];
+  selected: string;
+  onChange: (id: string) => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  if (!examples.length) return null;
+
+  const shortcuts = examples.filter((item) => item.previewLabel);
+  const others = examples.filter((item) => !item.previewLabel);
+  const visible = others.filter((item) => expanded || item.id === selected);
+  const hiddenCount = others.length - visible.length;
+
+  function choice(item: ExampleChoice) {
+    return (
+      <Button
+        key={item.id}
+        type="button"
+        variant="ghost"
+        size="sm"
+        aria-pressed={selected === item.id}
+        onClick={() => onChange(item.id)}
+        className="justify-start px-2 text-muted-foreground aria-pressed:bg-muted aria-pressed:text-foreground @max-xs:px-1.5"
+      >
+        {item.previewLabel ?? item.title}
+      </Button>
+    );
+  }
+
+  return (
+    <div
+      id="examples"
+      role="group"
+      aria-label="Examples"
+      className="border-t p-2 @max-xs:px-1"
+    >
+      <div className="flex flex-wrap items-center gap-x-1 gap-y-3 @max-xs:gap-x-0">
+        {choice({ id: "preview", title: "Default" })}
+        {shortcuts.map(choice)}
+        {(expanded || hiddenCount > 0) && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
+            className="gap-1 px-2 text-muted-foreground @max-xs:px-1.5"
+          >
+            {expanded ? "Fewer" : `${hiddenCount} more`}
+            <ChevronDown
+              aria-hidden="true"
+              className={cn("size-3.5", expanded && "rotate-180")}
+            />
+          </Button>
+        )}
+      </div>
+      {visible.length > 0 && (
+        <div className="mt-3 grid justify-items-start gap-y-3 @lg:grid-cols-2">
+          {visible.map(choice)}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function WidgetDocsContent({
@@ -191,29 +266,8 @@ export function WidgetDocsContent({
           onValueChange={setTab}
           className="gap-0 overflow-hidden rounded-xl border"
         >
-          <div
-            id="examples"
-            className="flex flex-wrap items-center gap-2 border-b bg-card p-2 @max-sm:gap-x-1"
-          >
-            {examples.length > 0 && (
-              <Select value={example?.id ?? "preview"} onValueChange={choose}>
-                <SelectTrigger
-                  aria-label="Example"
-                  className="w-full min-w-0 @xl:w-0 @xl:flex-1"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="preview">Default example</SelectItem>
-                  {examples.map((item) => (
-                    <SelectItem key={item.id} value={item.id}>
-                      {item.title}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-            <TabsList aria-label="Component Example">
+          <div className="flex flex-wrap items-center gap-1 border-b px-2 py-1 @max-xs:px-1">
+            <TabsList variant="line" aria-label="Component Example">
               <TabsTrigger className="@max-sm:px-1.5" value="preview">
                 Preview
               </TabsTrigger>
@@ -288,6 +342,11 @@ export function WidgetDocsContent({
           <TabsContent value="code" className="m-0">
             <CodeBlock code={code} label="Component Example code" />
           </TabsContent>
+          <ExampleChoices
+            examples={examples}
+            selected={example?.id ?? "preview"}
+            onChange={choose}
+          />
         </Tabs>
         <div className="space-y-1 px-1 pt-3 text-muted-foreground">
           {example && <p className="ds-body-sm">{example.description}</p>}

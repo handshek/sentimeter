@@ -1,8 +1,7 @@
 # Widget demos
 
 Each component page at `/components/<slug>` opens with one shared live preview
-of the real widget. The Example combobox selects catalog examples in that
-preview; they are not repeated below it.
+of the real widget. Buttons below it switch examples in place.
 A default rating opens an optional note with Cancel and Send. Feedback stays
 local. After a successful send, open "View payload" to inspect the answer.
 
@@ -14,7 +13,7 @@ local. After a successful send, open "View payload" to inspect the answer.
 - `demo-cancel`: Cancel clears an unsent choice and focuses the first reaction. The note remains available on the next pick.
 - `demo-reset`: Reset clears the current example and focuses the first reaction.
 - `demo-keyboard`: reactions have one tab stop. Arrow keys move and check the adjacent radio.
-- `demo-examples`: combobox "Example" selects catalog examples such as "Show why a send failed" and "Ask why only after a low pick" in the shared preview. Switching examples resets the draft.
+- `demo-examples`: choose "Error" directly or expand "7 more" for "Ask why only after a low pick". Switching examples resets the draft.
 - `demo-nps`: NPS is the feedback card with radios "0" … "10"; every score opens the note, whose prompt follows the score ("What would make it a 10?" for 0–8, "What do you love most?" for 9–10).
 - `demo-form-survey`: Feedback Form picks Bug, Idea or Other and sends a required note; Survey opens with Start, then four steps ("1 of 4" … "4 of 4") with Back, Skip on the optional last step, Next and Finish.
 
@@ -30,7 +29,7 @@ local. After a successful send, open "View payload" to inspect the answer.
 | `/components/survey`         | "Survey example"         | step 1 faces, step 2 radios "0" … "10", step 3 checkboxes, step 4 words and a note |
 
 - The docs sidebar (a `complementary` landmark, not `navigation`) links "Emoji Feedback", "Like / Dislike", "Star Rating", "NPS", "Feedback Form" and "Survey" to the same pages.
-- The shared preview sits in `region "Live Preview"`, above Installation. Its Example combobox selects catalog examples.
+- The shared preview sits in `region "Live Preview"`, above Installation. Look for the buttons in `group "Examples"`.
 
 ## Driving it with sv
 
@@ -45,11 +44,11 @@ Preconditions:
 - **Cancel.** Pick "Bad", type a note, then click "Cancel". The pick and the note close and nothing is sent; pick "Bad" again and the typed note is back.
 - **Inline.** Click `radio "Inline"` in the toolbar. The preview becomes a one-line pill; a pick opens the note and footer below it, with no description.
 - **Keyboard.** After Reset, Tab into the faces, `$SV press ArrowRight` moves and checks the next face, and Space checks the focused one.
-- **An example.** In "Ask why only after a low pick", `radio "Great"` shows only Send; `radio "Awful"` opens the note. In "Show why a send failed", the first Send shows the error under the note and Send becomes "Retry"; the second succeeds.
+- **An example.** In "Ask why only after a low pick", `radio "Great"` shows only Send; `radio "Awful"` opens the note. In "Error", the first Send shows the error under the note and Send becomes "Retry"; the second succeeds.
 - **Thumbs and stars.** `/components/like-dislike` and `/components/star-rating` are the same primitive with `FeedbackThumbs` and `FeedbackStars`, so Pick, Note and Send, Cancel and Inline work as above. `$SV click --role radio --name "No" "${P[@]}"` opens the note; on the stars page, `radio "4 stars"` checks and fills stars 1 to 4. In "Ask why only after No", `radio "Yes"` shows only Send.
 - **NPS.** `$SV open /components/nps`, then `$SV click --role radio --name "3" "${P[@]}"`. The snapshot shows `radio "3" [checked]`, `textbox "Note"`, Cancel and Send; the note's placeholder is "What would make it a 10?". `radio "10"` changes it to "What do you love most?". Send leads to "Thanks for the feedback!".
 - **Feedback Form.** `$SV open /components/feedback-form`. `button "Send"` is `[disabled]`. `$SV click --role radio --name "Bug" "${P[@]}"`, then `$SV type --role textbox --name "Note" --text "Export button does nothing" "${P[@]}"` enables it. Send, then `$SV wait --text "Got it. We read every message."`.
-- **Survey.** `$SV open /components/survey`. Click Start. `radio "Good"` enables Next; Next shows "2 of 4" and the 0–10 scale; step 3 takes checkboxes such as "Dashboard"; step 4 shows Back, Skip and Finish, with words "Bug", "Idea", "Other" and `textbox "Note"`. Finish shows "Sending", then "Thanks for the feedback!". The "A reward for answering" example finishes on "Thanks for answering" with the code, Copy and "Claim 20% off".
+- **Survey.** `$SV open /components/survey`. Click Start. `radio "Good"` enables Next; Next shows "2 of 4" and the 0–10 scale; step 3 takes checkboxes such as "Dashboard"; step 4 shows Back, Skip and Finish, with words "Bug", "Idea", "Other" and `textbox "Note"`. Finish shows "Sending", then "Thanks for the feedback!". Expand "2 more". The "A reward for answering" example finishes on "Thanks for answering" with the code, Copy and "Claim 20% off".
 - **Proof.** Finish with `$SV net-check`. It must report no requests leaving `127.0.0.1`.
 
 ## Gotchas

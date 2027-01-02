@@ -250,7 +250,7 @@ function WidgetDemoInstance({
           ref={container}
           className={cn(
             "flex w-full min-w-0 justify-center @lg:px-8",
-            hasScene ? "px-4 @sm:px-6" : "@sm:px-3",
+            hasScene ? "px-4 @sm:px-6" : "px-1.5 @xs:px-3",
           )}
         >
           <DemoWidget

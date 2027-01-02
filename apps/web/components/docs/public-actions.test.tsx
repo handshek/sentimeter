@@ -334,10 +334,28 @@ test("toolbar Reset clears the rating and note and returns focus to the preview"
 });
 
 function chooseExample(title: string) {
-  const picker = screen.getByRole("combobox", { name: "Example" });
-  fireEvent.keyDown(picker, { key: "Enter" });
-  fireEvent.click(screen.getByRole("option", { name: title }));
+  const examples = within(screen.getByRole("group", { name: "Examples" }));
+  fireEvent.click(examples.getByRole("button", { name: title }));
 }
+
+test("send and retry examples are visible immediately and the full list expands in place", () => {
+  render(<WidgetDocsContent widget={emojiDoc} installCommands={null} />);
+  const examples = within(screen.getByRole("group", { name: "Examples" }));
+  expect(examples.getByRole("button", { name: "Send on pick" })).toBeTruthy();
+  chooseExample("Error");
+  expect(window.location.hash).toBe("#example-error");
+  expect(
+    examples.getByRole("button", { name: "Error", pressed: true }),
+  ).toBeTruthy();
+  expect(examples.queryByRole("button", { name: "Require a note" })).toBeNull();
+  chooseExample("7 more");
+  chooseExample("Require a note");
+  chooseExample("Fewer");
+  expect(
+    examples.getByRole("button", { name: "Require a note", pressed: true }),
+  ).toBeTruthy();
+  expect(window.location.hash).toBe("#example-required");
+});
 
 test("one preview switches examples, keeps the code in sync and links to the choice", () => {
   render(<WidgetDocsContent widget={emojiDoc} installCommands={null} />);
@@ -346,6 +364,7 @@ test("one preview switches examples, keeps the code in sync and links to the cho
     "Installation",
   );
   fireEvent.click(within(example).getByRole("radio", { name: "Inline" }));
+  chooseExample("7 more");
   chooseExample("Ask why only after a low pick");
   expect(window.location.hash).toBe("#example-negative");
   expect(
@@ -373,7 +392,7 @@ test("one preview switches examples, keeps the code in sync and links to the cho
   expect(screen.getByRole("region", { name: "Usage" }).textContent).toContain(
     'when="negative"',
   );
-  chooseExample("Default example");
+  chooseExample("Default");
   expect(example.textContent).toContain('variant="inline"');
   fireEvent.mouseDown(within(example).getByRole("tab", { name: "Preview" }), {
     button: 0,
@@ -386,9 +405,12 @@ test("one preview switches examples, keeps the code in sync and links to the cho
 test("a bookmarked example loads directly and survives a jump to installation", () => {
   window.history.replaceState(null, "", "#example-negative");
   render(<WidgetDocsContent widget={emojiDoc} installCommands={null} />);
-  expect(screen.getByRole("combobox", { name: "Example" }).textContent).toBe(
-    "Ask why only after a low pick",
-  );
+  expect(
+    screen.getByRole("button", {
+      name: "Ask why only after a low pick",
+      pressed: true,
+    }),
+  ).toBeTruthy();
   expect(
     screen.getByRole("radiogroup", { name: "How was checkout?" }),
   ).toBeTruthy();
@@ -468,8 +490,9 @@ test("Toast loads only the chosen frame and Reset reloads it", () => {
     expect(frame().getAttribute("src")).toBe(
       "/widget-frame/toast-feedback/preview",
     );
-    const urls = toast.examples.map(({ title }) => {
-      chooseExample(title);
+    chooseExample("2 more");
+    const urls = toast.examples.map(({ previewLabel, title }) => {
+      chooseExample(previewLabel ?? title);
       return frame().getAttribute("src");
     });
     expect(urls).toEqual([

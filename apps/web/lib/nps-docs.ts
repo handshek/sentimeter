@@ -73,6 +73,7 @@ ${previewBody
 export const npsExamples: PrimitiveExample[] = [
   {
     id: "nps-negative",
+    previewLabel: "Low scores",
     title: "Ask why only after a low score",
     description:
       'when="negative" opens the note after 0 to 6. 7 to 10 show Send alone, so a happy score is one more click.',
