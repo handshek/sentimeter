@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SiteAnalytics } from "@/components/site-analytics";
+import { Analytics } from "@vercel/analytics/next";
 import { geistSans, geistMono } from "@/lib/fonts";
 import "@workspace/ui/globals.css";
 import { ToasterProvider } from "@/components/providers/toaster-provider";
@@ -49,7 +49,7 @@ export default function RootLayout({
             <ToasterProvider />
           </ThemeProvider>
         </NavigationGuardProvider>
-        <SiteAnalytics />
+        <Analytics />
       </body>
     </html>
   );

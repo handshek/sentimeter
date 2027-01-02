@@ -1,67 +1,52 @@
 import { afterEach, expect, test } from "bun:test";
-import { cleanup, render, screen, within } from "@testing-library/react";
-import { BlockStage } from "@/components/docs/block-stage";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { HeroSection } from "./hero-section";
 import { LandingDirectory } from "./landing-directory";
 import { WhySection } from "./why-section";
 
 afterEach(cleanup);
 
-// A detached container keeps the test DOM from trying to load the demo URL.
-function renderHero(installCommands: "locked" | "live") {
-  const saved = process.env.INSTALL_COMMANDS;
-  try {
-    process.env.INSTALL_COMMANDS = installCommands;
-    return render(<HeroSection />, {
-      container: document.createElement("div"),
-    });
-  } finally {
-    if (saved === undefined) delete process.env.INSTALL_COMMANDS;
-    else process.env.INSTALL_COMMANDS = saved;
-  }
-}
-
 test("the hero promises one thing and points to the components", () => {
-  const hero = renderHero("locked");
+  render(<HeroSection />);
   expect(
-    hero.getByRole("heading", {
+    screen.getByRole("heading", {
       level: 1,
       name: "Feedback components for your shadcn app",
     }),
   ).toBeTruthy();
-  const browse = hero.getByRole("link", { name: "Browse components" });
+  const browse = screen.getByRole("link", { name: "Browse components" });
   expect(browse.getAttribute("href")).toBe("#components");
-  expect(hero.queryByRole("list", { name: "How it works" })).toBeNull();
-  expect(hero.queryByText(/shadcn@latest add/)).toBeNull();
-  expect(hero.getByText("Installation coming soon")).toBeTruthy();
-  const demo = hero.getByTitle("Floating feedback button demo");
-  expect(demo.getAttribute("src")).toBe("/block-frame/floating-feedback");
-});
-
-test("the billing demo offers feedback at the point of failure", () => {
-  render(<BlockStage slug="floating-feedback" />);
-  expect(screen.getByText("Couldn’t save changes.")).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Feedback" })).toBeTruthy();
-});
-
-test("when installation is live the hero installs the demonstrated block", () => {
-  const hero = renderHero("live");
-  expect(hero.getByRole("button", { name: "Copy command" })).toBeTruthy();
+  expect(screen.queryByRole("list", { name: "How it works" })).toBeNull();
+  expect(screen.queryByText(/shadcn@latest add/)).toBeNull();
   expect(
-    hero.getByText(/shadcn@latest add .*floating-feedback\.json/),
+    screen.getByText("So users can tell you the moment something goes wrong."),
   ).toBeTruthy();
-  expect(hero.queryByText("Installation coming soon")).toBeNull();
+  expect(screen.queryByText(/coming soon/i)).toBeNull();
+  expect(screen.getAllByRole("link")).toHaveLength(1);
 });
 
-test("the why section names the problem and the one-tap answer", () => {
+test("the why section lets visitors try a report and start again", async () => {
   render(<WhySection />);
-  expect(
-    screen.getByRole("heading", {
-      level: 2,
+  const demo = within(
+    screen.getByRole("region", {
       name: "Your app will break. Let users tell you.",
     }),
-  ).toBeTruthy();
-  expect(screen.getByText(/in one tap/)).toBeTruthy();
+  );
+  expect(demo.getByRole("radio", { name: "Bug", checked: true })).toBeTruthy();
+  const note = demo.getByRole("textbox", { name: "Note" });
+  fireEvent.change(note, { target: { value: "The payment button froze." } });
+  fireEvent.click(demo.getByRole("button", { name: /^Send/ }));
+  const again = await demo.findByRole("button", { name: "Try again" });
+  fireEvent.click(again);
+  expect(
+    (demo.getByRole("textbox", { name: "Note" }) as HTMLTextAreaElement).value,
+  ).toBe("");
 });
 
 test("the components come first in one row, then the patterns by group", () => {
