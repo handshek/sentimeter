@@ -54,26 +54,10 @@ export const widgetToc = [
   { title: "Props", url: "#props", depth: 2 },
 ];
 
-/** A component page lists its examples between Preview and Installation. */
-export function componentToc(
-  examples: readonly { id: string; title: string }[],
-  referenceTitle: "Props" | "Parts" = "Props",
-) {
-  const toc = widgetToc.map((entry) =>
+export function componentToc(referenceTitle: "Props" | "Parts") {
+  return widgetToc.map((entry) =>
     entry.url === "#props" ? { ...entry, title: referenceTitle } : entry,
   );
-  if (!examples.length) return toc;
-  const [preview, ...rest] = toc;
-  return [
-    preview!,
-    { title: "Examples", url: "#examples", depth: 2 },
-    ...examples.map((example) => ({
-      title: example.title,
-      url: `#example-${example.id}`,
-      depth: 3,
-    })),
-    ...rest,
-  ];
 }
 
 export const gettingStartedSections = [

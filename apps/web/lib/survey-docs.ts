@@ -105,6 +105,7 @@ ${steps}
 export const surveyExamples: PrimitiveExample[] = [
   {
     id: "survey-reasons",
+    previewLabel: "One question",
     title: "One question: why are you leaving?",
     description:
       "A single question needs no survey. The feedback card with FeedbackOptions lists the reasons as rows, and each reason asks its own follow-up in the note.",

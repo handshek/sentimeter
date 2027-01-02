@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { DemoForm } from "./demo-payload";
 import {
   Feedback,
   FeedbackCancel,
@@ -12,6 +12,7 @@ import {
   FeedbackSend,
   FeedbackThanks,
   FeedbackTitle,
+  type FeedbackSubmission,
 } from "@workspace/widgets/feedback";
 import { Button } from "@workspace/ui/components/button";
 import { Label } from "@workspace/ui/components/label";
@@ -30,37 +31,15 @@ function Actions() {
   );
 }
 
-function ScaleFormExample() {
-  const [saved, setSaved] = useState<string | null>(null);
-  return (
-    <form
-      className="grid w-full max-w-sm gap-3"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const score = new FormData(event.currentTarget).get("score");
-        setSaved(score ? `score = "${score}"` : "No score picked");
-      }}
-    >
-      <Label id="score">How likely are you to recommend Acme?</Label>
-      <FeedbackScale name="score" aria-labelledby="score" />
-      <Button type="submit">Send</Button>
-      <p
-        role="status"
-        className="ds-caption min-h-4 font-mono text-muted-foreground"
-      >
-        {saved ? `FormData: ${saved}` : null}
-      </p>
-    </form>
-  );
-}
-
 /** Renders one NPS docs example exactly as its code in lib/nps-docs.ts. */
 export function NpsExample({
   id,
   onSubmit,
+  onSaved,
 }: {
   id: string;
-  onSubmit: () => Promise<void>;
+  onSaved?: (payload: object) => void;
+  onSubmit: (payload: FeedbackSubmission) => Promise<void>;
 }) {
   const prompt = ([choice]: { value: unknown }[]) =>
     npsNotePrompt(choice?.value);
@@ -99,7 +78,13 @@ export function NpsExample({
         </Feedback>
       );
     case "nps-form":
-      return <ScaleFormExample />;
+      return (
+        <DemoForm field="score" empty="No score picked" onSaved={onSaved}>
+          <Label id="score">How likely are you to recommend Acme?</Label>
+          <FeedbackScale name="score" aria-labelledby="score" />
+          <Button type="submit">Send</Button>
+        </DemoForm>
+      );
     default:
       return (
         <Feedback onSubmit={onSubmit}>

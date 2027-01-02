@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type KeyboardEvent, type ReactNode } from "react";
-import { RotateCcw, Smartphone } from "lucide-react";
+import { useEffect, useState, type KeyboardEvent } from "react";
+import { ChevronDown, RotateCcw, Smartphone } from "lucide-react";
 import { cn } from "@workspace/ui/lib/utils";
 import { Button } from "@workspace/ui/components/button";
 import {
@@ -75,8 +75,9 @@ function Segmented<T extends string>({
           aria-checked={value === option}
           tabIndex={value === option ? 0 : -1}
           variant="ghost"
+          size="sm"
           className={cn(
-            "text-muted-foreground",
+            "text-muted-foreground @max-sm:px-1.5",
             value === option && "bg-background text-foreground shadow-sm",
           )}
           onClick={() => onChange(option)}
@@ -85,101 +86,6 @@ function Segmented<T extends string>({
         </Button>
       ))}
     </div>
-  );
-}
-
-/** Preview and Code tabs with Reset, shared by the main preview and examples. */
-function PreviewPanel({
-  label,
-  code,
-  controls,
-  children,
-}: {
-  label: string;
-  code: string;
-  controls?: ReactNode;
-  children: (reset: number) => ReactNode;
-}) {
-  const [tab, setTab] = useState("preview");
-  const [reset, setReset] = useState(0);
-  return (
-    <Tabs
-      value={tab}
-      onValueChange={setTab}
-      className="gap-0 overflow-hidden rounded-xl border"
-    >
-      <div className="flex flex-wrap items-center gap-2 border-b bg-card p-2">
-        <TabsList aria-label={label}>
-          <TabsTrigger value="preview">Preview</TabsTrigger>
-          <TabsTrigger value="code">Code</TabsTrigger>
-        </TabsList>
-        <div className="ml-auto flex flex-wrap items-center gap-1">
-          {controls}
-          <Button
-            type="button"
-            variant="ghost"
-            className="text-muted-foreground"
-            onClick={() => {
-              setTab("preview");
-              setReset((value) => value + 1);
-            }}
-          >
-            <RotateCcw aria-hidden="true" className="size-3.5" />
-            Reset
-          </Button>
-        </div>
-      </div>
-      <TabsContent
-        value="preview"
-        forceMount
-        hidden={tab !== "preview"}
-        className="m-0"
-      >
-        <div className="bg-muted/40">{children(reset)}</div>
-      </TabsContent>
-      <TabsContent value="code" className="m-0">
-        <CodeBlock code={code} label={`${label} code`} />
-      </TabsContent>
-    </Tabs>
-  );
-}
-
-function WidgetExamples({ widget }: { widget: WidgetDocConfig }) {
-  if (!widget.examples.length) return null;
-  return (
-    <section aria-labelledby="examples" className="docs-section min-w-0">
-      <h2 id="examples" className="ds-section-title">
-        Examples
-      </h2>
-      {widget.examples.map((example: WidgetExample) => (
-        <div
-          key={example.id}
-          id={`example-${example.id}`}
-          className="min-w-0 space-y-3 scroll-mt-24"
-        >
-          <div className="space-y-1">
-            <h3 className="ds-heading">{example.title}</h3>
-            <p className="ds-body text-muted-foreground">
-              {example.description}
-            </p>
-          </div>
-          <PreviewPanel
-            label={example.title}
-            code={getUsageSnippet(widget, example.props)}
-          >
-            {(reset) => (
-              <WidgetDemo
-                widget={widget}
-                options={example.props}
-                exampleId={example.id}
-                reset={reset}
-                framed={false}
-              />
-            )}
-          </PreviewPanel>
-        </div>
-      ))}
-    </section>
   );
 }
 
@@ -217,30 +123,160 @@ function PartsTable({ widget }: { widget: WidgetDocConfig }) {
   );
 }
 
-/** A parts primitive: each example is its exact code, and parts replace props. */
-function PrimitiveDocsContent({
+function useExample() {
+  const [id, setId] = useState("preview");
+
+  useEffect(() => {
+    function readLink() {
+      const { hash } = window.location;
+      if (!hash.startsWith("#example-")) return;
+      setId(hash.slice("#example-".length));
+      document.getElementById("preview")?.scrollIntoView();
+    }
+    readLink();
+    window.addEventListener("hashchange", readLink);
+    return () => window.removeEventListener("hashchange", readLink);
+  }, []);
+
+  function choose(next: string) {
+    setId(next);
+    const hash = next === "preview" ? "#preview" : `#example-${next}`;
+    window.history.replaceState(window.history.state, "", hash);
+
+    // The example list can sit a full screen below a long form or code sample.
+    const preview = document.getElementById("preview");
+    if (preview && preview.getBoundingClientRect().top < 0) {
+      preview.scrollIntoView();
+      preview
+        .querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+        ?.focus({ preventScroll: true });
+    }
+  }
+  return [id, choose] as const;
+}
+
+type ExampleChoice = Pick<WidgetExample, "id" | "title" | "previewLabel">;
+
+function ExampleChoices({
+  examples,
+  selected,
+  onChange,
+}: {
+  examples: ExampleChoice[];
+  selected: string;
+  onChange: (id: string) => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  if (!examples.length) return null;
+
+  const shortcuts = examples.filter((item) => item.previewLabel);
+  const others = examples.filter((item) => !item.previewLabel);
+  const visible = others.filter((item) => expanded || item.id === selected);
+  const hiddenCount = others.length - visible.length;
+
+  function choice(item: ExampleChoice) {
+    return (
+      <Button
+        key={item.id}
+        type="button"
+        variant="ghost"
+        size="sm"
+        aria-pressed={selected === item.id}
+        onClick={() => onChange(item.id)}
+        className="justify-start px-2 text-muted-foreground aria-pressed:bg-muted aria-pressed:text-foreground @max-xs:px-1.5"
+      >
+        {item.previewLabel ?? item.title}
+      </Button>
+    );
+  }
+
+  return (
+    <div
+      id="examples"
+      role="group"
+      aria-label="Examples"
+      className="border-t p-2 @max-xs:px-1"
+    >
+      <div className="flex flex-wrap items-center gap-x-1 gap-y-3 @max-xs:gap-x-0">
+        {choice({ id: "preview", title: "Default" })}
+        {shortcuts.map(choice)}
+        {(expanded || hiddenCount > 0) && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
+            className="gap-1 px-2 text-muted-foreground @max-xs:px-1.5"
+          >
+            {expanded ? "Fewer" : `${hiddenCount} more`}
+            <ChevronDown
+              aria-hidden="true"
+              className={cn("size-3.5", expanded && "rotate-180")}
+            />
+          </Button>
+        )}
+      </div>
+      {visible.length > 0 && (
+        <div className="mt-3 grid justify-items-start gap-y-3 @lg:grid-cols-2">
+          {visible.map(choice)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function WidgetDocsContent({
   widget,
   installCommands,
 }: {
   widget: WidgetDocConfig;
   installCommands: InstallCommands | null;
 }) {
-  const primitive = widget.primitive!;
+  const { primitive, guide } = widget;
+  const examples = primitive?.examples ?? widget.examples;
+  const [id, choose] = useExample();
+  const example = examples.find((item) => item.id === id);
   const [chosen, setVariant] = useState<PrimitiveVariant>("card");
-  // Card-only parts, such as the scale and the survey, have no inline code.
-  const variant = primitive.previewCode.inline ? chosen : "card";
+  const variant = !example && primitive?.previewCode.inline ? chosen : "card";
   const [phone, setPhone] = useState(false);
-  const layout = variant === "inline" ? "inline" : "stacked";
+  const [tab, setTab] = useState("preview");
+  const [reset, setReset] = useState(0);
+  const props = example && "props" in example ? example.props : undefined;
+  const code =
+    example && "code" in example
+      ? example.code
+      : primitive
+        ? (primitive.previewCode[variant] ?? primitive.previewCode.card)
+        : getUsageSnippet(widget, props);
+  const backend = primitive
+    ? (primitive.backendCode[variant] ?? primitive.backendCode.card)
+    : getUsageSnippet(widget, props, "custom");
+  const docs = primitive ?? guide;
 
   return (
     <div className="docs-content">
-      <section id="preview" aria-label="Live Preview" className="min-w-0">
-        <PreviewPanel
-          label="Component Example"
-          code={primitive.previewCode[variant] ?? primitive.previewCode.card}
-          controls={
-            <>
-              {primitive.previewCode.inline ? (
+      <section
+        id="preview"
+        aria-label="Live Preview"
+        className="@container min-w-0 scroll-mt-24"
+      >
+        <Tabs
+          value={tab}
+          onValueChange={setTab}
+          className="gap-0 overflow-hidden rounded-xl border"
+        >
+          <div className="flex flex-wrap items-center gap-1 border-b px-2 py-1 @max-xs:px-1">
+            <TabsList variant="line" aria-label="Component Example">
+              <TabsTrigger className="@max-sm:px-1.5" value="preview">
+                Preview
+              </TabsTrigger>
+              <TabsTrigger className="@max-sm:px-1.5" value="code">
+                Code
+              </TabsTrigger>
+            </TabsList>
+            <div className="ml-auto flex items-center gap-1">
+              {!example && primitive?.previewCode.inline ? (
                 <Segmented
                   label="Variant"
                   value={variant}
@@ -257,15 +293,33 @@ function PrimitiveDocsContent({
                 size="icon"
                 aria-label="Phone width"
                 aria-pressed={phone}
-                className={cn("max-sm:hidden", phone && "bg-accent")}
+                className={cn("hidden @lg:inline-flex", phone && "bg-accent")}
                 onClick={() => setPhone((value) => !value)}
               >
                 <Smartphone aria-hidden="true" className="size-4" />
               </Button>
-            </>
-          }
-        >
-          {(reset) => (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Reset"
+                title="Reset"
+                className="text-muted-foreground"
+                onClick={() => {
+                  setTab("preview");
+                  setReset((value) => value + 1);
+                }}
+              >
+                <RotateCcw aria-hidden="true" className="size-4" />
+              </Button>
+            </div>
+          </div>
+          <TabsContent
+            value="preview"
+            forceMount
+            hidden={tab !== "preview"}
+            className="m-0 bg-muted/40"
+          >
             <div
               className={cn(
                 "mx-auto w-full",
@@ -274,45 +328,30 @@ function PrimitiveDocsContent({
             >
               <WidgetDemo
                 widget={widget}
-                options={{ layout }}
+                exampleId={example?.id}
+                options={
+                  primitive
+                    ? { layout: variant === "inline" ? "inline" : "stacked" }
+                    : props
+                }
                 reset={reset}
                 framed={false}
               />
             </div>
-          )}
-        </PreviewPanel>
-        <p className="ds-caption px-1 pt-3 text-muted-foreground">
-          {localExampleNote}
-        </p>
-      </section>
-      <section aria-labelledby="examples" className="docs-section min-w-0">
-        <h2 id="examples" className="ds-section-title">
-          Examples
-        </h2>
-        {primitive.examples.map((example) => (
-          <div
-            key={example.id}
-            id={`example-${example.id}`}
-            className="min-w-0 space-y-3 scroll-mt-24"
-          >
-            <div className="space-y-1">
-              <h3 className="ds-heading">{example.title}</h3>
-              <p className="ds-body text-muted-foreground">
-                {example.description}
-              </p>
-            </div>
-            <PreviewPanel label={example.title} code={example.code}>
-              {(reset) => (
-                <WidgetDemo
-                  widget={widget}
-                  exampleId={example.id}
-                  reset={reset}
-                  framed={false}
-                />
-              )}
-            </PreviewPanel>
-          </div>
-        ))}
+          </TabsContent>
+          <TabsContent value="code" className="m-0">
+            <CodeBlock code={code} label="Component Example code" />
+          </TabsContent>
+          <ExampleChoices
+            examples={examples}
+            selected={example?.id ?? "preview"}
+            onChange={choose}
+          />
+        </Tabs>
+        <div className="space-y-1 px-1 pt-3 text-muted-foreground">
+          {example && <p className="ds-body-sm">{example.description}</p>}
+          <p className="ds-caption">{localExampleNote}</p>
+        </div>
       </section>
       <section aria-labelledby="installation" className="docs-section min-w-0">
         <h2 id="installation" className="ds-section-title">
@@ -328,173 +367,53 @@ function PrimitiveDocsContent({
           Usage
         </h2>
         <p className="ds-body text-muted-foreground">
-          Place the parts you want, in the order you want, and delete the rest.
-          Without <code>onSubmit</code>, nothing is sent or stored. To save
-          feedback, open the Your backend tab.
+          {primitive
+            ? "Choose the parts you need and arrange them in your app."
+            : "Edit the pattern’s text and behavior in the installed file."}{" "}
+          Open <strong>Your backend</strong> to see how to save feedback.
         </p>
         <Tabs defaultValue="local">
           <TabsList aria-label="Submission Example">
-            <TabsTrigger value="local">Local example</TabsTrigger>
+            <TabsTrigger value="local">Example</TabsTrigger>
             <TabsTrigger value="custom">Your backend</TabsTrigger>
           </TabsList>
           <TabsContent value="local">
             <CodeBlock
-              code={
-                primitive.previewCode[variant] ?? primitive.previewCode.card
-              }
-              label="Local example"
+              code={code}
+              label={example?.title ?? "Default example"}
             />
           </TabsContent>
           <TabsContent value="custom" className="docs-section">
             <p className="ds-body text-muted-foreground">
+              {primitive && example && "This uses the default example. "}
               Implement the endpoint in your app. Validate and store the
-              feedback before returning success. {primitive.payload}
+              feedback before returning success. {docs?.payload}
             </p>
-            <CodeBlock
-              code={
-                primitive.backendCode[variant] ?? primitive.backendCode.card
-              }
-              label="Your backend"
-            />
+            <CodeBlock code={backend} label="Your backend" />
           </TabsContent>
         </Tabs>
         <div className="space-y-4">
-          {primitive.behavior.map((paragraph) => (
+          {docs?.behavior.map((paragraph) => (
             <p key={paragraph} className="ds-body text-muted-foreground">
               {paragraph}
             </p>
           ))}
-          <p className="ds-body text-muted-foreground">
-            {primitive.accessibility}
-          </p>
-        </div>
-      </section>
-      <section aria-labelledby="props" className="docs-section min-w-0">
-        <h2 id="props" className="ds-section-title">
-          Parts
-        </h2>
-        <PartsTable widget={widget} />
-      </section>
-    </div>
-  );
-}
-
-export function WidgetDocsContent({
-  widget,
-  installCommands,
-}: {
-  widget: WidgetDocConfig;
-  installCommands: InstallCommands | null;
-}) {
-  if (widget.primitive) {
-    return (
-      <PrimitiveDocsContent widget={widget} installCommands={installCommands} />
-    );
-  }
-  return (
-    <WidgetDocsContentForProps
-      widget={widget}
-      installCommands={installCommands}
-    />
-  );
-}
-
-function WidgetDocsContentForProps({
-  widget,
-  installCommands,
-}: {
-  widget: WidgetDocConfig;
-  installCommands: InstallCommands | null;
-}) {
-  const { guide } = widget;
-  const [phone, setPhone] = useState(false);
-
-  return (
-    <div className="docs-content">
-      <section id="preview" aria-label="Live Preview" className="min-w-0">
-        <PreviewPanel
-          label="Component Example"
-          code={getUsageSnippet(widget)}
-          controls={
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="Phone width"
-              aria-pressed={phone}
-              className={cn("max-sm:hidden", phone && "bg-accent")}
-              onClick={() => setPhone((value) => !value)}
-            >
-              <Smartphone aria-hidden="true" className="size-4" />
-            </Button>
-          }
-        >
-          {(reset) => (
-            <div
-              className={cn(
-                "mx-auto w-full",
-                phone && "max-w-sm border-x border-border",
-              )}
-            >
-              <WidgetDemo widget={widget} reset={reset} framed={false} />
-            </div>
-          )}
-        </PreviewPanel>
-        <p className="ds-caption px-1 pt-3 text-muted-foreground">
-          {localExampleNote}
-        </p>
-      </section>
-      <WidgetExamples widget={widget} />
-      <section aria-labelledby="installation" className="docs-section min-w-0">
-        <h2 id="installation" className="ds-section-title">
-          Installation
-        </h2>
-        <WidgetInstallCommand
-          commands={installCommands}
-          metadata={widget.installMetadata}
-        />
-      </section>
-      <section aria-labelledby="usage" className="docs-section min-w-0">
-        <h2 id="usage" className="ds-section-title">
-          Usage
-        </h2>
-        <p className="ds-body text-muted-foreground">
-          The code matches the preview above. Without <code>onSubmit</code>,
-          nothing is sent or stored. To save feedback, open the Your backend
-          tab. The pattern is one file you own: edit its words and parts there.
-        </p>
-        <Tabs defaultValue="local">
-          <TabsList aria-label="Submission Example">
-            <TabsTrigger value="local">Local example</TabsTrigger>
-            <TabsTrigger value="custom">Your backend</TabsTrigger>
-          </TabsList>
-          <TabsContent value="local">
-            <CodeBlock code={getUsageSnippet(widget)} label="Local example" />
-          </TabsContent>
-          <TabsContent value="custom" className="docs-section">
+          {primitive && (
             <p className="ds-body text-muted-foreground">
-              Implement <code>/api/feedback</code> in your app. Validate the
-              feedback and store it before returning success. {guide?.payload}
+              {primitive.accessibility}
             </p>
-            <CodeBlock
-              code={getUsageSnippet(widget, undefined, "custom")}
-              label="Your backend"
-            />
-          </TabsContent>
-        </Tabs>
-        <div className="space-y-4">
-          {guide?.behavior.map((paragraph) => (
-            <p key={paragraph} className="ds-body text-muted-foreground">
-              {paragraph}
-            </p>
-          ))}
+          )}
         </div>
       </section>
       <section aria-labelledby="props" className="docs-section min-w-0">
         <h2 id="props" className="ds-section-title">
-          Props
+          {primitive ? "Parts" : "Props"}
         </h2>
-        <PropsTable name={widget.name} rows={widget.props} />
+        {primitive ? (
+          <PartsTable widget={widget} />
+        ) : (
+          <PropsTable name={widget.name} rows={widget.props} />
+        )}
       </section>
     </div>
   );

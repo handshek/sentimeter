@@ -17,6 +17,7 @@ import {
   FeedbackSend,
   FeedbackThanks,
   FeedbackTitle,
+  type FeedbackSubmission,
 } from "@workspace/widgets/feedback";
 import {
   Survey,
@@ -24,6 +25,7 @@ import {
   SurveyIntro,
   SurveyStep,
   SurveyThanks,
+  type SurveyAnswer,
 } from "@workspace/widgets/survey";
 import { Button } from "@workspace/ui/components/button";
 import { useCopyFeedback } from "@/lib/use-copy-feedback";
@@ -73,7 +75,11 @@ function Reward() {
   );
 }
 
-function OnboardingSteps({ onSubmit }: { onSubmit: () => Promise<void> }) {
+function OnboardingSteps({
+  onSubmit,
+}: {
+  onSubmit: (payload: SurveyAnswer[]) => Promise<void>;
+}) {
   return (
     <Survey onSubmit={onSubmit}>
       <SurveyIntro>
@@ -129,7 +135,7 @@ export function SurveyExample({
   onSubmit,
 }: {
   id: string;
-  onSubmit: () => Promise<void>;
+  onSubmit: (payload: FeedbackSubmission | SurveyAnswer[]) => Promise<void>;
 }) {
   switch (id) {
     case "survey-reasons":

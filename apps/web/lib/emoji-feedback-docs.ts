@@ -4,6 +4,8 @@
 export const EMOJI_FEEDBACK_IMPORT = "@/components/ui/feedback";
 
 export type PrimitiveExample = {
+  /** Short name for a choice shown beside Default in the preview. */
+  previewLabel?: string;
   id: string;
   title: string;
   description: string;
@@ -166,6 +168,7 @@ ${actions}
   },
   {
     id: "faces-only",
+    previewLabel: "Send on pick",
     title: "Send on pick",
     description:
       "Delete the note and footer and add submitOnPick: a click sends at once. Arrow keys only move the pick; Enter or Space sends it.",
@@ -235,9 +238,9 @@ ${actions}
   },
   {
     id: "error",
+    previewLabel: "Error",
     title: "Show why a send failed",
-    description:
-      "Throw from onSubmit and the error appears under the note, with Send turned into Retry. A function child gets what you threw.",
+    description: "The first send fails. Retry sends the same rating and note.",
     code: withImports(
       `async function saveFeedback(feedback: FeedbackSubmission) {
   const response = await fetch("/api/feedback", {
@@ -393,6 +396,7 @@ ${actions}
   },
   {
     id: "stars-on-pick",
+    previewLabel: "Send on pick",
     title: "Send on pick",
     description:
       "Delete the note and footer and add submitOnPick: a click sends the rating at once.",
@@ -443,6 +447,7 @@ ${actions}
   },
   {
     id: "thumbs-on-pick",
+    previewLabel: "Send on pick",
     title: "Send on pick",
     description:
       "Delete the note and footer and add submitOnPick: a click sends Yes or No at once.",

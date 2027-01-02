@@ -19,14 +19,9 @@ snapshot. When the UI changes, update the file rather than working around it.
 ## Driving conventions
 
 - Start each recipe with `$SV open <path>`. Navigation resets widget state.
-- Locate controls by role and accessible name. Component pages repeat each
-  widget's group name ("<Widget> example") and reaction names in the main
-  preview and every example, so scope with
-  `--within-role region --within-name "Live Preview"` for the main preview, or
-  `--within-role region --within-name "Examples" --nth i` for an example. A
-  `--within-role group --within-name "<Widget> example"` scope resolves to its
-  first match, the main preview; `snapshot` needs a scope whose name is
-  unique.
+- Locate controls by role and accessible name. Component pages use one shared
+  preview; scope it with `--within-role region --within-name "Live Preview"`.
+  Choose examples with the buttons in `group "Examples"` below the preview.
 - Treat the commands as literal, with quoted names unchanged.
 - Read state from `$SV snapshot`: `[pressed]`, `[disabled]`, `[focused]`,
   `[checked]`, `[selected]`, `value="…"`, and `status` text.
@@ -55,8 +50,8 @@ user paths, stable handles, required state, commands, and observable proof.
 - [Widget demos](./widget-demos.md): the live preview and examples on each
   component page (emoji, thumbs, stars, NPS, feedback form, survey). Select,
   comment, send, cancel, reset, and keyboard use.
-- [Preview toolbar](./preview-toolbar.md): the Preview/Code tabs, the Layout
-  switch, Phone width, Reset, and the examples' own tabs.
+- [Preview toolbar](./preview-toolbar.md): the shared Preview/Code tabs,
+  example buttons, supported Card/Inline variants, Phone width, and Reset.
 - [Install command](./install-command.md): package-manager tabs, Copy command,
   the file list, and the Markdown copies for agents.
 - [Landing page](./landing-page.md): the hero, the component and pattern

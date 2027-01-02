@@ -16,13 +16,16 @@ import {
 import { EmojiFeedbackExample } from "./emoji-feedback-example";
 import { NpsExample } from "./nps-example";
 import { SurveyExample } from "./survey-example";
+import { DemoPayload, pretendToSave } from "./demo-payload";
 
 /** Whether the demo is sending, so Reset waits for it. */
 type WidgetState = "idle" | "submitting";
 
-// Docs examples never send anything: a short wait shows the sending state.
-const pretendToSave = () =>
-  new Promise<void>((resolve) => setTimeout(resolve, 700));
+type DemoRun = {
+  revision: number;
+  state: WidgetState;
+  payload?: object;
+};
 
 type DemoOptions = WidgetDemoOptions & WidgetExampleProps;
 
@@ -46,8 +49,7 @@ export function WidgetDemo({
   framed = true,
 }: WidgetDemoProps) {
   const resolved: DemoOptions = { ...widget.example, ...options };
-  // Any option change starts a fresh example.
-  const key = `${widget.slug}:${JSON.stringify(resolved)}`;
+  const key = `${widget.slug}:${exampleId}:${JSON.stringify(resolved)}`;
   return (
     <WidgetDemoInstance
       key={key}
@@ -65,19 +67,22 @@ function DemoWidget({
   options,
   exampleId,
   onStateChange,
+  onSaved,
 }: {
   widget: WidgetDemoProps["widget"];
   options: DemoOptions;
   exampleId: string;
   onStateChange: (state: WidgetState) => void;
+  onSaved?: (payload: object) => void;
 }) {
   const { preview } = widget;
   const { layout, title } = options;
   // Tracks the send through the block's own onSubmit, so Reset waits for it.
-  const save = async () => {
+  const save = async (payload: object) => {
     onStateChange("submitting");
     try {
       await pretendToSave();
+      onSaved?.(payload);
     } finally {
       onStateChange("idle");
     }
@@ -100,10 +105,11 @@ function DemoWidget({
           onStateChange={(state) =>
             onStateChange(state === "sending" ? "submitting" : "idle")
           }
+          onSaved={onSaved}
         />
       );
     case "nps":
-      return <NpsExample id={exampleId} onSubmit={save} />;
+      return <NpsExample id={exampleId} onSubmit={save} onSaved={onSaved} />;
     case "survey":
       return <SurveyExample id={exampleId} onSubmit={save} />;
     case "response":
@@ -187,8 +193,10 @@ function WidgetDemoInstance({
   const anchoredRating =
     !framed && ["emoji", "thumbs", "star", "nps"].includes(preview);
   const hasScene = preview === "response" || preview === "selection";
-  const [instance, setInstance] = useState(0);
-  const [state, setState] = useState<WidgetState>("idle");
+  const [{ revision, state, payload }, setRun] = useState<DemoRun>({
+    revision: 0,
+    state: "idle",
+  });
   const container = useRef<HTMLDivElement>(null);
   const focusAfterReset = useRef(false);
 
@@ -201,12 +209,18 @@ function WidgetDemoInstance({
       )
       ?.focus();
     focusAfterReset.current = false;
-  }, [instance]);
+  }, [revision]);
 
   function restart() {
     focusAfterReset.current = true;
-    setState("idle");
-    setInstance((value) => value + 1);
+    setRun((current) => ({ revision: current.revision + 1, state: "idle" }));
+  }
+
+  function updateRun(changes: Partial<Omit<DemoRun, "revision">>) {
+    // A pending save can settle after Reset has opened a fresh example.
+    setRun((current) =>
+      current.revision === revision ? { ...current, ...changes } : current,
+    );
   }
 
   // Option changes remount this instance; only a new outside Reset restarts it.
@@ -218,44 +232,50 @@ function WidgetDemoInstance({
   }, [reset]);
 
   return (
-    <div
-      role="group"
-      aria-label={`${widget.name} example`}
-      className={cn(
-        "@container relative flex w-full min-w-0 justify-center",
-        anchoredRating ? "items-start py-8 sm:py-10" : "min-h-64 items-center",
-        preview === "toast" && "p-4",
-        !anchoredRating && preview !== "toast" && "py-10",
-        framed ? "ds-inset pt-14 pb-8" : "bg-background",
-      )}
-    >
+    <>
       <div
-        ref={container}
+        role="group"
+        aria-label={`${widget.name} example`}
         className={cn(
-          "flex w-full min-w-0 justify-center @lg:px-8",
-          hasScene ? "px-4 @sm:px-6" : "@sm:px-3",
+          "@container relative flex w-full min-w-0 justify-center",
+          anchoredRating
+            ? "items-start py-8 sm:py-10"
+            : "min-h-64 items-center",
+          preview === "toast" && "p-4",
+          !anchoredRating && preview !== "toast" && "py-10",
+          framed ? "ds-inset pt-14 pb-8" : "bg-background",
         )}
       >
-        <DemoWidget
-          key={instance}
-          widget={widget}
-          options={options}
-          exampleId={exampleId}
-          onStateChange={setState}
-        />
-      </div>
-      {framed ? (
-        <Button
-          type="button"
-          variant="ghost"
-          className="absolute top-2 right-2 text-muted-foreground"
-          onClick={restart}
-          disabled={state === "submitting"}
+        <div
+          ref={container}
+          className={cn(
+            "flex w-full min-w-0 justify-center @lg:px-8",
+            hasScene ? "px-4 @sm:px-6" : "px-1.5 @xs:px-3",
+          )}
         >
-          <RotateCcw className="size-3.5" aria-hidden="true" />
-          Reset
-        </Button>
-      ) : null}
-    </div>
+          <DemoWidget
+            key={revision}
+            widget={widget}
+            options={options}
+            exampleId={exampleId}
+            onStateChange={(state) => updateRun({ state })}
+            onSaved={framed ? undefined : (payload) => updateRun({ payload })}
+          />
+        </div>
+        {framed ? (
+          <Button
+            type="button"
+            variant="ghost"
+            className="absolute top-2 right-2 text-muted-foreground"
+            onClick={restart}
+            disabled={state === "submitting"}
+          >
+            <RotateCcw className="size-3.5" aria-hidden="true" />
+            Reset
+          </Button>
+        ) : null}
+      </div>
+      {payload ? <DemoPayload payload={payload} /> : null}
+    </>
   );
 }

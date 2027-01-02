@@ -164,7 +164,7 @@ export type WidgetDocConfig = {
     | "ToastFeedback"
     | "SelectionFeedback";
   example: WidgetDemoOptions;
-  /** Variations shown under the preview, each with its exact code. */
+  /** Variations in the preview, each with its exact code. */
   examples: WidgetExample[];
   usageSnippet: string;
   props: WidgetDocRow[];
@@ -256,6 +256,8 @@ export const exampleScenes = {
 } as const;
 
 export type WidgetExample = {
+  /** Short name for a choice shown beside Default in the preview. */
+  previewLabel?: string;
   id: string;
   title: string;
   description: string;
@@ -554,6 +556,7 @@ const widgetDefinitions: Record<
     examples: [
       {
         id: "bug",
+        previewLabel: "Bug report",
         title: "A bug report",
         description: "Change the title and the note's prompt.",
         props: {
@@ -563,6 +566,7 @@ const widgetDefinitions: Record<
       },
       {
         id: "signed-in",
+        previewLabel: "Signed in",
         title: "A signed-in person",
         description:
           "Pass the person you already know, and the form skips name and email.",
@@ -655,6 +659,7 @@ const widgetDefinitions: Record<
     examples: [
       {
         id: "reasons",
+        previewLabel: "Reasons",
         title: "Your own reasons",
         description:
           "Pass the reasons that fit your answers. Thumbs down shows them as chips above the note.",
@@ -664,6 +669,7 @@ const widgetDefinitions: Record<
       },
       {
         id: "response-id",
+        previewLabel: "Answer ID",
         title: "Tie the vote to an answer",
         description:
           "Pass your id for the answer. It is sent with the vote, so you can find the answer later.",
@@ -714,6 +720,7 @@ const widgetDefinitions: Record<
     examples: [
       {
         id: "fetch",
+        previewLabel: "Failed request",
         title: "Report a failed request",
         description:
           "Call reportProblem in your catch block. The report carries the error’s name and message.",
@@ -793,12 +800,14 @@ const widgetDefinitions: Record<
     examples: [
       {
         id: "labels",
+        previewLabel: "Labels",
         title: "Your own labels",
         description: "Rename the two actions on the bar.",
         props: { editLabel: "Suggest a fix", reportLabel: "Flag" },
       },
       {
         id: "article",
+        previewLabel: "Article",
         title: "Inside an article",
         description:
           "Wrap a whole article. A selection can cross the heading and paragraphs, as long as it stays inside.",
