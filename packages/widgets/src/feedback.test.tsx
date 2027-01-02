@@ -710,7 +710,7 @@ test("a keyboard pick ends the pointer's slide on the choice it leaves", () => {
   }
 });
 
-test("the selected built-in thumb has a solid fill", () => {
+test("switching thumbs moves the selection and keeps both icons outlined", () => {
   render(<Picker picker={<FeedbackThumbs />} sent={[]} />);
 
   const yes = screen.getByRole("radio", { name: "Yes" });
@@ -722,12 +722,14 @@ test("the selected built-in thumb has a solid fill", () => {
   assert.equal(fill(no), "none");
 
   fireEvent.click(yes);
-  assert.equal(fill(yes), "currentColor");
+  assert.equal(screen.getByRole("radio", { checked: true }), yes);
+  assert.equal(fill(yes), "none");
   assert.equal(fill(no), "none");
 
   fireEvent.click(no);
   assert.equal(fill(yes), "none");
-  assert.equal(fill(no), "currentColor");
+  assert.equal(screen.getByRole("radio", { checked: true }), no);
+  assert.equal(fill(no), "none");
 });
 
 test("thumbs down opens a negative note and sends No", async () => {

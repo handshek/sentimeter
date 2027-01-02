@@ -150,7 +150,7 @@ function usePart(part: string, config?: NoteConfig) {
 
 type Preset = readonly (FeedbackChoiceData & {
   glyph: React.ReactNode;
-  /** Shown for a selected choice, including every star up to the rating. */
+  /** Drawn instead of `glyph` up to the pick. */
   filledGlyph?: React.ReactNode;
 })[];
 
@@ -259,9 +259,9 @@ const STAR = (
   />
 );
 
-// Phosphor and Remix draw their outlines as filled shapes, so picked glyphs
-// need their solid versions. Other libraries ignore `weight`, which is spread
-// because their types lack it.
+// CSS fill turns a stroked star solid. Phosphor and Remix draw their outlines
+// as filled shapes, so there a picked star needs their solid version. Other
+// libraries ignore `weight`, which is spread because their types lack it.
 const phosphorSolid: object = { weight: "fill" };
 const FILLED_STAR = (
   <IconPlaceholder
@@ -298,18 +298,6 @@ const THUMBS: Preset = [
         aria-hidden="true"
       />
     ),
-    filledGlyph: (
-      <IconPlaceholder
-        lucide="ThumbsUpIcon"
-        tabler="IconThumbUpFilled"
-        hugeicons="ThumbsUpIcon"
-        phosphor="ThumbsUpIcon"
-        remixicon="RiThumbUpFill"
-        aria-hidden="true"
-        fill="currentColor"
-        {...phosphorSolid}
-      />
-    ),
   },
   {
     value: 2,
@@ -323,18 +311,6 @@ const THUMBS: Preset = [
         phosphor="ThumbsDownIcon"
         remixicon="RiThumbDownLine"
         aria-hidden="true"
-      />
-    ),
-    filledGlyph: (
-      <IconPlaceholder
-        lucide="ThumbsDownIcon"
-        tabler="IconThumbDownFilled"
-        hugeicons="ThumbsDownIcon"
-        phosphor="ThumbsDownIcon"
-        remixicon="RiThumbDownFill"
-        aria-hidden="true"
-        fill="currentColor"
-        {...phosphorSolid}
       />
     ),
   },
@@ -1392,8 +1368,7 @@ function FeedbackChoice({
     value <= first;
   const glyph =
     children ??
-    (checked || filled ? builtIn?.filledGlyph : undefined) ??
-    builtIn?.glyph;
+    (filled ? (builtIn?.filledGlyph ?? builtIn?.glyph) : builtIn?.glyph);
 
   return (
     <label
@@ -1401,7 +1376,9 @@ function FeedbackChoice({
       data-checked={checked}
       data-filled={filled || undefined}
       className={cn(
-        "group/choice relative flex cursor-pointer items-center justify-center text-muted-foreground select-none [-webkit-tap-highlight-color:transparent] hover:text-foreground not-has-checked:hover:bg-foreground/5 has-checked:z-1 has-checked:text-foreground has-disabled:cursor-default has-focus-visible:z-10 has-focus-visible:ring-2 has-focus-visible:ring-(--feedback-focus) data-filled:text-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.75] data-filled:[&>span_svg]:fill-current",
+        "group/choice relative flex cursor-pointer items-center justify-center text-muted-foreground select-none [-webkit-tap-highlight-color:transparent] not-has-checked:hover:bg-foreground/5 has-checked:z-1 has-checked:text-foreground has-disabled:cursor-default has-focus-visible:z-10 has-focus-visible:ring-2 has-focus-visible:ring-(--feedback-focus) data-filled:text-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.75] data-filled:[&>span_svg]:fill-current",
+        (choices.preset !== THUMBS || first === undefined) &&
+          "hover:text-foreground",
         layouts.choice[choices.variant],
         forcedColors,
         className,

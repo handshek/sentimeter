@@ -274,8 +274,7 @@ In the widgets one thing moves at a time, on one ease-out
 (`cubic-bezier(0.23, 1, 0.32, 1)`): a pressed icon gives to 0.9 (120 ms), a
 pick changed with the pointer slides its tint to the new choice (200 ms), and
 the note, footer and thank-you fade in (180 ms). Icons come from the host's
-library. The selected thumb and all stars up to the rating use solid glyphs.
-Hover alone leaves them unchanged.
+library and never change shape; a picked star uses the library's solid star.
 Reduced motion keeps only the fades.
 <!-- 2026-12-14, Doop board "Step height change: three ways to animate it": the user picked "Animate height" after "let's try to get A to work flawlessly". -->
 
@@ -392,7 +391,8 @@ Each rule below traces to the user's own words, quoted in its comment.
   (24% in dark), on the `feedback-pick` layer, its icon in `text-foreground`. `widget/face-pick` fails
   a checked-state solid `*-primary` class inside a `*-face` slot. The scale's
   cells and the options' rows and chips take the same tint. A pointer hover
-  stays neutral, so color always means picked.
+  stays neutral, so color always means picked. After a thumb is selected,
+  hovering the other thumb keeps its icon muted. Both retain their outline.
   <!-- 2026-12-25, on the neutral tint: "Kind of dislike that fact that the slected bg color is always grey regardless of the shadcn style." On the first tint: "the edge i belive what must be muted rather than the bg", then "a little to washy". Chose flat over a gradient after "what if someones shadcn app only used flatt design or a neumorphic design?" This replaces the 2026-12-03 rule below. -->
   <!-- 2026-12-03, design board, on a primary wash over the picked face: "This is stupid. No need to do this." "I mean the highlight btw" "I like the narrow style widget without the purple highlight bullshit." No reason given. -->
 - **Focus uses the pick's color, not the host's `ring`:** a crisp
